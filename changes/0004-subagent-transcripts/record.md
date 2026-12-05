@@ -99,5 +99,8 @@ timestamp: 2026-12-05T13:35:25Z
   test, which the 15 others and 4 runs with the real `HOME` did not reproduce; its output was not kept, so which test it
   was is not known. doctor on the desktop client's live data, with this code, passes "claude-code dedupe regression"
   with 52 requests with partial output and 0 conflicts, and "extra homes"
+- 2026-12-05T14:21:29Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed unit 0004 at `9673e44` as a delta from
+  `9920a56`. Findings S1, S5 and C3 are in `.reviews/0004-subagent-transcripts/02-9673e44.md`. The reported intermittent
+  test failure did not reproduce, and the live client checks were not independently verified
 
 ## Amendments
