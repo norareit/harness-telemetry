@@ -132,6 +132,23 @@ test("dedupe regression: with only streamed requests the ratio does not apply, a
   assert.match(result.detail, /1 with partial output while streaming; 0 usage conflicts/);
 });
 
+test("dedupe regression: transcripts without any request do not pass as all streamed", async () => {
+  const root = mkdtempSync(join(tmpdir(), "harness-usage-doctor-"));
+  mkdirSync(join(root, "proj"));
+  writeFileSync(join(root, "proj", "s.jsonl"), JSON.stringify({ type: "user", uuid: "u1", sessionId: "s" }) + "\n");
+  try {
+    const result = await check("claude-code dedupe regression")({
+      ccEnabled: true,
+      ccRoot: root,
+      ccScan: () => scanTranscripts(root),
+    });
+    assert.equal(result.ok, false);
+    assert.doesNotMatch(result.detail, /every request streamed/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("dedupe regression: with only streamed requests a conflict still fails the check", async () => {
   const result = await dedupeCheck([
     { requestId: "sub", output: 16 },

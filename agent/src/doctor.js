@@ -175,8 +175,10 @@ async function checkClaudeCodeDedupe(ctx) {
     ? totals.naiveCacheCreation / totals.cacheCreation
     : 1;
   // The ratio is measured on requests without partial output (bug 0004). When
-  // every request has partial output there is nothing to measure it on.
-  const ratioApplies = totals.uniqueRequests > totals.partialOutputRequests;
+  // every request has partial output there is nothing to measure it on. A scan
+  // without any request is not such a sample, and fails as before.
+  const allStreamed = totals.uniqueRequests > 0 && totals.partialOutputRequests === totals.uniqueRequests;
+  const ratioApplies = !allStreamed;
   const ratioOk = !ratioApplies || (outRatio >= CC_BASELINE.minRatio && ccRatio >= CC_BASELINE.minRatio);
   const ok = ratioOk && totals.usageConflicts === 0;
   return {

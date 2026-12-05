@@ -22,7 +22,7 @@
 // for quota messages) are dropped — they have no price and are not real usage.
 
 import { createReadStream } from "node:fs";
-import { readdir, realpath, stat } from "node:fs/promises";
+import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileInHome, inputsFor, wellFormed } from "../homes.js";
@@ -105,9 +105,11 @@ async function transcriptsOf(input) {
  * Every transcript path under a Claude Code projects root, in readdir order:
  * each session's <session>.jsonl, and each of its subagents'
  * <session>/subagents/*.jsonl (bug 0004), each file once however many paths
- * lead to it. A missing root is empty, not an error; an unreadable directory is
- * skipped. Shared with `doctor` so it walks the transcripts exactly as the
- * extractor does, rather than keeping its own copy.
+ * lead to it. Of those paths, one reached without a symlink is kept, wherever
+ * in the root it is listed, so that a file keeps the path its cursor is stored
+ * under when an alias of it appears. A missing root is empty, not an error; an
+ * unreadable directory is skipped. Shared with `doctor` so it walks the
+ * transcripts exactly as the extractor does, rather than keeping its own copy.
  */
 export async function listTranscripts(root) {
   let projectDirs;
@@ -118,24 +120,23 @@ export async function listTranscripts(root) {
     throw err;
   }
 
-  const out = [];
-  const realPaths = new Set();
+  const byRealPath = new Map(); // a Map keeps the first listing's position on replace
   for (const projectDir of projectDirs) {
     if (!projectDir.isDirectory()) continue;
-    for (const path of await transcriptsOfProject(join(root, projectDir.name))) {
-      const real = await realpath(path).catch(() => path);
-      if (realPaths.has(real)) continue;
-      realPaths.add(real);
-      out.push(path);
+    for (const listed of await transcriptsOfProject(join(root, projectDir.name))) {
+      const real = await realpath(listed.path).catch(() => listed.path);
+      const kept = byRealPath.get(real);
+      if (!kept || (kept.viaLink && !listed.viaLink)) byRealPath.set(real, listed);
     }
   }
-  return out;
+  return [...byRealPath.values()].map((listed) => listed.path);
 }
 
 // Only <session>/subagents/ is entered: a session directory also holds
 // tool-results/, whose files are output of tools and hold no usage. A session
 // that is a symlink is followed; in a home, transcriptsOf then keeps only the
-// files that really lie in the home.
+// files that really lie in the home. Each path comes with whether a symlink
+// below the project directory led to it.
 async function transcriptsOfProject(projectPath) {
   let entries;
   try {
@@ -143,15 +144,13 @@ async function transcriptsOfProject(projectPath) {
   } catch {
     return [];
   }
-  const out = jsonlFilesIn(projectPath, entries.map((entry) => entry.name));
-  // Real directories before symlinks, so that of a session and an alias of it
-  // the real path is the one listTranscripts keeps, and its cursor with it.
-  const sessions = entries.filter((entry) => entry.isDirectory() || entry.isSymbolicLink());
-  sessions.sort((first, second) => Number(first.isSymbolicLink()) - Number(second.isSymbolicLink()));
-  for (const entry of sessions) {
-    const subagentsPath = join(projectPath, entry.name, "subagents");
+  const out = jsonlFilesIn(projectPath, entries, false);
+  for (const session of entries) {
+    if (!session.isDirectory() && !session.isSymbolicLink()) continue;
+    const subagentsPath = join(projectPath, session.name, "subagents");
     try {
-      out.push(...jsonlFilesIn(subagentsPath, await readdir(subagentsPath)));
+      const viaLink = session.isSymbolicLink() || (await lstat(subagentsPath)).isSymbolicLink();
+      out.push(...jsonlFilesIn(subagentsPath, await readdir(subagentsPath, { withFileTypes: true }), viaLink));
     } catch {
       // No subagents directory, or one that cannot be read.
     }
@@ -159,8 +158,10 @@ async function transcriptsOfProject(projectPath) {
   return out;
 }
 
-function jsonlFilesIn(directory, names) {
-  return names.filter((name) => name.endsWith(".jsonl")).map((name) => join(directory, name));
+function jsonlFilesIn(directory, entries, directoryViaLink) {
+  return entries
+    .filter((entry) => entry.name.endsWith(".jsonl"))
+    .map((entry) => ({ path: join(directory, entry.name), viaLink: directoryViaLink || entry.isSymbolicLink() }));
 }
 
 // `accept` decides which events may take part in the dedupe at all.

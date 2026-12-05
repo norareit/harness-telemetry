@@ -119,5 +119,18 @@ timestamp: 2026-12-05T13:35:25Z
 - 2026-12-05T14:25:09Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed unit 0004 at `9e9b489` as a delta from
   `9673e44`. Findings S6 and C4 are in `.reviews/0004-subagent-transcripts/03-9e9b489.md`. The live client checks were
   not independently verified
+- 2026-12-05T14:26:44Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted and applied S6 of the third
+  review: each listed path carries whether a symlink below its project directory led to it, and of the paths to one
+  file, `listTranscripts` keeps one reached without a symlink wherever in the root it is listed, so the file keeps the
+  path its cursor is stored under. The test adds an alias under another project after a first read and expects no event
+  on the next; it failed before the change. Whether it fails on the old code depends on the order in which the file
+  system lists the two project directories, which on the test machine put the alias first
+- 2026-12-05T14:26:44Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted and applied C4, which is
+  not blocking: a scan that finds no request is not taken for a sample in which every request streamed, and fails the
+  check as it did before this unit. The test failed before the change
+- 2026-12-05T14:26:44Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, ran the suites on the final tree:
+  `npm test` passes 288 of 288, and so do three runs with an empty `HOME`. doctor on the desktop client's live data,
+  with this code, passes "claude-code transcripts" with the same 560 files as before, "claude-code dedupe regression"
+  and "extra homes"
 
 ## Amendments

@@ -224,6 +224,19 @@ test("CC: listTranscripts lists a transcript reached through a session alias onc
   assert.deepEqual(await listTranscripts(s.root), [s.subPath]);
 });
 
+test("CC: an alias under an earlier project does not replay a transcript past its cursor", async () => {
+  const s = subagentScratch();
+  s.writeSub([assistant({ requestId: "sub1", isSidechain: true })]);
+  const first = await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }));
+  assert.deepEqual(first.map((e) => e.message_id), ["sub1"]);
+  // "aaa" sorts and is often listed before "proj"; its session links to the real one.
+  mkdirSync(join(s.root, "aaa"));
+  symlinkSync(join(s.root, "proj", "sess1"), join(s.root, "aaa", "sess1"));
+  assert.deepEqual(await listTranscripts(s.root), [s.subPath]);
+  const again = await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }));
+  assert.deepEqual(again, []);
+});
+
 test("CC: a subagent transcript gives events under its parent session, marked as sidechain", async () => {
   const s = subagentScratch();
   s.writeLines([assistant({ requestId: "main1" })]);
