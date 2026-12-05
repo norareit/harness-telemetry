@@ -132,5 +132,8 @@ timestamp: 2026-12-05T13:35:25Z
   `npm test` passes 288 of 288, and so do three runs with an empty `HOME`. doctor on the desktop client's live data,
   with this code, passes "claude-code transcripts" with the same 560 files as before, "claude-code dedupe regression"
   and "extra homes"
+- 2026-12-05T19:14:06Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed unit 0004 at `c557fcb` as a delta from
+  `9e9b489`. Finding C5 is in `.reviews/0004-subagent-transcripts/04-c557fcb.md`. The live client checks were not
+  independently verified
 
 ## Amendments
