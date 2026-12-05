@@ -48,5 +48,9 @@ timestamp: 2026-12-05T13:35:25Z
     harness-telemetry 388 to 391 million
   * Top sessions by cost: the sensordeck session started 2026-11-14 went from 880 to 1,598 responses, 233 to 304
     million tokens and $87.8 to $144, and from third to second place
+- 2026-12-05T13:47:17Z [human] decided the blocker: of the records of one request, the one with the most output tokens
+  gives the event, and doctor no longer fails on records that differ only in their output tokens
+- 2026-12-05T13:47:17Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, corrected the spec for that decision:
+  the fix, a section on the partial usage, requirements 8 to 11 and a decision
 
 ## Amendments

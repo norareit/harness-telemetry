@@ -37,7 +37,8 @@ code and the data on the desktop client, as described above.
 
 `listTranscripts` also lists the `*.jsonl` files in `<session id>/subagents/` of every project directory. Everything
 past the listing (the cursor per file, the parsing, the dedupe, the pricing, the checks on a home's files) applies to
-these files unchanged.
+these files unchanged, except for the dedupe: of the records of one request, the one with the most output tokens
+gives the event, rather than the first (see "Partial usage while streaming").
 
 ### What the data shows
 
@@ -50,6 +51,21 @@ Checked on the desktop client on 2026-12-05, over every session and subagent tra
   subagent transcripts records no request twice. The only `requestId`s that appear in two files are in two top-level
   transcripts of different sessions, as before this unit
 * A session directory holds `subagents/` or `tool-results/`, and nothing else
+
+### Partial usage while streaming
+
+Found while implementing, on 2026-12-05. In subagent transcripts written by Claude Code 2.1.289 to 2.1.303, the
+records of one request written while its response streamed carry a partial `output_tokens` and no
+`output_tokens_details`, and only the last record of the request has the full usage. Their input and cache counters
+are the same on every record. On the desktop client this holds for 52 requests from 2026-10-04 on, with 456 output
+tokens in their first records against 105,275 in their last. In every one of them the last record has the most
+output tokens. No transcript written by 2.1.304 or later, and no session transcript, has records of one request with
+different usage. The dedupe kept the first record, which for these requests records almost none of the output, and
+doctor's "claude-code dedupe regression" check fails on them, since it requires the usage of all records of a
+request to be equal.
+
+The desktop client's agent runs from the repository's checkout, and synced with the first version of the fix before
+this was found. Its store and Postgres therefore hold these 52 requests with their partial counts.
 
 ## Requirements
 
@@ -67,6 +83,16 @@ Checked on the desktop client on 2026-12-05, over every session and subagent tra
    the extractor.
 7. The unit suite has a regression test with a projects root holding a session transcript and a subagent transcript,
    which fails on the code before the fix and passes after it.
+8. Of the records of one request that a read of a transcript finds, the event is made from the one with the most
+   output tokens, reasoning included, and of several with that many, from the first. This holds for session and
+   subagent transcripts alike.
+9. An event already stored with fewer output tokens than a later read finds is updated to the fuller count and
+   priced again, as any event whose tokens change is. A `backfill` therefore corrects the requests stored with
+   partial counts.
+10. `doctor`'s "claude-code dedupe regression" check does not fail on records of one request that differ only in
+    their output tokens. It still fails when their input or cache counters differ, and its detail reports how many
+    requests had records with partial output.
+11. The unit suite has a test for requirement 8 and one for requirement 10, each failing before its change.
 
 ## Decisions
 
@@ -81,6 +107,11 @@ Checked on the desktop client on 2026-12-05, over every session and subagent tra
 * **`agent` keeps its current source, the record's `attributionSkill`.** Filling it from the subagent's
   `.meta.json` would be a second input per transcript, and the request needs only the usage collected; see "Beyond
   the request".
+* **The record with the most output tokens gives the event.** The partial records are written before the response ends,
+  and output only grows while it streams, so the fullest record is the final one. Taking the last record of the request
+  would give the same result on the data seen, and is rejected because it depends on the order in which Claude Code
+  writes the records, which the most output tokens does not. Also rejected: keeping the first record and accepting the
+  undercount of the 52 requests, which also leaves the doctor check failing until Claude Code deletes those transcripts.
 
 ## Non-goals
 
