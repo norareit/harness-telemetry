@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: in-progress
+status: implemented
 timestamp: 2026-12-05T13:35:25Z
 ---
 
@@ -135,5 +135,13 @@ timestamp: 2026-12-05T13:35:25Z
 - 2026-12-05T19:14:06Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed unit 0004 at `c557fcb` as a delta from
   `9e9b489`. Finding C5 is in `.reviews/0004-subagent-transcripts/04-c557fcb.md`. The live client checks were not
   independently verified
+- 2026-12-05T19:23:31Z [human] took C5 of the fourth review, and accepted the outcomes of every finding of the four
+  reviews
+- 2026-12-05T19:23:31Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, applied C5: the test of S6 runs both
+  ways round, with the alias in the first of two projects and in the second, so that one run lists the alias first
+  whatever order the file system uses. Against the code of `9e9b489` one of the two runs fails, and both pass on this
+  tree. `npm test` passes 289 of 289, also with an empty `HOME`
+- 2026-12-05T19:23:31Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, set the status to `implemented`: the
+  human has decided every finding, and the unit has no plan. The status is `implemented`
 
 ## Amendments

@@ -224,18 +224,36 @@ test("CC: listTranscripts lists a transcript reached through a session alias onc
   assert.deepEqual(await listTranscripts(s.root), [s.subPath]);
 });
 
-test("CC: an alias under an earlier project does not replay a transcript past its cursor", async () => {
-  const s = subagentScratch();
-  s.writeSub([assistant({ requestId: "sub1", isSidechain: true })]);
-  const first = await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }));
-  assert.deepEqual(first.map((e) => e.message_id), ["sub1"]);
-  // "aaa" sorts and is often listed before "proj"; its session links to the real one.
-  mkdirSync(join(s.root, "aaa"));
-  symlinkSync(join(s.root, "proj", "sess1"), join(s.root, "aaa", "sess1"));
-  assert.deepEqual(await listTranscripts(s.root), [s.subPath]);
-  const again = await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }));
-  assert.deepEqual(again, []);
-});
+// A subagent transcript in one project, read once; then an alias of its session
+// is added under another project, and a second read must find nothing new.
+async function replayAfterAlias(realProject, aliasProject) {
+  const dir = mkTmp();
+  const root = join(dir, "cc");
+  const session = join(root, realProject, "sess1");
+  mkdirSync(join(session, "subagents"), { recursive: true });
+  const subPath = join(session, "subagents", "agent-a1.jsonl");
+  writeFileSync(subPath, JSON.stringify(assistant({ requestId: "sub1", isSidechain: true })) + "\n");
+  const store = new LocalStore({ dataDir: join(dir, "data") });
+  const config = { sources: { "claude-code": { root } } };
+  const first = await collect(extractClaudeCode({ store, config, full: false }));
+  mkdirSync(join(root, aliasProject));
+  symlinkSync(session, join(root, aliasProject, "sess1"));
+  const listed = await listTranscripts(root);
+  const again = await collect(extractClaudeCode({ store, config, full: false }));
+  return { first: first.map((e) => e.message_id), listed, subPath, again };
+}
+
+// Run both ways round: whatever order the file system lists the two project
+// directories in, one of the runs has the alias listed first (review C5).
+for (const [realProject, aliasProject] of [["p1", "p2"], ["p2", "p1"]]) {
+  const name = `CC: an alias in ${aliasProject} of a session in ${realProject} does not replay it past its cursor`;
+  test(name, async () => {
+    const result = await replayAfterAlias(realProject, aliasProject);
+    assert.deepEqual(result.first, ["sub1"]);
+    assert.deepEqual(result.listed, [result.subPath]);
+    assert.deepEqual(result.again, []);
+  });
+}
 
 test("CC: a subagent transcript gives events under its parent session, marked as sidechain", async () => {
   const s = subagentScratch();
