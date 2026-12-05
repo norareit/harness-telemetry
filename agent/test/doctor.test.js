@@ -6,7 +6,7 @@ import { chmodSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, utimesSync, wri
 import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
-import { redactDsn, overrideDrift, CHECKS, CHECK_NAMES } from "../src/doctor.js";
+import { redactDsn, overrideDrift, scanTranscripts, CHECKS, CHECK_NAMES } from "../src/doctor.js";
 import { Pricing } from "../src/pricing.js";
 import { LocalStore } from "../src/local-store.js";
 import { projectRootOf } from "../src/project.js";
@@ -50,6 +50,50 @@ test("overrideDrift flags a pin that has drifted from the table", () => {
   const r = overrideDrift(pricing);
   assert.equal(r.drift.length, 1);
   assert.match(r.drift[0], /p\/x input/);
+});
+
+// --- claude-code dedupe regression (bug 0004) -------------------------------
+
+function transcriptRoot(records) {
+  const root = mkdtempSync(join(tmpdir(), "harness-usage-doctor-"));
+  mkdirSync(join(root, "proj"));
+  const line = ({ requestId, input, output }) =>
+    JSON.stringify({
+      type: "assistant", requestId, uuid: requestId, sessionId: "s", timestamp: "2026-11-01T10:00:00Z",
+      message: { model: "claude-sonnet-5", usage: { input_tokens: input, output_tokens: output } },
+    });
+  writeFileSync(join(root, "proj", "s.jsonl"), records.map(line).join("\n") + "\n");
+  return root;
+}
+
+test("scanTranscripts: records of a request that differ only in output are partial output, not a conflict", async () => {
+  const root = transcriptRoot([
+    { requestId: "r1", input: 2, output: 16 },
+    { requestId: "r1", input: 2, output: 324 },
+    { requestId: "r2", input: 5, output: 10 },
+  ]);
+  try {
+    const { totals } = await scanTranscripts(root);
+    assert.equal(totals.usageConflicts, 0);
+    assert.equal(totals.partialOutputRequests, 1);
+    assert.equal(totals.output, 334);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("scanTranscripts: records of a request whose input differs are still a conflict", async () => {
+  const root = transcriptRoot([
+    { requestId: "r1", input: 2, output: 16 },
+    { requestId: "r1", input: 3, output: 16 },
+  ]);
+  try {
+    const { totals } = await scanTranscripts(root);
+    assert.equal(totals.usageConflicts, 1);
+    assert.equal(totals.partialOutputRequests, 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 // --- checks as a registry (plan 006 Move 3) --------------------------------

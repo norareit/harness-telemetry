@@ -186,6 +186,7 @@ async function checkClaudeCodeDedupe(ctx) {
       `need >=${CC_BASELINE.minRatio}x. ` +
       `ref ${CC_BASELINE.measuredOn}: output≈${fmtM(CC_BASELINE.dedupedOutputTokens)}, cache≈${fmtM(CC_BASELINE.dedupedCacheCreation)}. ` +
       `${totals.multiUsageRequests}/${totals.uniqueRequests} requestIds repeat usage; ` +
+      `${totals.partialOutputRequests} with partial output while streaming; ` +
       `${totals.usageConflicts} usage conflicts (must be 0)`,
   };
 }
@@ -659,8 +660,12 @@ function isPresent(path) {
 // One walk of the transcripts producing everything the checks need: the dedupe
 // totals AND the set of models in use. Previously these were two functions that
 // each read and fully parsed every line (review finding C3).
-async function scanTranscripts(root) {
-  const seen = new Map(); // dedupeKey -> { sig, count }
+//
+// Records of one request that differ only in output tokens are a request
+// written while it streamed (bug 0004), counted apart and not as a conflict;
+// its total is that of its fullest record, as the extractor's event is.
+export async function scanTranscripts(root) {
+  const seen = new Map(); // dedupeKey -> { sig, outputs: Set, count }
   const usageByReq = new Map();
   const models = new Set();
   let naiveOutput = 0;
@@ -684,18 +689,19 @@ async function scanTranscripts(root) {
       const key = rec.dedupeKey;
       const sig = [
         u.input_tokens,
-        u.output_tokens,
         u.cache_creation_input_tokens,
         u.cache_read_input_tokens,
       ].join(",");
       if (seen.has(key)) {
         const s = seen.get(key);
         s.count++;
+        s.outputs.add(u.output_tokens);
         if (s.sig !== sig) usageConflicts++;
       } else {
-        seen.set(key, { sig, count: 1 });
+        seen.set(key, { sig, outputs: new Set([u.output_tokens]), count: 1 });
       }
-      usageByReq.set(key, u);
+      const kept = usageByReq.get(key);
+      if (!kept || (u.output_tokens || 0) > (kept.output_tokens || 0)) usageByReq.set(key, u);
     }
   }
 
@@ -707,7 +713,11 @@ async function scanTranscripts(root) {
   }
 
   let multiUsageRequests = 0;
-  for (const s of seen.values()) if (s.count > 1) multiUsageRequests++;
+  let partialOutputRequests = 0;
+  for (const s of seen.values()) {
+    if (s.count > 1) multiUsageRequests++;
+    if (s.outputs.size > 1) partialOutputRequests++;
+  }
 
   return {
     totals: {
@@ -717,6 +727,7 @@ async function scanTranscripts(root) {
       naiveCacheCreation,
       uniqueRequests: usageByReq.size,
       multiUsageRequests,
+      partialOutputRequests,
       usageConflicts,
     },
     models,

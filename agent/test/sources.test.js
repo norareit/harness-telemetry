@@ -155,6 +155,31 @@ test("CC: a partial trailing line is held back until it completes", async () => 
   assert.equal((await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }))).length, 0);
 });
 
+// Claude Code 2.1.289 to 2.1.303 wrote a subagent request's records while it
+// streamed: partial output and no output_tokens_details, the full usage only on
+// the last record (bug 0004).
+const streamed = (output, details) =>
+  assistant({ message: { usage: { input_tokens: 2, output_tokens: output, cache_read_input_tokens: 500, ...details } } });
+
+test("CC: of a request's records, the one with the most output tokens gives the event", async () => {
+  const s = ccScratch();
+  s.writeLines([streamed(16), streamed(16), streamed(324, { output_tokens_details: { thinking_tokens: 100 } })]);
+  const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: true }));
+  assert.equal(events.length, 1);
+  assert.equal(events[0].output_tokens, 224);
+  assert.equal(events[0].reasoning_tokens, 100);
+});
+
+test("CC: a request whose full record arrives on a later run is yielded again with the full count", async () => {
+  const s = ccScratch();
+  s.writeLines([streamed(16)]);
+  const first = await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }));
+  assert.equal(first[0].output_tokens, 16);
+  appendFileSync(s.path, JSON.stringify(streamed(324)) + "\n");
+  const second = await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }));
+  assert.deepEqual(second.map((e) => [e.message_id, e.output_tokens]), [["r1", 324]]);
+});
+
 test("CC: a mismatched inode forces a re-read from the start", async () => {
   const s = ccScratch();
   s.writeLines([assistant({ requestId: "r1" })]);

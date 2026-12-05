@@ -52,5 +52,21 @@ timestamp: 2026-12-05T13:35:25Z
   gives the event, and doctor no longer fails on records that differ only in their output tokens
 - 2026-12-05T13:47:17Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, corrected the spec for that decision:
   the fix, a section on the partial usage, requirements 8 to 11 and a decision
+- 2026-12-05T13:49:54Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, implemented requirements 8 to 10,
+  with their tests first: the extractor test of requirement 8 failed, and the doctor tests could not load, before the
+  change. `npm test` passes 278 of 278, also with an empty `HOME`. The extractor keeps the fullest record per request in
+  each read of a file and yields the events after the read, in the order their requests first appeared. An event made
+  from a final record takes that record's `ts` too, a few seconds after the partial record's
+- 2026-12-05T13:49:54Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, checked it on a scratch copy of the
+  desktop client's live data directory, which held the 52 partial requests from the timer's sync. `backfill --no-ship`
+  changed 60 Claude Code events from partial to full output and priced them again (the 52 on the device and 8 in sandbox
+  homes), and doctor's "claude-code dedupe regression" passed with 52 requests with partial output and 0 conflicts
+- 2026-12-05T13:49:54Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, found that the same backfill also
+  changes 1,043 events that this unit does not touch, and that master's code changes the same ones on the same copy: 996
+  OpenCode events in `priced_at` alone, and 28 OpenCode and 19 Claude Code events in `project`, such as
+  `/home/stef/projects/sherpa-onnx` to `/home/stef/projects`. They are left out of this unit. A backfill is therefore
+  not the way to correct the live data. Deleting only the cursors of subagent transcripts (`cc_cursor` rows whose path
+  holds `/subagents/`, 115 of them) and running `sync --no-ship` on another scratch copy changed exactly the 60 events,
+  from 615 to 108,245 output tokens, and nothing else
 
 ## Amendments

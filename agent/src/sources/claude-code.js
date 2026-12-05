@@ -13,6 +13,10 @@
 // Usage is byte-identical across records that share a requestId (0 conflicts
 // observed), so the dedupe key is `requestId` ALONE — not (requestId,
 // apiBlockIndex). We fall back to `uuid` if a record somehow lacks requestId.
+// The one exception: Claude Code 2.1.289 to 2.1.303 wrote a subagent request's
+// records while it streamed, with partial output on all but the last, so of a
+// request's records the one with the most output tokens gives the event (bug
+// 0004).
 //
 // `model === "<synthetic>"` records (Claude Code's internal pseudo-model, e.g.
 // for quota messages) are dropped — they have no price and are not real usage.
@@ -77,13 +81,9 @@ export async function countHomeEvents(path) {
     input: createReadStream(path, { encoding: "utf8" }),
     crlfDelay: Infinity,
   });
-  const seen = new Set();
-  let events = 0;
-  for await (const line of rl) {
-    const ev = parseLine(line, seen);
-    if (ev && wellFormed(ev)) events++;
-  }
-  return events;
+  const byRequest = new Map();
+  for await (const line of rl) keepFullest(byRequest, parseRecord(line));
+  return [...byRequest.values()].filter((rec) => wellFormed(rec.event)).length;
 }
 
 // The transcripts to read for one input. A home's content is untrusted
@@ -165,8 +165,9 @@ async function* readFileIncremental({ store, path, full }) {
   const rl = createInterface({ input: stream, crlfDelay: Infinity });
 
   // Dedupe within this batch. Cross-run dupes (a turn split across two syncs)
-  // are caught by the idempotent PK upsert downstream.
-  const seen = new Set();
+  // are caught by the idempotent PK upsert downstream, and a fuller record read
+  // on a later run updates the stored event.
+  const byRequest = new Map();
   let consumed = startOffset;
   let pendingLineBytes = 0;
 
@@ -175,10 +176,10 @@ async function* readFileIncremental({ store, path, full }) {
     const lineBytes = Buffer.byteLength(line, "utf8") + 1;
     pendingLineBytes = lineBytes;
 
-    const ev = parseLine(line, seen);
+    keepFullest(byRequest, parseRecord(line));
     consumed += lineBytes;
-    if (ev) yield ev;
   }
+  for (const rec of byRequest.values()) yield rec.event;
 
   // If the file does not end in a newline, the last "line" may be a partial
   // record still being written. Roll the cursor back to before it.
@@ -196,12 +197,18 @@ async function* readFileIncremental({ store, path, full }) {
   });
 }
 
-// Dedupe within a batch. Cross-run dupes are caught by the idempotent PK upsert.
-function parseLine(line, seen) {
-  const rec = parseRecord(line);
-  if (!rec || seen.has(rec.dedupeKey)) return null;
-  seen.add(rec.dedupeKey);
-  return rec.event;
+// Dedupe within a batch, keeping per request the record with the most output
+// tokens, reasoning included, and the first of equally full ones. A Map keeps
+// the order in which requests first appear when a record is replaced.
+function keepFullest(byRequest, rec) {
+  if (!rec) return;
+  const kept = byRequest.get(rec.dedupeKey);
+  if (kept && outputOf(kept) >= outputOf(rec)) return;
+  byRequest.set(rec.dedupeKey, rec);
+}
+
+function outputOf(rec) {
+  return rec.event.output_tokens + rec.event.reasoning_tokens;
 }
 
 /**
