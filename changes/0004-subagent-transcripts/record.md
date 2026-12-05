@@ -73,5 +73,8 @@ timestamp: 2026-12-05T13:35:25Z
   `/subagents/` were deleted, and a `sync` changed 60 events, kept the other 2,298 it re-read, and shipped the 60 events
   and 840 scenario rows. doctor then had no failing check, and "claude-code dedupe regression" reported 52 requests with
   partial output and 0 conflicts. The human chose to run the review themselves
+- 2026-12-05T14:00:48Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed unit 0004 in full at `9920a56`. Findings
+  S1, S2, S3, S4, C1 and C2 are in `.reviews/0004-subagent-transcripts/01-9920a56.md`. The live client repair, live
+  doctor checks, Postgres shipment and dashboard figures were not independently verified
 
 ## Amendments
