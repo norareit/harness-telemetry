@@ -29,5 +29,24 @@ timestamp: 2026-12-05T13:35:25Z
   52 requests from 2026-10-04 on, 456 output tokens in their first records against 105,275 in their last. The dedupe
   keeps the first record, so requirement 2 as written would record the partial counts. No transcript from 2.1.304 on,
   and no session transcript, has a conflict. The unit goes back to the human for a decision
+- 2026-12-05T13:46:23Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, recorded the effect on the
+  dashboard. The agent installed on the desktop client runs from this checkout, so its timer synced with the branch's
+  code at `232ac00` and shipped the subagent usage to Postgres, the 52 requests of the blocker above with their
+  partial counts. The human compared the dashboard over the last 6 months, all devices, harnesses and models, before
+  and after that sync. The difference also holds the few minutes of ordinary usage between the two screenshots:
+  * Month-to-date spend $203.74 to $209.93, spend in range $3.55K to $3.70K, total tokens 7.65 to 7.90 billion,
+    cache-read ratio 96.59% to 96.69%
+  * By kind: input 254 million both times, output 28.7 to 29.8 million, reasoning 12.8 to 13.6 million, cache read
+    7.21 to 7.43 billion, cache write 149 to 168 million
+  * Cost by model: claude-opus-5-5 $2.10K to $2.24K, claude-fable-5-2 $11.9 to $17.1, claude-haiku-5-5 $0.0276 to
+    $0.720. Tokens by model: claude-opus-5-5 4.32 to 4.51 billion, claude-fable-5-2 9.52 to 11.5 million,
+    claude-haiku-5-5 333 thousand to 8.71 million
+  * Cost by device: the desktop client $3.24K to $3.39K. Subscription tokens 7.47 to 7.71 billion
+  * Cost by project: agentrite $1.13K to $1.20K, sensordeck $214 to $270, aloudrite-intellij $477 to $491, norareit
+    $350 to $352, harness-telemetry $306 to $307, herdrite $18.7 to $20.3. Tokens by project: agentrite 2.64 to 2.77
+    billion, aloudrite-intellij 1.14 to 1.17 billion, sensordeck 514 to 585 million, norareit 682 to 688 million,
+    harness-telemetry 388 to 391 million
+  * Top sessions by cost: the sensordeck session started 2026-11-14 went from 880 to 1,598 responses, 233 to 304
+    million tokens and $87.8 to $144, and from third to second place
 
 ## Amendments
