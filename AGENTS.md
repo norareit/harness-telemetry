@@ -38,6 +38,15 @@ or rules that have changed since. A reference to "plan NNN" or "plans/NNN" in th
 The history directories have numbering of their own and do not count toward a unit's number: the first unit under
 the kit is `0001`.
 
+### Review before the change is put to use
+
+Before the project used AgentRite, a change to the tool was often put to use as soon as it was written: the agent
+installed or restarted, a migration or repair run against the live data, the dashboard reloaded. That no longer
+holds. Implementing a unit, a task or a single-commit bug included, ends at the committed change. What it changes
+about the tool is put to use only after the reviewer role has reviewed the unit and the human has decided its
+findings. Until then, tests and runs against throwaway copies are fine; the live installation and its data are not
+touched.
+
 ### Commits, tags and PRs
 
 - No attribution beyond the commit trailers the standards forbid: no "Generated with …" lines, and no
