@@ -1,4 +1,5 @@
-// Claude Code source — walks ~/.claude/projects/<slug>/<session>.jsonl, and the
+// Claude Code source — walks ~/.claude/projects/<slug>/<session>.jsonl and its
+// subagents' <slug>/<session>/subagents/*.jsonl (bug 0004), and the
 // same tree under each extra home (plans/018).
 //
 // The transcripts are append-only, so each file is resumed from a stored
@@ -100,10 +101,12 @@ async function transcriptsOf(input) {
 }
 
 /**
- * Every *.jsonl transcript path under a Claude Code projects root, in readdir
- * order. A missing root is empty, not an error; an unreadable project dir is
- * skipped. Shared with `doctor` so it walks the transcripts exactly as the
- * extractor does, rather than keeping its own copy.
+ * Every transcript path under a Claude Code projects root, in readdir order:
+ * each session's <session>.jsonl, and each of its subagents'
+ * <session>/subagents/*.jsonl (bug 0004). A missing root is empty, not an
+ * error; an unreadable directory is skipped. Shared with `doctor` so it walks
+ * the transcripts exactly as the extractor does, rather than keeping its own
+ * copy.
  */
 export async function listTranscripts(root) {
   let projectDirs;
@@ -115,18 +118,37 @@ export async function listTranscripts(root) {
   }
 
   const out = [];
-  for (const d of projectDirs) {
-    if (!d.isDirectory()) continue;
-    const projDir = join(root, d.name);
-    let files;
-    try {
-      files = (await readdir(projDir)).filter((f) => f.endsWith(".jsonl"));
-    } catch {
-      continue;
-    }
-    for (const f of files) out.push(join(projDir, f));
+  for (const projectDir of projectDirs) {
+    if (!projectDir.isDirectory()) continue;
+    out.push(...(await transcriptsOfProject(join(root, projectDir.name))));
   }
   return out;
+}
+
+// Only <session>/subagents/ is entered: a session directory also holds
+// tool-results/, whose files are output of tools and hold no usage.
+async function transcriptsOfProject(projectPath) {
+  let entries;
+  try {
+    entries = await readdir(projectPath, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const out = jsonlFilesIn(projectPath, entries.map((entry) => entry.name));
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const subagentsPath = join(projectPath, entry.name, "subagents");
+    try {
+      out.push(...jsonlFilesIn(subagentsPath, await readdir(subagentsPath)));
+    } catch {
+      // No subagents directory, or one that cannot be read.
+    }
+  }
+  return out;
+}
+
+function jsonlFilesIn(directory, names) {
+  return names.filter((name) => name.endsWith(".jsonl")).map((name) => join(directory, name));
 }
 
 async function* readFileIncremental({ store, path, full }) {

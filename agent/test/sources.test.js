@@ -3,13 +3,13 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import {
-  mkdtempSync, mkdirSync, writeFileSync, unlinkSync, rmSync, renameSync, symlinkSync, chmodSync,
+  mkdtempSync, mkdirSync, writeFileSync, appendFileSync, unlinkSync, rmSync, renameSync, symlinkSync, chmodSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { LocalStore } from "../src/local-store.js";
-import { extractClaudeCode } from "../src/sources/claude-code.js";
+import { extractClaudeCode, listTranscripts } from "../src/sources/claude-code.js";
 import {
   extractOpenCode as _oc, reconcile as _rec, readHomeDatabase, listModels,
 } from "../src/sources/opencode.js";
@@ -167,6 +167,50 @@ test("CC: a mismatched inode forces a re-read from the start", async () => {
   const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }));
   assert.equal(events.length, 1);
   assert.equal(events[0].message_id, "r1");
+});
+
+// Claude Code writes a subagent's transcript under <session>/subagents/, beside
+// a .meta.json, and output of tools under <session>/tool-results/ (bug 0004).
+function subagentScratch() {
+  const s = ccScratch();
+  const subagents = join(s.root, "proj", "sess1", "subagents");
+  mkdirSync(subagents, { recursive: true });
+  mkdirSync(join(s.root, "proj", "sess1", "tool-results"), { recursive: true });
+  writeFileSync(join(subagents, "agent-a1.meta.json"), JSON.stringify({ agentType: "implementer" }));
+  writeFileSync(join(s.root, "proj", "sess1", "tool-results", "out.jsonl"), "");
+  const subPath = join(subagents, "agent-a1.jsonl");
+  const writeSub = (recs) => writeFileSync(subPath, recs.map((r) => JSON.stringify(r) + "\n").join(""));
+  return { ...s, subagents, subPath, writeSub };
+}
+
+test("CC: listTranscripts lists subagent transcripts and nothing else below a session", async () => {
+  const s = subagentScratch();
+  s.writeLines([assistant()]);
+  s.writeSub([assistant({ requestId: "sub1", isSidechain: true })]);
+  assert.deepEqual((await listTranscripts(s.root)).sort(), [s.path, s.subPath].sort());
+});
+
+test("CC: a subagent transcript gives events under its parent session, marked as sidechain", async () => {
+  const s = subagentScratch();
+  s.writeLines([assistant({ requestId: "main1" })]);
+  s.writeSub([assistant({ requestId: "sub1", isSidechain: true }), assistant({ uuid: "u2", requestId: "sub1", isSidechain: true })]);
+  const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }));
+  const byId = Object.fromEntries(events.map((e) => [e.message_id, e]));
+  assert.deepEqual(Object.keys(byId).sort(), ["main1", "sub1"]);
+  assert.equal(byId.sub1.session_id, "sess1");
+  assert.equal(byId.sub1.is_sidechain, true);
+  assert.equal(byId.sub1.reasoning_tokens, 200);
+  assert.equal(byId.main1.is_sidechain, false);
+});
+
+test("CC: a subagent transcript is resumed from its own cursor", async () => {
+  const s = subagentScratch();
+  s.writeLines([assistant({ requestId: "main1" })]);
+  s.writeSub([assistant({ requestId: "sub1", isSidechain: true })]);
+  await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }));
+  appendFileSync(s.subPath, JSON.stringify(assistant({ requestId: "sub2", isSidechain: true })) + "\n");
+  const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }));
+  assert.deepEqual(events.map((e) => e.message_id), ["sub2"]);
 });
 
 // --- OpenCode --------------------------------------------------------------
@@ -599,6 +643,29 @@ test("CC: a home whose projects root is not a directory does not fail the run", 
   s.writeLines([assistant()]);
   const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: true }));
   assert.deepEqual(events.map((e) => e.message_id), ["r1"]);
+});
+
+test("CC: a home's subagent transcript is read under the home's project", async () => {
+  const s = homeScratch();
+  const subagents = join(s.slug, "hs", "subagents");
+  mkdirSync(subagents, { recursive: true });
+  writeFileSync(join(subagents, "agent-b1.jsonl"), s.lines([assistant({ requestId: "hsub", sessionId: "hs", isSidechain: true })]));
+  const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: true }));
+  assert.deepEqual(
+    events.map((e) => [e.message_id, e.session_id, e.project, e.is_sidechain]).sort(),
+    [["h1", "hs", "norareit", false], ["hsub", "hs", "norareit", true]],
+  );
+});
+
+test("CC: in a home, a subagents directory that links outside it is skipped", async () => {
+  const s = homeScratch();
+  const elsewhere = join(s.dir, "elsewhere-subagents");
+  mkdirSync(elsewhere, { recursive: true });
+  writeFileSync(join(elsewhere, "agent-x.jsonl"), s.lines([assistant({ requestId: "stolen", sessionId: "hs" })]));
+  mkdirSync(join(s.slug, "hs"), { recursive: true });
+  symlinkSync(elsewhere, join(s.slug, "hs", "subagents"));
+  const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: true }));
+  assert.deepEqual(events.map((e) => e.message_id), ["h1"]);
 });
 
 // The device's own database plus one in a home, each with an old and a newer row.
