@@ -76,5 +76,28 @@ timestamp: 2026-12-05T13:35:25Z
 - 2026-12-05T14:00:48Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed unit 0004 in full at `9920a56`. Findings
   S1, S2, S3, S4, C1 and C2 are in `.reviews/0004-subagent-transcripts/01-9920a56.md`. The live client repair, live
   doctor checks, Postgres shipment and dashboard figures were not independently verified
+- 2026-12-05T14:16:12Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted and applied S1 of the
+  review: requests with partial output are left out of the four totals the ratio check divides, so they can no longer
+  lower the ratio. The test on the registered check failed before the change
+- 2026-12-05T14:16:12Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted and applied S2: a conflict
+  is now a difference in input, cache read, or either cache-write counter, as the extractor reads them. The test failed
+  before the change
+- 2026-12-05T14:16:12Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted and applied S3: a session
+  entry that is a symlink is followed when looking for `subagents/`, and in a home the containment rule still keeps only
+  files whose real path lies in the home. The test with a target inside the home failed before the change, and the one
+  with a target outside it passes before and after
+- 2026-12-05T14:16:12Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted and applied S4: the doctor
+  tests now run the registered "claude-code dedupe regression" check, its result and its detail, in place of the two
+  tests of the scanner alone
+- 2026-12-05T14:16:12Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted and applied C1: in a home,
+  a record must pass the shape check before it takes part in the dedupe, in the extractor and in `countHomeEvents`. The
+  test failed before the change
+- 2026-12-05T14:16:12Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted and applied C2: the test
+  lines this unit added are within 120 characters
+- 2026-12-05T14:16:12Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, ran the suites on the final tree:
+  `npm test` passes 282 of 282, also with an empty `HOME`. One of 16 runs with an empty `HOME` reported one failing
+  test, which the 15 others and 4 runs with the real `HOME` did not reproduce; its output was not kept, so which test it
+  was is not known. doctor on the desktop client's live data, with this code, passes "claude-code dedupe regression"
+  with 52 requests with partial output and 0 conflicts, and "extra homes"
 
 ## Amendments

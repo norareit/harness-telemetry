@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { LocalStore } from "../src/local-store.js";
-import { extractClaudeCode, listTranscripts } from "../src/sources/claude-code.js";
+import { extractClaudeCode, listTranscripts, countHomeEvents } from "../src/sources/claude-code.js";
 import {
   extractOpenCode as _oc, reconcile as _rec, readHomeDatabase, listModels,
 } from "../src/sources/opencode.js";
@@ -159,7 +159,9 @@ test("CC: a partial trailing line is held back until it completes", async () => 
 // streamed: partial output and no output_tokens_details, the full usage only on
 // the last record (bug 0004).
 const streamed = (output, details) =>
-  assistant({ message: { usage: { input_tokens: 2, output_tokens: output, cache_read_input_tokens: 500, ...details } } });
+  assistant({
+    message: { usage: { input_tokens: 2, output_tokens: output, cache_read_input_tokens: 500, ...details } },
+  });
 
 test("CC: of a request's records, the one with the most output tokens gives the event", async () => {
   const s = ccScratch();
@@ -218,7 +220,10 @@ test("CC: listTranscripts lists subagent transcripts and nothing else below a se
 test("CC: a subagent transcript gives events under its parent session, marked as sidechain", async () => {
   const s = subagentScratch();
   s.writeLines([assistant({ requestId: "main1" })]);
-  s.writeSub([assistant({ requestId: "sub1", isSidechain: true }), assistant({ uuid: "u2", requestId: "sub1", isSidechain: true })]);
+  s.writeSub([
+    assistant({ requestId: "sub1", isSidechain: true }),
+    assistant({ uuid: "u2", requestId: "sub1", isSidechain: true }),
+  ]);
   const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }));
   const byId = Object.fromEntries(events.map((e) => [e.message_id, e]));
   assert.deepEqual(Object.keys(byId).sort(), ["main1", "sub1"]);
@@ -674,7 +679,8 @@ test("CC: a home's subagent transcript is read under the home's project", async 
   const s = homeScratch();
   const subagents = join(s.slug, "hs", "subagents");
   mkdirSync(subagents, { recursive: true });
-  writeFileSync(join(subagents, "agent-b1.jsonl"), s.lines([assistant({ requestId: "hsub", sessionId: "hs", isSidechain: true })]));
+  const record = assistant({ requestId: "hsub", sessionId: "hs", isSidechain: true });
+  writeFileSync(join(subagents, "agent-b1.jsonl"), s.lines([record]));
   const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: true }));
   assert.deepEqual(
     events.map((e) => [e.message_id, e.session_id, e.project, e.is_sidechain]).sort(),
@@ -691,6 +697,42 @@ test("CC: in a home, a subagents directory that links outside it is skipped", as
   symlinkSync(elsewhere, join(s.slug, "hs", "subagents"));
   const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: true }));
   assert.deepEqual(events.map((e) => e.message_id), ["h1"]);
+});
+
+// A session directory that is a symlink, to a directory inside the home or out
+// of it, with a subagent transcript at its target.
+function symlinkedSession(s, target) {
+  mkdirSync(join(target, "subagents"), { recursive: true });
+  const record = assistant({ requestId: "linked", sessionId: "hs", isSidechain: true });
+  writeFileSync(join(target, "subagents", "agent-l.jsonl"), s.lines([record]));
+  symlinkSync(target, join(s.slug, "hs"));
+}
+
+test("CC: in a home, a session directory linked to a directory inside it is read", async () => {
+  const s = homeScratch();
+  symlinkedSession(s, join(s.home, "sessions-elsewhere", "hs"));
+  const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: true }));
+  assert.deepEqual(events.map((e) => e.message_id).sort(), ["h1", "linked"]);
+});
+
+test("CC: in a home, a session directory linked outside it is skipped", async () => {
+  const s = homeScratch();
+  symlinkedSession(s, join(s.dir, "outside", "hs"));
+  const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: true }));
+  assert.deepEqual(events.map((e) => e.message_id), ["h1"]);
+});
+
+test("CC: in a home, a malformed record of a request does not displace its well-formed one", async () => {
+  const s = homeScratch();
+  const good = assistant({ requestId: "h1", sessionId: "hs", cwd: "/work/sub" });
+  const malformed = assistant({
+    requestId: "h1", sessionId: "hs", timestamp: "not a time",
+    message: { usage: { input_tokens: 100, output_tokens: 5000 } },
+  });
+  writeFileSync(join(s.slug, "hs.jsonl"), s.lines([good, malformed]));
+  const events = await collect(extractClaudeCode({ store: s.store, config: s.config, full: true }));
+  assert.deepEqual(events.map((e) => [e.message_id, e.output_tokens]), [["h1", 800]]);
+  assert.equal(await countHomeEvents(join(s.slug, "hs.jsonl")), 1);
 });
 
 // The device's own database plus one in a home, each with an old and a newer row.

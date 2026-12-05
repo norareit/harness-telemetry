@@ -56,11 +56,12 @@ export async function* extractClaudeCode({ store, config, full = false }) {
 // this device. The content is untrusted, so an event that is not well formed
 // is dropped, and a file that cannot be read (no permission, gone since it was
 // listed) is given up on — neither may abort the sync of everything else. The
-// cursor is only stored after a complete read, so such a file is retried.
+// cursor is only stored after a complete read, so such a file is retried. The
+// shape check comes before the dedupe, so a malformed record of a request
+// cannot displace its well-formed one (bug 0004).
 async function* readHomeTranscript({ store, path, full, project }) {
   try {
-    for await (const ev of readFileIncremental({ store, path, full })) {
-      if (!wellFormed(ev)) continue;
+    for await (const ev of readFileIncremental({ store, path, full, accept: wellFormed })) {
       ev.project = project;
       yield ev;
     }
@@ -82,8 +83,8 @@ export async function countHomeEvents(path) {
     crlfDelay: Infinity,
   });
   const byRequest = new Map();
-  for await (const line of rl) keepFullest(byRequest, parseRecord(line));
-  return [...byRequest.values()].filter((rec) => wellFormed(rec.event)).length;
+  for await (const line of rl) keepFullest(byRequest, parseRecord(line), wellFormed);
+  return byRequest.size;
 }
 
 // The transcripts to read for one input. A home's content is untrusted
@@ -126,7 +127,9 @@ export async function listTranscripts(root) {
 }
 
 // Only <session>/subagents/ is entered: a session directory also holds
-// tool-results/, whose files are output of tools and hold no usage.
+// tool-results/, whose files are output of tools and hold no usage. A session
+// that is a symlink is followed; in a home, transcriptsOf then keeps only the
+// files that really lie in the home.
 async function transcriptsOfProject(projectPath) {
   let entries;
   try {
@@ -136,7 +139,7 @@ async function transcriptsOfProject(projectPath) {
   }
   const out = jsonlFilesIn(projectPath, entries.map((entry) => entry.name));
   for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
+    if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
     const subagentsPath = join(projectPath, entry.name, "subagents");
     try {
       out.push(...jsonlFilesIn(subagentsPath, await readdir(subagentsPath)));
@@ -151,7 +154,8 @@ function jsonlFilesIn(directory, names) {
   return names.filter((name) => name.endsWith(".jsonl")).map((name) => join(directory, name));
 }
 
-async function* readFileIncremental({ store, path, full }) {
+// `accept` decides which events may take part in the dedupe at all.
+async function* readFileIncremental({ store, path, full, accept = acceptAll }) {
   const st = await stat(path);
   const cursor = full ? null : store.getFileCursor(path);
 
@@ -176,7 +180,7 @@ async function* readFileIncremental({ store, path, full }) {
     const lineBytes = Buffer.byteLength(line, "utf8") + 1;
     pendingLineBytes = lineBytes;
 
-    keepFullest(byRequest, parseRecord(line));
+    keepFullest(byRequest, parseRecord(line), accept);
     consumed += lineBytes;
   }
   for (const rec of byRequest.values()) yield rec.event;
@@ -197,14 +201,18 @@ async function* readFileIncremental({ store, path, full }) {
   });
 }
 
-// Dedupe within a batch, keeping per request the record with the most output
-// tokens, reasoning included, and the first of equally full ones. A Map keeps
-// the order in which requests first appear when a record is replaced.
-function keepFullest(byRequest, rec) {
-  if (!rec) return;
+// Dedupe within a batch, keeping per request the accepted record with the most
+// output tokens, reasoning included, and the first of equally full ones. A Map
+// keeps the order in which requests first appear when a record is replaced.
+function keepFullest(byRequest, rec, accept) {
+  if (!rec || !accept(rec.event)) return;
   const kept = byRequest.get(rec.dedupeKey);
   if (kept && outputOf(kept) >= outputOf(rec)) return;
   byRequest.set(rec.dedupeKey, rec);
+}
+
+function acceptAll() {
+  return true;
 }
 
 function outputOf(rec) {

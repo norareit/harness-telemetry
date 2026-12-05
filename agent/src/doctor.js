@@ -662,14 +662,14 @@ function isPresent(path) {
 // each read and fully parsed every line (review finding C3).
 //
 // Records of one request that differ only in output tokens are a request
-// written while it streamed (bug 0004), counted apart and not as a conflict;
-// its total is that of its fullest record, as the extractor's event is.
+// written while it streamed (bug 0004): counted apart, not as a conflict, and
+// left out of the four totals the ratio check divides, which measure the repeat
+// of usage per content block and would be skewed by the partial records. A
+// conflict is a difference in any counter the extractor prices other than
+// output: input, cache read, and each of the two cache-write counters.
 export async function scanTranscripts(root) {
-  const seen = new Map(); // dedupeKey -> { sig, outputs: Set, count }
-  const usageByReq = new Map();
+  const requests = new Map(); // dedupeKey -> per-request tally, see tally()
   const models = new Set();
-  let naiveOutput = 0;
-  let naiveCacheCreation = 0;
   let usageConflicts = 0;
 
   for (const file of await listTranscripts(root)) {
@@ -681,56 +681,70 @@ export async function scanTranscripts(root) {
       const rec = parseRecord(line);
       if (!rec) continue;
       models.add(rec.model);
-
-      const u = rec.usage;
-      naiveOutput += u.output_tokens || 0;
-      naiveCacheCreation += u.cache_creation_input_tokens || 0;
-
-      const key = rec.dedupeKey;
-      const sig = [
-        u.input_tokens,
-        u.cache_creation_input_tokens,
-        u.cache_read_input_tokens,
-      ].join(",");
-      if (seen.has(key)) {
-        const s = seen.get(key);
-        s.count++;
-        s.outputs.add(u.output_tokens);
-        if (s.sig !== sig) usageConflicts++;
-      } else {
-        seen.set(key, { sig, outputs: new Set([u.output_tokens]), count: 1 });
-      }
-      const kept = usageByReq.get(key);
-      if (!kept || (u.output_tokens || 0) > (kept.output_tokens || 0)) usageByReq.set(key, u);
+      const request = requests.get(rec.dedupeKey);
+      if (request && request.sig !== nonOutputSignature(rec.event)) usageConflicts++;
+      requests.set(rec.dedupeKey, tally(request, rec));
     }
   }
 
-  let output = 0;
-  let cacheCreation = 0;
-  for (const u of usageByReq.values()) {
-    output += u.output_tokens || 0;
-    cacheCreation += u.cache_creation_input_tokens || 0;
+  const totals = {
+    output: 0,
+    cacheCreation: 0,
+    naiveOutput: 0,
+    naiveCacheCreation: 0,
+    uniqueRequests: requests.size,
+    multiUsageRequests: 0,
+    partialOutputRequests: 0,
+    usageConflicts,
+  };
+  for (const request of requests.values()) {
+    if (request.count > 1) totals.multiUsageRequests++;
+    if (request.outputs.size > 1) {
+      totals.partialOutputRequests++;
+      continue;
+    }
+    totals.output += request.output;
+    totals.cacheCreation += request.cacheCreation;
+    totals.naiveOutput += request.naiveOutput;
+    totals.naiveCacheCreation += request.naiveCacheCreation;
   }
+  return { totals, models };
+}
 
-  let multiUsageRequests = 0;
-  let partialOutputRequests = 0;
-  for (const s of seen.values()) {
-    if (s.count > 1) multiUsageRequests++;
-    if (s.outputs.size > 1) partialOutputRequests++;
-  }
+function nonOutputSignature(event) {
+  return [
+    event.input_tokens,
+    event.cache_read_tokens,
+    event.cache_write_5m_tokens,
+    event.cache_write_1h_tokens,
+  ].join(",");
+}
 
-  return {
-    totals: {
+// A request's tally after one more of its records: the deduped output and
+// cache creation are those of its fullest record, as the extractor's event is.
+function tally(request, rec) {
+  const output = rec.usage.output_tokens || 0;
+  const cacheCreation = rec.usage.cache_creation_input_tokens || 0;
+  if (!request) {
+    return {
+      sig: nonOutputSignature(rec.event),
+      outputs: new Set([output]),
+      count: 1,
       output,
       cacheCreation,
-      naiveOutput,
-      naiveCacheCreation,
-      uniqueRequests: usageByReq.size,
-      multiUsageRequests,
-      partialOutputRequests,
-      usageConflicts,
-    },
-    models,
+      naiveOutput: output,
+      naiveCacheCreation: cacheCreation,
+    };
+  }
+  const fuller = output > request.output;
+  return {
+    ...request,
+    outputs: new Set([...request.outputs, output]),
+    count: request.count + 1,
+    output: fuller ? output : request.output,
+    cacheCreation: fuller ? cacheCreation : request.cacheCreation,
+    naiveOutput: request.naiveOutput + output,
+    naiveCacheCreation: request.naiveCacheCreation + cacheCreation,
   };
 }
 

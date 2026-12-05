@@ -54,46 +54,73 @@ test("overrideDrift flags a pin that has drifted from the table", () => {
 
 // --- claude-code dedupe regression (bug 0004) -------------------------------
 
+// Each record: a request id, its output tokens, and its input and cache
+// counters, which are equal on every record of a request unless a test changes
+// them. Every request but a streamed one is written twice, as Claude Code
+// writes one record per content block.
 function transcriptRoot(records) {
   const root = mkdtempSync(join(tmpdir(), "harness-usage-doctor-"));
   mkdirSync(join(root, "proj"));
-  const line = ({ requestId, input, output }) =>
+  const line = ({ requestId, output, input = 2, cache5m = 100, cache1h = 0 }) =>
     JSON.stringify({
       type: "assistant", requestId, uuid: requestId, sessionId: "s", timestamp: "2026-11-01T10:00:00Z",
-      message: { model: "claude-sonnet-5", usage: { input_tokens: input, output_tokens: output } },
+      message: {
+        model: "claude-sonnet-5",
+        usage: {
+          input_tokens: input,
+          output_tokens: output,
+          cache_creation_input_tokens: cache5m + cache1h,
+          cache_creation: { ephemeral_5m_input_tokens: cache5m, ephemeral_1h_input_tokens: cache1h },
+        },
+      },
     });
   writeFileSync(join(root, "proj", "s.jsonl"), records.map(line).join("\n") + "\n");
   return root;
 }
 
-test("scanTranscripts: records of a request that differ only in output are partial output, not a conflict", async () => {
-  const root = transcriptRoot([
-    { requestId: "r1", input: 2, output: 16 },
-    { requestId: "r1", input: 2, output: 324 },
-    { requestId: "r2", input: 5, output: 10 },
-  ]);
+async function dedupeCheck(records) {
+  const root = transcriptRoot(records);
   try {
-    const { totals } = await scanTranscripts(root);
-    assert.equal(totals.usageConflicts, 0);
-    assert.equal(totals.partialOutputRequests, 1);
-    assert.equal(totals.output, 334);
+    return await check("claude-code dedupe regression")({
+      ccEnabled: true,
+      ccRoot: root,
+      ccScan: () => scanTranscripts(root),
+    });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+}
+
+const repeated = (requestId, output) => [{ requestId, output }, { requestId, output }];
+
+test("dedupe regression: a request streamed with partial output does not fail the check (bug 0004)", async () => {
+  const result = await dedupeCheck([
+    ...repeated("r1", 100),
+    { requestId: "sub", output: 16 },
+    { requestId: "sub", output: 324 },
+  ]);
+  assert.equal(result.ok, true, result.detail);
+  assert.match(result.detail, /1 with partial output while streaming; 0 usage conflicts/);
 });
 
-test("scanTranscripts: records of a request whose input differs are still a conflict", async () => {
-  const root = transcriptRoot([
-    { requestId: "r1", input: 2, output: 16 },
-    { requestId: "r1", input: 3, output: 16 },
+test("dedupe regression: records of a request whose input differs fail the check", async () => {
+  const result = await dedupeCheck([
+    ...repeated("r1", 100),
+    { requestId: "r2", output: 50 },
+    { requestId: "r2", output: 50, input: 3 },
   ]);
-  try {
-    const { totals } = await scanTranscripts(root);
-    assert.equal(totals.usageConflicts, 1);
-    assert.equal(totals.partialOutputRequests, 0);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /1 usage conflicts/);
+});
+
+test("dedupe regression: cache writes moved between the 5-minute and 1-hour counters fail the check", async () => {
+  const result = await dedupeCheck([
+    ...repeated("r1", 100),
+    { requestId: "r2", output: 50, cache5m: 100, cache1h: 0 },
+    { requestId: "r2", output: 50, cache5m: 0, cache1h: 100 },
+  ]);
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /1 usage conflicts/);
 });
 
 // --- checks as a registry (plan 006 Move 3) --------------------------------
