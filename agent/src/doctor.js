@@ -174,16 +174,17 @@ async function checkClaudeCodeDedupe(ctx) {
   const ccRatio = totals.cacheCreation
     ? totals.naiveCacheCreation / totals.cacheCreation
     : 1;
-  const ok =
-    outRatio >= CC_BASELINE.minRatio &&
-    ccRatio >= CC_BASELINE.minRatio &&
-    totals.usageConflicts === 0;
+  // The ratio is measured on requests without partial output (bug 0004). When
+  // every request has partial output there is nothing to measure it on.
+  const ratioApplies = totals.uniqueRequests > totals.partialOutputRequests;
+  const ratioOk = !ratioApplies || (outRatio >= CC_BASELINE.minRatio && ccRatio >= CC_BASELINE.minRatio);
+  const ok = ratioOk && totals.usageConflicts === 0;
   return {
     ok,
     detail:
       `deduped output=${fmtM(totals.output)} vs naive ${fmtM(totals.naiveOutput)} (${outRatio.toFixed(2)}x), ` +
       `cache-creation=${fmtM(totals.cacheCreation)} vs naive ${fmtM(totals.naiveCacheCreation)} (${ccRatio.toFixed(2)}x); ` +
-      `need >=${CC_BASELINE.minRatio}x. ` +
+      (ratioApplies ? `need >=${CC_BASELINE.minRatio}x. ` : "ratio not applicable, every request streamed. ") +
       `ref ${CC_BASELINE.measuredOn}: output≈${fmtM(CC_BASELINE.dedupedOutputTokens)}, cache≈${fmtM(CC_BASELINE.dedupedCacheCreation)}. ` +
       `${totals.multiUsageRequests}/${totals.uniqueRequests} requestIds repeat usage; ` +
       `${totals.partialOutputRequests} with partial output while streaming; ` +
@@ -665,8 +666,9 @@ function isPresent(path) {
 // written while it streamed (bug 0004): counted apart, not as a conflict, and
 // left out of the four totals the ratio check divides, which measure the repeat
 // of usage per content block and would be skewed by the partial records. A
-// conflict is a difference in any counter the extractor prices other than
-// output: input, cache read, and each of the two cache-write counters.
+// conflict is a difference in any counter other than output: input, cache
+// read, each of the two cache-write counters the extractor prices, and the
+// cache-creation total they are split from.
 export async function scanTranscripts(root) {
   const requests = new Map(); // dedupeKey -> per-request tally, see tally()
   const models = new Set();
@@ -682,7 +684,7 @@ export async function scanTranscripts(root) {
       if (!rec) continue;
       models.add(rec.model);
       const request = requests.get(rec.dedupeKey);
-      if (request && request.sig !== nonOutputSignature(rec.event)) usageConflicts++;
+      if (request && request.sig !== nonOutputSignature(rec)) usageConflicts++;
       requests.set(rec.dedupeKey, tally(request, rec));
     }
   }
@@ -711,12 +713,13 @@ export async function scanTranscripts(root) {
   return { totals, models };
 }
 
-function nonOutputSignature(event) {
+function nonOutputSignature(rec) {
   return [
-    event.input_tokens,
-    event.cache_read_tokens,
-    event.cache_write_5m_tokens,
-    event.cache_write_1h_tokens,
+    rec.event.input_tokens,
+    rec.event.cache_read_tokens,
+    rec.event.cache_write_5m_tokens,
+    rec.event.cache_write_1h_tokens,
+    rec.usage.cache_creation_input_tokens,
   ].join(",");
 }
 
@@ -727,7 +730,7 @@ function tally(request, rec) {
   const cacheCreation = rec.usage.cache_creation_input_tokens || 0;
   if (!request) {
     return {
-      sig: nonOutputSignature(rec.event),
+      sig: nonOutputSignature(rec),
       outputs: new Set([output]),
       count: 1,
       output,

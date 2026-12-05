@@ -22,7 +22,7 @@
 // for quota messages) are dropped — they have no price and are not real usage.
 
 import { createReadStream } from "node:fs";
-import { readdir, stat } from "node:fs/promises";
+import { readdir, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileInHome, inputsFor, wellFormed } from "../homes.js";
@@ -104,10 +104,10 @@ async function transcriptsOf(input) {
 /**
  * Every transcript path under a Claude Code projects root, in readdir order:
  * each session's <session>.jsonl, and each of its subagents'
- * <session>/subagents/*.jsonl (bug 0004). A missing root is empty, not an
- * error; an unreadable directory is skipped. Shared with `doctor` so it walks
- * the transcripts exactly as the extractor does, rather than keeping its own
- * copy.
+ * <session>/subagents/*.jsonl (bug 0004), each file once however many paths
+ * lead to it. A missing root is empty, not an error; an unreadable directory is
+ * skipped. Shared with `doctor` so it walks the transcripts exactly as the
+ * extractor does, rather than keeping its own copy.
  */
 export async function listTranscripts(root) {
   let projectDirs;
@@ -119,9 +119,15 @@ export async function listTranscripts(root) {
   }
 
   const out = [];
+  const realPaths = new Set();
   for (const projectDir of projectDirs) {
     if (!projectDir.isDirectory()) continue;
-    out.push(...(await transcriptsOfProject(join(root, projectDir.name))));
+    for (const path of await transcriptsOfProject(join(root, projectDir.name))) {
+      const real = await realpath(path).catch(() => path);
+      if (realPaths.has(real)) continue;
+      realPaths.add(real);
+      out.push(path);
+    }
   }
   return out;
 }
@@ -138,8 +144,11 @@ async function transcriptsOfProject(projectPath) {
     return [];
   }
   const out = jsonlFilesIn(projectPath, entries.map((entry) => entry.name));
-  for (const entry of entries) {
-    if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+  // Real directories before symlinks, so that of a session and an alias of it
+  // the real path is the one listTranscripts keeps, and its cursor with it.
+  const sessions = entries.filter((entry) => entry.isDirectory() || entry.isSymbolicLink());
+  sessions.sort((first, second) => Number(first.isSymbolicLink()) - Number(second.isSymbolicLink()));
+  for (const entry of sessions) {
     const subagentsPath = join(projectPath, entry.name, "subagents");
     try {
       out.push(...jsonlFilesIn(subagentsPath, await readdir(subagentsPath)));

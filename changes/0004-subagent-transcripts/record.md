@@ -102,5 +102,19 @@ timestamp: 2026-12-05T13:35:25Z
 - 2026-12-05T14:21:29Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed unit 0004 at `9673e44` as a delta from
   `9920a56`. Findings S1, S5 and C3 are in `.reviews/0004-subagent-transcripts/02-9673e44.md`. The reported intermittent
   test failure did not reproduce, and the live client checks were not independently verified
+- 2026-12-05T14:23:12Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted and applied S1 of the
+  second review: when every request has partial output, the ratio has nothing to be measured on and does not apply, and
+  the detail says so; a conflict still fails the check. The test of a root with only a streamed request failed before
+  the change, and the one with a conflict passes before and after
+- 2026-12-05T14:23:12Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted and applied S5: the
+  signature of a request also holds the raw cache-creation total, besides the two cache-write counters. The test failed
+  before the change
+- 2026-12-05T14:23:12Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted and applied C3, which is
+  not blocking but was introduced by the fix of S3: `listTranscripts` lists each physical transcript once, by its real
+  path, and of a session and an alias of it keeps the real directory's path, so that the extractor reads it once with
+  one cursor and doctor counts it once. The test failed before the change
+- 2026-12-05T14:23:12Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, ran the suites on the final tree:
+  `npm test` passes 286 of 286, and so do three runs with an empty `HOME`. doctor on the desktop client's live data,
+  with this code, passes "claude-code transcripts" and "claude-code dedupe regression"
 
 ## Amendments

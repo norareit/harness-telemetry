@@ -61,7 +61,7 @@ test("overrideDrift flags a pin that has drifted from the table", () => {
 function transcriptRoot(records) {
   const root = mkdtempSync(join(tmpdir(), "harness-usage-doctor-"));
   mkdirSync(join(root, "proj"));
-  const line = ({ requestId, output, input = 2, cache5m = 100, cache1h = 0 }) =>
+  const line = ({ requestId, output, input = 2, cache5m = 100, cache1h = 0, cacheTotal = cache5m + cache1h }) =>
     JSON.stringify({
       type: "assistant", requestId, uuid: requestId, sessionId: "s", timestamp: "2026-11-01T10:00:00Z",
       message: {
@@ -69,7 +69,7 @@ function transcriptRoot(records) {
         usage: {
           input_tokens: input,
           output_tokens: output,
-          cache_creation_input_tokens: cache5m + cache1h,
+          cache_creation_input_tokens: cacheTotal,
           cache_creation: { ephemeral_5m_input_tokens: cache5m, ephemeral_1h_input_tokens: cache1h },
         },
       },
@@ -118,6 +118,33 @@ test("dedupe regression: cache writes moved between the 5-minute and 1-hour coun
     ...repeated("r1", 100),
     { requestId: "r2", output: 50, cache5m: 100, cache1h: 0 },
     { requestId: "r2", output: 50, cache5m: 0, cache1h: 100 },
+  ]);
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /1 usage conflicts/);
+});
+
+test("dedupe regression: with only streamed requests the ratio does not apply, and the check passes", async () => {
+  const result = await dedupeCheck([
+    { requestId: "sub", output: 16 },
+    { requestId: "sub", output: 324 },
+  ]);
+  assert.equal(result.ok, true, result.detail);
+  assert.match(result.detail, /1 with partial output while streaming; 0 usage conflicts/);
+});
+
+test("dedupe regression: with only streamed requests a conflict still fails the check", async () => {
+  const result = await dedupeCheck([
+    { requestId: "sub", output: 16 },
+    { requestId: "sub", output: 324, input: 3 },
+  ]);
+  assert.equal(result.ok, false);
+});
+
+test("dedupe regression: a changed cache-creation total with the same TTL counters fails the check", async () => {
+  const result = await dedupeCheck([
+    ...repeated("r1", 100),
+    { requestId: "r2", output: 50, cacheTotal: 100 },
+    { requestId: "r2", output: 50, cacheTotal: 101 },
   ]);
   assert.equal(result.ok, false);
   assert.match(result.detail, /1 usage conflicts/);

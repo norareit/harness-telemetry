@@ -217,6 +217,13 @@ test("CC: listTranscripts lists subagent transcripts and nothing else below a se
   assert.deepEqual((await listTranscripts(s.root)).sort(), [s.path, s.subPath].sort());
 });
 
+test("CC: listTranscripts lists a transcript reached through a session alias once", async () => {
+  const s = subagentScratch();
+  s.writeSub([assistant({ requestId: "sub1", isSidechain: true })]);
+  symlinkSync(join(s.root, "proj", "sess1"), join(s.root, "proj", "alias"));
+  assert.deepEqual(await listTranscripts(s.root), [s.subPath]);
+});
+
 test("CC: a subagent transcript gives events under its parent session, marked as sidechain", async () => {
   const s = subagentScratch();
   s.writeLines([assistant({ requestId: "main1" })]);
