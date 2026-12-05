@@ -116,5 +116,8 @@ timestamp: 2026-12-05T13:35:25Z
 - 2026-12-05T14:23:12Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, ran the suites on the final tree:
   `npm test` passes 286 of 286, and so do three runs with an empty `HOME`. doctor on the desktop client's live data,
   with this code, passes "claude-code transcripts" and "claude-code dedupe regression"
+- 2026-12-05T14:25:09Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed unit 0004 at `9e9b489` as a delta from
+  `9673e44`. Findings S6 and C4 are in `.reviews/0004-subagent-transcripts/03-9e9b489.md`. The live client checks were
+  not independently verified
 
 ## Amendments
