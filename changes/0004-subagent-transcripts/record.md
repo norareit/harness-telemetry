@@ -68,5 +68,10 @@ timestamp: 2026-12-05T13:35:25Z
   not the way to correct the live data. Deleting only the cursors of subagent transcripts (`cc_cursor` rows whose path
   holds `/subagents/`, 115 of them) and running `sync --no-ship` on another scratch copy changed exactly the 60 events,
   from 615 to 108,245 output tokens, and nothing else
+- 2026-12-05T13:53:22Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, repaired the desktop client's live
+  data, as the human asked: a copy of `state.sqlite` was taken beside it, the 115 `cc_cursor` rows whose path holds
+  `/subagents/` were deleted, and a `sync` changed 60 events, kept the other 2,298 it re-read, and shipped the 60 events
+  and 840 scenario rows. doctor then had no failing check, and "claude-code dedupe regression" reported 52 requests with
+  partial output and 0 conflicts. The human chose to run the review themselves
 
 ## Amendments
