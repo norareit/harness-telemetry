@@ -50,5 +50,10 @@ unit's own spec, made after this task is merged.
   review by the definition of the orchestrator, and applied it: on `54ebb8a`, `npm test` in `agent/` reported 289 of
   289 passing and `npm run check-changes` passed. The earlier entry is left as it was, since it recorded only the
   test run. The status stays `in-progress`
+- 2026-12-06T17:42:51Z [OpenCode, openai/gpt-6.1-sol] as the reviewer, reviewed unit 0005-harness-checklist at
+  `ce1fc9446e0e010416eba5b39a29650ba5cc5127` as a delta from `aaff2d1744493ec08b5a491ad74eb773f589597a`.
+  Verified the corrections of C1 and C2 and returned no new findings. The change check, all 289 tests and the diff
+  whitespace check passed. The review is saved in `.reviews/0005-harness-checklist/review-round-2.md`.
+  The status stays `in-progress`
 
 ## Amendments
