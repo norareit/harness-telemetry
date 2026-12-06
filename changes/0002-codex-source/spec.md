@@ -39,7 +39,7 @@ every record.
 3. Tokens map so that no token is counted twice: `cache_read_tokens` is `cached_input_tokens`,
    `cache_write_5m_tokens` is `cache_write_input_tokens`, `input_tokens` is `input_tokens` minus both, not below 0,
    `reasoning_tokens` is `reasoning_output_tokens`, and `output_tokens` is `output_tokens` minus
-   `reasoning_output_tokens`, not below 0. `cache_write_1h_tokens` is 0.
+   `reasoning_output_tokens`, not below 0. `cache_write_1h_tokens` is 0. A counter missing from `usage` counts as 0.
 4. `model` is the `payload.model` of the last `turn_context` before the record in the file, and `provider` the
    session's `model_provider`.
 5. `ts` is the record line's `timestamp`.
@@ -49,18 +49,25 @@ every record.
    `session_id`.
 8. A run reads only what was added to a rollout file since the previous run, and a line that is not complete yet is
    left for the next run. Model and session fields needed by a record further on in the file are known to a run that
-   starts there.
+   starts there. A file has one resume point however many paths reach it, and the first sync after the change reads
+   every rollout file already on disk.
 9. Codex is a source in the configuration like the others, with `enabled`, the sessions directory, and `billing`
-   defaulting to `free`.
+   defaulting to `free`. `enabled` and `billing` apply to the extra homes too.
 10. Extra homes are read for Codex too, under `.codex/sessions`, with the rules every home has: the content is
-    untrusted, a file is read only when its real path lies in the home, a malformed record is dropped, and an
-    unreadable file is skipped without stopping the sync.
-11. `doctor` has a check for Codex that reports the number of rollout files and records, the records skipped for
-    lack of a `response_id`, and per session whether the last record's `thread_token_usage` equals the sum of its
-    records' `usage`. A mismatch fails the check and names the file. The "extra homes" check counts Codex events per
-    home.
-12. The README describes the Codex source: where it reads, the key, why `token_count` is ignored, and the token
-    mapping.
+    untrusted, a file is read only when its real path lies in the home and it is a regular file, a record without the
+    expected shape is dropped before it is keyed, and an unreadable file is skipped without stopping the sync. A
+    home's events are filed under that home's `project`, and a directory reached twice is read once.
+11. `doctor` has a check for Codex that lists the rollout files with the same function as the reader, and reports
+    the number of rollout files and records, the records skipped for lack of a `response_id`, and per session
+    whether the last record's `thread_token_usage` equals the sum of its records' `usage`. A mismatch fails the
+    check and names the file. A file that holds `token_count` lines and no `token_usage_record` line fails it too,
+    naming the file, since that is how a change of the format would show. The "extra homes" check counts Codex
+    events per home.
+12. The README describes the Codex source: where it reads, the key, why `token_count` is ignored, the token
+    mapping, and that a Codex home holds the login in `auth.json`, so that a copy of one is kept private.
+13. The reader is covered by unit tests on rollout fixtures that touch no real home and pass with an empty `HOME`.
+    Before the change is put to use, a sync of a copy of a real Codex home gives the counts the `doctor` check
+    reconciles.
 
 ## Decisions
 
@@ -79,6 +86,12 @@ every record.
 * **Archived sessions are not read.** Codex can move a rollout out of `sessions`. Its events are already recorded by
   then, and since the key holds no path, reading it again from elsewhere would add nothing.
 
+* **The key holds no home.** A rollout file copied into two homes gives the same keys, so its events are stored
+  once, under the project of the home read last. That is how Claude Code and OpenCode events behave, and a copy in
+  two homes is a mistake of the configuration rather than usage to count twice.
+* **A record with every counter at 0 is recorded.** It costs $0, and `doctor` does not report it as unpriced
+  (history-024). Leaving it out would need a rule for which records are real.
+
 ## Non-goals
 
 * The rate-limit figures in `token_count` (how much of the plan's window is used): the project measures tokens, not
@@ -95,6 +108,43 @@ To be settled from sessions the maintainer runs, and folded into the requirement
    same `response_id`
 3. That `cache_write_input_tokens`, when not 0, is part of `input_tokens`
 4. That the sessions of a newer Codex release still write `token_usage_record`
+5. What a session on a service tier other than `default` records: every `service_tier` seen is `default`, and the
+   model name does not carry the tier. A tier priced differently would need a rule before such sessions are valued
+6. Whether a request the API rejects, and a context compaction, write a `token_usage_record`. None of the sessions
+   seen had either
+7. Whether Codex deletes rollout files after a time. The oldest seen are from November 2026, which is all the
+   history there is on the desktop client
+
+## Harness checklist
+
+Where this spec answers each item of `docs/harness-checklist.md`:
+
+1. Where the usage lives: "What Codex stores", requirements 9 to 11. Subagents: open point 1
+2. What one event is: requirements 1 and 2, the decision on `token_usage_record`
+3. Records that differ for one request: does not arise in one file, since every `response_id` was unique within its
+   session. Across a resume or a fork: open point 2
+4. Identity: requirement 2, the decision that the key holds no home. Both ids come from the record itself, so a
+   re-read and a `backfill` give the same keys. A conversion of the format: open point 4
+5. Token mapping: requirement 3 and its decision
+6. Records that are not usage: requirement 1 and the decision on records at 0. Rejections and compaction: open
+   point 6
+7. Provider and model: requirement 4, the decision on the model from the turn. Tiers: open point 5. Codex records
+   no cost of its own
+8. Billing and price: requirement 9. Events are priced once at ingest from the table under `openai`, and a model the
+   table lacks is filled in `pricing-overrides.json`, as for the other sources
+9. Timestamp: requirement 5. The line's `timestamp` does not change, so a re-read gives the same value
+10. Project: requirement 6, by the rule the other sources use, which covers a missing directory and a worktree
+11. Agent and sidechain: requirement 7
+12. Incremental reading: requirement 8
+13. Retention: open point 7, and the decision on archived sessions
+14. Versions of the format: requirement 11 and open point 4
+15. Reading while the harness writes: the files are only appended to, and requirement 8 reads complete lines only
+16. Extra homes and untrusted input: requirement 10
+17. Credentials in the data: requirement 12
+18. `doctor`: requirement 11
+19. Configuration: requirement 9
+20. Tests and verification: requirement 13. No regression test applies, as the unit fixes nothing
+21. README: requirement 12
 
 ## Beyond the request
 
