@@ -23,5 +23,8 @@ unit's own spec, made after this task is merged.
 - 2026-12-05T13:38:32Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, wrote the record of the
   task. The status is `draft`
 - 2026-12-06T17:28:47Z [human] approved the record. The status is `approved`
+- 2026-12-06T17:38:25Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote the plan. Most of the work is
+  drawing the checklist's items from the history plans and unit 0004, so the plan maps each item to its sources for the
+  implementer to check. The status stays `approved`
 
 ## Amendments
