@@ -38,5 +38,10 @@ unit's own spec, made after this task is merged.
   the `AGENTS.md` subsection "Harness sources" and the README layout row, in `task-0005 Add the harness checklist`.
   The added lines are at most 120 characters and hold no em dash. `npm test` in `agent/` reported 289 of 289 passing
   on that tree, which no code change touched
+- 2026-12-06T17:41:37Z [OpenCode, openai/gpt-6.1-sol] as the reviewer, reviewed unit 0005-harness-checklist at
+  `aaff2d1744493ec08b5a491ad74eb773f589597a` in full. Returned C1 and C2, saved in
+  `.reviews/0005-harness-checklist/review-round-1.md`. The change check, 289 tests and diff whitespace check passed.
+  Historical sources were checked in relevant passages, not in full; the implementer's unlogged final check could
+  not be verified. The status stays `in-progress`
 
 ## Amendments
