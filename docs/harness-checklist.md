@@ -36,7 +36,8 @@ was learned from, as `history-NNN` for `changes/history-NNN-*` and `NNNN` for a 
 11. **Agent and sidechain.** Where do `agent` and `is_sidechain` come from? (history-001, 0004)
 12. **Incremental reading.** What is the cursor or watermark per file or database? Are the files only appended to,
     and what happens to a line not yet complete? Is there one cursor per physical file when more than one path
-    reaches it? Does the first sync after the change read what is already on disk? (history-001, history-018, 0004)
+    reaches it? Does the first sync after the change read what is already on disk? (history-001, history-005,
+    history-018, 0004)
 13. **Retention.** Does the harness delete its own files, and after how long? (history-001, 0004)
 14. **Versions of the format.** How is a change of the harness's format or schema detected, how are both read during
     a conversion, and how is nothing counted twice? (history-025)
