@@ -38,6 +38,12 @@ or rules that have changed since. A reference to "plan NNN" or "plans/NNN" in th
 The history directories have numbering of their own and do not count toward a unit's number: the first unit under
 the kit is `0001`.
 
+### Harness sources
+
+A specifier writing a unit that adds or changes a harness source, and a reviewer reviewing one, hold it against
+[`docs/harness-checklist.md`](docs/harness-checklist.md). An item the spec neither answers nor declares not to apply
+is a gap in the spec.
+
 ### Review before the change is put to use
 
 Before the project used AgentRite, a change to the tool was often put to use as soon as it was written: the agent

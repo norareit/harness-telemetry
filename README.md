@@ -37,6 +37,7 @@ home holds credentials: keep such a copy private.
 | `server/` | `docker compose` stack for the server: Postgres + Grafana, provisioned |
 | `agent/test/` | `node --test` suite: `npm test` (no dependency, no network, no home access) |
 | `changes/` | the AgentRite change units; `history-NNN-*` are the earlier plans 001 to 026, each self-contained |
+| `docs/harness-checklist.md` | what a unit that adds or changes a harness source answers in its spec |
 
 ---
 
