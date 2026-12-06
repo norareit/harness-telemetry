@@ -43,5 +43,12 @@ unit's own spec, made after this task is merged.
   `.reviews/0005-harness-checklist/review-round-1.md`. The change check, 289 tests and diff whitespace check passed.
   Historical sources were checked in relevant passages, not in full; the implementer's unlogged final check could
   not be verified. The status stays `in-progress`
+- 2026-12-06T18:30:00Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted C2 of the first
+  review by the definition of the orchestrator, and applied it: item 12 of `docs/harness-checklist.md` now also cites
+  history-005, whose plan holds the regression for a partial trailing line, in `54ebb8a`
+- 2026-12-06T18:31:00Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted C1 of the first
+  review by the definition of the orchestrator, and applied it: on `54ebb8a`, `npm test` in `agent/` reported 289 of
+  289 passing and `npm run check-changes` passed. The earlier entry is left as it was, since it recorded only the
+  test run. The status stays `in-progress`
 
 ## Amendments
