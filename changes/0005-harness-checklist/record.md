@@ -1,6 +1,6 @@
 ---
 kind: task
-status: draft
+status: approved
 timestamp: 2026-12-05T13:38:32Z
 ---
 
@@ -22,5 +22,6 @@ unit's own spec, made after this task is merged.
 
 - 2026-12-05T13:38:32Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, wrote the record of the
   task. The status is `draft`
+- 2026-12-06T17:28:47Z [human] approved the record. The status is `approved`
 
 ## Amendments
