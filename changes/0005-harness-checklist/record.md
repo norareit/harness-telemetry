@@ -1,6 +1,6 @@
 ---
 kind: task
-status: in-progress
+status: implemented
 timestamp: 2026-12-05T13:38:32Z
 ---
 
@@ -55,5 +55,8 @@ unit's own spec, made after this task is merged.
   Verified the corrections of C1 and C2 and returned no new findings. The change check, all 289 tests and the diff
   whitespace check passed. The review is saved in `.reviews/0005-harness-checklist/review-round-2.md`.
   The status stays `in-progress`
+- 2026-12-06T18:01:45Z [human] accepted C1 and C2 of the first review as the implementer applied them
+- 2026-12-06T18:01:45Z [Claude Code, anthropic/claude-opus-5-5] set the status to `implemented`: the human has
+  decided every finding, and every task of the plan is ticked. The status is `implemented`
 
 ## Amendments
