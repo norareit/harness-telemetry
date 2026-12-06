@@ -91,22 +91,22 @@ apply" and why.
 
 ## Tasks
 
-- [ ] 1. Write `docs/harness-checklist.md`. An opening paragraph says that a unit adding or changing a harness source
+- [x] 1. Write `docs/harness-checklist.md`. An opening paragraph says that a unit adding or changing a harness source
   answers every item in its spec, or says why an item does not apply, and that the specifier and the reviewer hold the
   unit against the list. Then one numbered item per item of the list under "Approach", in its order, each a question
   or a short set of questions, each ending with its sources as `(history-001, 0004)`. Check every cited source against
   its text before naming it, as "Approach" says, and log in `record.md` any citation or item dropped or added. No em
   dashes, lines of at most 120 characters, machines named by role only (R1, R2)
-- [ ] 2. Add a subsection `### Harness sources` under "Specific to this project" in `AGENTS.md`, after "History". It
+- [x] 2. Add a subsection `### Harness sources` under "Specific to this project" in `AGENTS.md`, after "History". It
   says that a specifier writing a unit that adds or changes a harness source, and a reviewer reviewing one, hold it
   against [`docs/harness-checklist.md`](docs/harness-checklist.md), and that an item the spec neither answers nor
   declares not to apply is a gap in the spec. It does not restate the items (R3)
-- [ ] 3. Add a row to the table under "Layout" in `README.md`, after the `changes/` row:
+- [x] 3. Add a row to the table under "Layout" in `README.md`, after the `changes/` row:
   `| docs/harness-checklist.md | what a unit that adds or changes a harness source answers in its spec |` (R4)
-- [ ] 4. Check the three files: every line the task wrote or changed is at most 120 characters
+- [x] 4. Check the three files: every line the task wrote or changed is at most 120 characters
   (`awk 'length > 120' docs/harness-checklist.md`, and the changed lines of the other two), the link in `AGENTS.md`
   resolves, and no em dash was added (`grep -n '—'` over the added lines) (R1, R3, R4)
-- [ ] 5. Commit the three files as `task-0005 Add the harness checklist`, log the work in `record.md` and commit it,
+- [x] 5. Commit the three files as `task-0005 Add the harness checklist`, log the work in `record.md` and commit it,
   then run `npm run check-changes` and `npm test` in `agent/`, which must pass unchanged since no code changed
   (R1 to R4)
 

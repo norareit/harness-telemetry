@@ -1,6 +1,6 @@
 ---
 kind: task
-status: approved
+status: in-progress
 timestamp: 2026-12-05T13:38:32Z
 ---
 
@@ -26,5 +26,17 @@ unit's own spec, made after this task is merged.
 - 2026-12-06T17:38:25Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote the plan. Most of the work is
   drawing the checklist's items from the history plans and unit 0004, so the plan maps each item to its sources for the
   implementer to check. The status stays `approved`
+- 2026-12-06T18:10:00Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
+  `in-progress`
+- 2026-12-06T18:11:00Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, checked the citations of the
+  plan's items against the history plans and unit 0004 before writing them. Two were changed: history-017 was dropped
+  from item 11, since it shows the worktree project and not where `agent` comes from, and history-001 took its
+  place; item 5 cites history-001 for the reasoning counter (its section on OpenCode reasoning) and history-002 for
+  bugs B and D. No item was dropped or added. Not checked: every sentence of every cited plan, only the passages that
+  carry each lesson
+- 2026-12-06T18:12:00Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, wrote `docs/harness-checklist.md`,
+  the `AGENTS.md` subsection "Harness sources" and the README layout row, in `task-0005 Add the harness checklist`.
+  The added lines are at most 120 characters and hold no em dash. `npm test` in `agent/` reported 289 of 289 passing
+  on that tree, which no code change touched
 
 ## Amendments
