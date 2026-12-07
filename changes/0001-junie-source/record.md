@@ -69,5 +69,31 @@ timestamp: 2026-12-04T12:32:05Z
   `.reviews/0001-junie-source/review-2026-12-07T182634Z-openai-gpt-6.2-sol.md`. Verified the suites and the
   copied-session sync and doctor checks. Did not verify reconciliation on a real subagent session, a live write, or
   Postgres shipping.
+- 2026-12-07T18:30:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed `S1`, `S2`, `S3`, `S4`,
+  `S5`, `S6` and `P1` of the review of 3291fb7 in cc78e1f, each accepted by the definition of the orchestrator. A file
+  is read by the first sessions root that reaches it; lines end at the newline byte alone; a response needs an agent
+  with a name and a kind, and an entry a model name; `doctor` reconciles sessions without a creation time or without
+  `events.jsonl`, so its session count is now that of all session directories; `models priced` reads the Junie sessions
+  of the extra homes; and the Claude Code source stores a cursor after its events again
+- 2026-12-07T18:30:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, noted what `S2` changes outside
+  Junie: `node:readline` also ended a line at U+2028 and U+2029, so the Claude Code source lost a record holding one
+  raw. The shared reader and the count of a home's events now read it. A record already passed by a cursor is read only
+  by a `backfill`. doctor's dedupe regression scan still reads with `node:readline`, as before this unit, and was left
+  so
+- 2026-12-07T18:30:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed `C1` and `C2` in 2eb9dce and
+  `C3` and `C4` in c066098, each accepted by the definition of the orchestrator. `C3` and `C4` were applied to the lines
+  the unit added or changed, not to the older lines of the same files
+- 2026-12-07T18:30:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, saw the 8 tests of the fixes fail
+  on 6c3ce28, before cc78e1f: 326 of 334 tests passed there. Changed one expected count of an earlier doctor test in
+  cc78e1f, since a session without a creation time is now also counted as one without a summary
+- 2026-12-07T18:30:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, ran the suites on the tree of
+  c9e9f99, which differs from 37af288 only in the wrapping of the README: `npm test` passes 334 of 334, and so does
+  `HOME=$(mktemp -d) npm test`. With HOME set to nothing, 333 pass and the same older `expandHomes` test fails. On a new
+  copy of the sandbox's Junie sessions, 69 events matched `summary.json` per model, `junie sessions` and `models priced`
+  passed, and a second sync recorded nothing
+- 2026-12-07T18:30:09Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, proposed to decline `S7`:
+  requirement 12 asks for a comparison of totals, which is what was built. Seeing keys that shifted under unchanged
+  totals would need `doctor` to compare positions with the stored events, which no requirement asks for. The spec names
+  a rewritten file as a known limit; its sentence that the check shows it holds only where the totals change as well
 
 ## Amendments
