@@ -102,5 +102,10 @@ timestamp: 2026-12-07T01:03:26Z
 - 2026-12-07T14:00:18Z [Codex, openai/gpt-6] as the reviewer, reviewed the unit at `370b702` for merging as a full
   review. Returned `C1`. The findings are in `.reviews/0008-move-to-agentrite-9-0-0/review-2026-12-07T140018Z-gpt-6.md`.
   Did not verify host hook installation, sandbox startup, harness launches and logins, or model-server reachability.
+- 2026-12-07T14:01:11Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `370b702` into one. Returned `C1`. Blocking findings: none. The merged review is
+  `.reviews/0008-move-to-agentrite-9-0-0/merged-2026-12-07T140111Z-anthropic-claude-sonnet-5-5.md`, of the source
+  reviews `review-2026-12-07T135610Z-google-gemini-4-neon.md` and `review-2026-12-07T140018Z-gpt-6.md`. No source review
+  was left out
 
 ## Amendments
