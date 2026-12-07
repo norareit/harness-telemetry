@@ -209,7 +209,7 @@ Tasks added from the review of 3291fb7, for the findings accepted by the definit
 
 - [x] Keep one mapping of Junie's counters for the parser and the reconciliation, and give the reading of one session
   a function of its own, changing no behavior (`C1`, `C2`)
-- [ ] Rename the one-character variables and replace the em dashes and long lines the unit added (`C3`, `C4`)
+- [x] Rename the one-character variables and replace the em dashes and long lines the unit added (`C3`, `C4`)
 - [ ] Add the tests of the fixes below, failing (commit point)
 - [ ] One resume point per file across sessions roots: the first input to reach a file reads it (`S1`)
 - [ ] Split lines on the newline byte alone and count the bytes read, in `appended-lines.js`, and count a Claude Code

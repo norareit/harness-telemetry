@@ -1,7 +1,7 @@
 # harness-telemetry
 
 Per-session token usage and (potential) cost for **Claude Code**, **OpenCode** and **Junie CLI**, across every device,
-on one Grafana dashboard — while keeping a readable, parseable copy of the data on each device.
+on one Grafana dashboard, while keeping a readable, parseable copy of the data on each device.
 
 Local-first: a short-lived per-device agent reads each harness's own on-disk state, normalizes it, writes a local JSONL
 archive, and upserts to Postgres on a server over Tailscale. Grafana queries Postgres. Extraction and shipping are
@@ -402,12 +402,12 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
   converted it, the conversion phase; per-message token sums match the rollup columns: `session` for 1.x, and
   `session_v2` for every 2.x session, summing its 1.x messages (which alone still hold a converted session's compaction
   calls' tokens) and its messages that exist only in 2.x
-* **junie sessions** — the number of sessions and response events, and per session with a `summary.json` the response
+* **junie sessions**: the number of sessions and response events, and per session with a `summary.json` the response
   events summed per agent and model against its totals: the main agent's and each subagent's. A mismatch fails and
   names the session, as does a summary with usage beside an `events.jsonl` without a response, which is how a change of
   Junie's format would show. Sessions with usage and no `summary.json`, or no creation time anywhere, are counted and
   do not fail it. Fails when the sessions directory is missing; absent when the source is disabled
-* **extra homes** — each directory the `homes` entries resolve to, with its project, transcript count, OpenCode
+* **extra homes**: each directory the `homes` entries resolve to, with its project, transcript count, OpenCode
   event count and Junie event count. Fails when an entry without `*` does not exist, when a transcript, database or
   Junie event log is there and cannot be read the way the extractor reads it, or when one was skipped because it is not
   a file inside its home (the
@@ -424,7 +424,7 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 * **override drift** — each pin vs the live table, reporting pins the table can no longer confirm rather than passing
   them silently
 * **no unpriced billable events** — every non-local event carries a rate card
-* **models priced** — every provider/model pair in use resolves, Junie's included
+* **models priced**: every provider/model pair in use resolves, Junie's included
 * **postgres connection / postgres schema** — the DSN connects; `usage_event` and `usage_scenario` exist with no missing
   columns
 * **last sync / last ship** — how long since the agent last ran extraction to the end, and last shipped with nothing

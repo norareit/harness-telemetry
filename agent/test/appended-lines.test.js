@@ -1,4 +1,4 @@
-// appended-lines.test.js — the incremental line reader the JSONL sources share.
+// appended-lines.test.js: the incremental line reader the JSONL sources share.
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

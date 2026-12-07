@@ -1,4 +1,4 @@
-// junie.test.js — the Junie source (feature 0001), on sessions built in
+// junie.test.js: the Junie source (feature 0001), on sessions built in
 // temporary directories.
 
 import { test, after } from "node:test";
@@ -60,7 +60,7 @@ test("one event per modelUsage entry, keyed by the line's byte offset and the en
   const line = responseLine({ modelUsage: [junieUsage(), junieUsage({ model: "claude-sonnet-5" })] });
   const events = await extract(configFor(rootWith([setup, line])));
   assert.deepEqual(
-    events.map((e) => [e.harness, e.session_id, e.message_id, e.model, e.provider]),
+    events.map((event) => [event.harness, event.session_id, event.message_id, event.model, event.provider]),
     [
       ["junie", ID, `${lineBytes(setup)}:0`, "gpt-6-luna", "openai"],
       ["junie", ID, `${lineBytes(setup)}:1`, "claude-sonnet-5", "anthropic"],
@@ -70,9 +70,9 @@ test("one event per modelUsage entry, keyed by the line's byte offset and the en
 
 test("tokens map onto the canonical counters, a missing one as 0", async () => {
   const lines = [responseLine(), responseLine({ modelUsage: [{ model: "gpt-6-luna" }] })];
-  const tokens = (e) => [
-    e.input_tokens, e.cache_read_tokens, e.cache_write_5m_tokens, e.output_tokens,
-    e.reasoning_tokens, e.cache_write_1h_tokens,
+  const tokens = (event) => [
+    event.input_tokens, event.cache_read_tokens, event.cache_write_5m_tokens, event.output_tokens,
+    event.reasoning_tokens, event.cache_write_1h_tokens,
   ];
   assert.deepEqual((await extract(configFor(rootWith(lines)))).map(tokens), [
     [100, 1000, 20, 10, 0, 0],
@@ -131,14 +131,14 @@ test("junieTs: createdAt when an id does not parse or the task would start too e
   assert.equal(ts("task-261203-170729-y", created), "2026-12-03T16:07:29.000Z"); // 60 s before
 });
 
-test("a re-read, in full or incrementally and in any time zone, gives the same events", async (t) => {
+test("a re-read, in full or incrementally and in any time zone, gives the same events", async (context) => {
   const root = rootWith([responseLine()]);
   const store = memoryStore();
   const first = await extract(configFor(root), store);
   assert.equal(first[0].ts, "2026-12-03T16:15:00.000Z");
   assert.deepEqual(await extract(configFor(root), store), []);
   const before = process.env.TZ;
-  t.after(() => (before === undefined ? delete process.env.TZ : (process.env.TZ = before)));
+  context.after(() => (before === undefined ? delete process.env.TZ : (process.env.TZ = before)));
   process.env.TZ = "Pacific/Chatham";
   assert.deepEqual(await extract(configFor(root), store, true), first);
 });
@@ -162,7 +162,7 @@ test("createdAt and projectDir come from index.jsonl without a summary, and the 
     index: { createdAt: CREATED_AT, projectDir: "/from-index" },
   });
   assert.deepEqual(
-    (await extract(configFor(indexOnly))).map((e) => [e.project, e.ts]),
+    (await extract(configFor(indexOnly))).map((event) => [event.project, event.ts]),
     [["/from-index", "2026-12-03T16:15:00.000Z"]],
   );
   const both = rootWith([responseLine()], { index: { createdAt: 0, projectDir: "/from-index" } });
@@ -171,7 +171,7 @@ test("createdAt and projectDir come from index.jsonl without a summary, and the 
 
 test("agent is the agent's name, and every agent but the main one is a sidechain", async () => {
   const events = await extract(configFor(rootWith([responseLine(), responseLine({ agent: REVIEWER })])));
-  assert.deepEqual(events.map((e) => [e.agent, e.is_sidechain]), [["main", false], ["reviewer", true]]);
+  assert.deepEqual(events.map((event) => [event.agent, event.is_sidechain]), [["main", false], ["reviewer", true]]);
 });
 
 test("a run reads only what was added, and leaves an unterminated line for the next", async () => {
@@ -184,7 +184,7 @@ test("a run reads only what was added, and leaves an unterminated line for the n
   assert.deepEqual(await extract(configFor(root), store), []);
   appendFileSync(path, "\n");
   const added = await extract(configFor(root), store);
-  assert.deepEqual(added.map((e) => e.message_id), [`${lineBytes(responseLine())}:0`]);
+  assert.deepEqual(added.map((event) => event.message_id), [`${lineBytes(responseLine())}:0`]);
 });
 
 test("a file reached by two paths is read once, under the path without a symlink", async () => {
@@ -194,7 +194,7 @@ test("a file reached by two paths is read once, under the path without a symlink
   symlinkSync(join(root, ID), join(root, "session-999999-999999-alias"));
   const store = memoryStore();
   const events = await extract(configFor(root), store);
-  assert.deepEqual(events.map((e) => e.session_id), [ID]);
+  assert.deepEqual(events.map((event) => event.session_id), [ID]);
   assert.deepEqual([...store.cursors.keys()], [join(root, ID, "events.jsonl")]);
 });
 
@@ -241,7 +241,7 @@ test("a home's sessions are filed under the home's project", async () => {
   const { home, root } = homeWithSessions();
   junieSession(root, { id: ID, events: [responseLine()], summary: meta });
   const events = await extract(homesConfig({ home, project: "sandbox" }));
-  assert.deepEqual(events.map((e) => [e.session_id, e.project]), [[ID, "sandbox"]]);
+  assert.deepEqual(events.map((event) => [event.session_id, event.project]), [[ID, "sandbox"]]);
 });
 
 test("a home's file that is a symlink out of the home is not read", async () => {
@@ -278,15 +278,17 @@ test("a home's record out of bounds is dropped, the rest of the session kept", a
   assert.equal((await extract(homesConfig({ home }))).length, 1);
 });
 
-test("a home's unreadable file is skipped and the other sessions are read", { skip: process.getuid?.() === 0 }, async (t) => {
+const asRoot = process.getuid?.() === 0; // root reads a file whatever its mode
+
+test("a home's unreadable file is skipped and the other sessions are read", { skip: asRoot }, async (context) => {
   const { home, root } = homeWithSessions();
   const locked = junieSession(root, { id: ID, events: [responseLine()], summary: meta });
   junieSession(root, { id: "session-261203-190000-ok", events: [responseLine()], summary: meta });
   chmodSync(locked, 0o000);
-  t.after(() => chmodSync(locked, 0o600));
+  context.after(() => chmodSync(locked, 0o600));
   const store = memoryStore();
   const events = await extract(homesConfig({ home }), store);
-  assert.deepEqual(events.map((e) => e.session_id), ["session-261203-190000-ok"]);
+  assert.deepEqual(events.map((event) => event.session_id), ["session-261203-190000-ok"]);
   assert.equal(store.cursors.has(locked), false);
 });
 
@@ -300,19 +302,19 @@ test("a home reached through a second entry is read once", async () => {
 
 // --- configuration, through the CLI ----------------------------------------
 
-test("enabled and billing of the source apply to the device and to the homes", (t) => {
-  const s = scratch();
-  t.after(() => s.cleanup());
-  const home = join(s.dir, "home");
+test("enabled and billing of the source apply to the device and to the homes", (context) => {
+  const workspace = scratch();
+  context.after(() => workspace.cleanup());
+  const home = join(workspace.dir, "home");
   const homeRoot = join(home, ".junie", "sessions");
-  junieSession(s.junieRoot, { id: ID, events: [responseLine()], summary: meta });
+  junieSession(workspace.junieRoot, { id: ID, events: [responseLine()], summary: meta });
   junieSession(homeRoot, { id: "session-261203-190000-home", events: [responseLine()], summary: meta });
 
-  s.writeConfig({ homes: [{ home }], sources: { junie: { enabled: false } } });
-  assert.equal(s.run("sync", "--no-ship").code, 0);
-  assert.deepEqual(readOutbox(s.dataDir), []);
+  workspace.writeConfig({ homes: [{ home }], sources: { junie: { enabled: false } } });
+  assert.equal(workspace.run("sync", "--no-ship").code, 0);
+  assert.deepEqual(readOutbox(workspace.dataDir), []);
 
-  s.writeConfig({ homes: [{ home }], sources: { junie: { billing: "api" } } });
-  assert.equal(s.run("sync", "--no-ship").code, 0);
-  assert.deepEqual(readOutbox(s.dataDir).map((e) => e.billing), ["api", "api"]);
+  workspace.writeConfig({ homes: [{ home }], sources: { junie: { billing: "api" } } });
+  assert.equal(workspace.run("sync", "--no-ship").code, 0);
+  assert.deepEqual(readOutbox(workspace.dataDir).map((event) => event.billing), ["api", "api"]);
 });

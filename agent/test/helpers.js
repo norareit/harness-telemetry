@@ -271,7 +271,8 @@ export function junieSession(root, { id, events = [], summary, index }) {
   const dir = join(root, id);
   mkdirSync(dir, { recursive: true });
   const eventsPath = join(dir, "events.jsonl");
-  writeFileSync(eventsPath, events.map((line) => `${typeof line === "string" ? line : JSON.stringify(line)}\n`).join(""));
+  const asText = (line) => (typeof line === "string" ? line : JSON.stringify(line));
+  writeFileSync(eventsPath, events.map((line) => `${asText(line)}\n`).join(""));
   if (summary) writeFileSync(join(dir, "summary.json"), JSON.stringify(summary));
   if (index) appendFileSync(join(root, "index.jsonl"), JSON.stringify({ sessionId: id, ...index }) + "\n");
   return eventsPath;
@@ -292,11 +293,10 @@ export const junieUsage = (over = {}) => ({
 });
 
 /** One LLM response as a line of Junie's events.jsonl. */
-export const responseLine = ({ taskId = "task-261203-171500-abcd", agent = JUNIE_MAIN, modelUsage = [junieUsage()] } = {}) => ({
-  kind: "SessionA2uxEvent",
-  taskId,
-  event: { state: "IN_PROGRESS", agentEvent: { kind: "LlmResponseMetadataEvent", agent, modelUsage } },
-});
+export function responseLine({ taskId = "task-261203-171500-abcd", agent = JUNIE_MAIN, modelUsage } = {}) {
+  const agentEvent = { kind: "LlmResponseMetadataEvent", agent, modelUsage: modelUsage ?? [junieUsage()] };
+  return { kind: "SessionA2uxEvent", taskId, event: { state: "IN_PROGRESS", agentEvent } };
+}
 
 function deepMerge(base, over) {
   for (const [k, v] of Object.entries(over || {})) {

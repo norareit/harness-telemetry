@@ -8,7 +8,7 @@
 // The checks that read a transcript, the OpenCode DB or Junie's sessions import
 // the sources' own parsers (parseRecord / providerOf / listTranscripts /
 // listModels / listSessions / reconcileSessions) rather than re-implementing
-// them — there is one definition of "which model is this", so
+// them: there is one definition of "which model is this", so
 // doctor and extraction cannot disagree (review finding C7).
 
 import { existsSync, lstatSync, statSync } from "node:fs";
@@ -454,7 +454,7 @@ async function checkModelsPriced(ctx) {
   }
   if (ctx.jnEnabled && existsSync(ctx.jnRoot)) {
     const { models } = await ctx.jnScan();
-    for (const m of models) seenPairs.push([providerFromModel(m), m]);
+    for (const model of models) seenPairs.push([providerFromModel(model), model]);
   }
   const unpriced = ctx.pricing.unpricedModels(seenPairs);
   return {

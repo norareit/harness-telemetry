@@ -1,4 +1,4 @@
-// Junie CLI source — reads ~/.junie/sessions/<session>/events.jsonl, and the
+// Junie CLI source: reads ~/.junie/sessions/<session>/events.jsonl, and the
 // same tree under each extra home (feature 0001).
 //
 // events.jsonl is append-only. A `SessionA2uxEvent` line whose agentEvent is an
