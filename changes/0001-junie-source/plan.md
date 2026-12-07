@@ -162,7 +162,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
   snapshots Junie reports and the table lacks (R4)
 - [x] Run `npm test` in `agent/`: everything passes (R14)
 - [x] Commit the source (commit point 3)
-- [ ] Add to `agent/test/doctor.test.js`, failing until the check exists:
+- [x] Add to `agent/test/doctor.test.js`, failing until the check exists:
     - `CHECK_NAMES` holds 23 checks, with `junie sessions` directly after `opencode reconciliation`
     - `junie sessions` is null when the source is disabled, fails with "path not found" when the root is missing, and
       passes on a session whose main agent and a subagent each reconcile with `summary.json`, its detail giving the
@@ -176,7 +176,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
     - `models priced` includes the Junie models with `providerFromModel`'s provider, and passes on the two dated
       names with the bundled overrides
   (R4, R11, R12)
-- [ ] Commit the doctor tests (commit point 4)
+- [x] Commit the doctor tests (commit point 4)
 - [ ] In `agent/src/doctor.js`, add `jnEnabled` and `jnRoot` to the context, and `reconcileSessions(root)` to
   `junie.js`, which reads every session from `listSessions` in full with `parseResponseLine` and returns the number of
   sessions, of response events, of sessions with usage and no summary, of sessions without `createdAt`, and the
@@ -223,7 +223,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
 - [x] `feature-0001 Add the tests of the Junie source`: helpers, `junie.test.js` and `homes.test.js`, the new tests
   failing
 - [x] `feature-0001 Read Junie sessions`: the source, its configuration and the overrides
-- [ ] `feature-0001 Add the tests of the Junie doctor check`: the doctor tests, the new ones failing
+- [x] `feature-0001 Add the tests of the Junie doctor check`: the doctor tests, the new ones failing
 - [ ] `feature-0001 Reconcile Junie sessions in doctor`: the doctor change
 - [ ] `feature-0001 Describe the Junie source in the README`
 - [ ] `feature-0001 Record the verification on a copy of a Junie home`: the counts in `record.md`

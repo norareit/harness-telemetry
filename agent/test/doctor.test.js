@@ -10,7 +10,11 @@ import { redactDsn, overrideDrift, scanTranscripts, CHECKS, CHECK_NAMES } from "
 import { Pricing } from "../src/pricing.js";
 import { LocalStore } from "../src/local-store.js";
 import { projectRootOf } from "../src/project.js";
-import { table, event, openCodeDb, ocData1, ocData2 } from "./helpers.js";
+import { loadPricing } from "../src/pricing.js";
+import { reconcileSessions } from "../src/sources/junie.js";
+import {
+  table, event, openCodeDb, ocData1, ocData2, junieSession, junieUsage, responseLine, FIXTURE_MODELS,
+} from "./helpers.js";
 
 // The registry's payoff: a single check runs against a hand-built context, with
 // no config file, no network, no env fiddling.
@@ -169,8 +173,9 @@ test("dedupe regression: a changed cache-creation total with the same TTL counte
 
 // --- checks as a registry (plan 006 Move 3) --------------------------------
 
-test("CHECK_NAMES lists the 22 checks in order", () => {
-  assert.equal(CHECK_NAMES.length, 22);
+test("CHECK_NAMES lists the 23 checks in order", () => {
+  assert.equal(CHECK_NAMES.length, 23);
+  assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("opencode reconciliation") + 1], "junie sessions");
   assert.equal(CHECK_NAMES[0], "config file");
   assert.equal(CHECK_NAMES.at(-1), "projects are repo roots");
   assert.equal(CHECK_NAMES.at(-5), "postgres schema");
@@ -665,4 +670,128 @@ test("check 'price table' (R4): fails when no source is usable, and names what w
     r.detail,
     "failed to load /m/models.json: no usable rate card; ignored: /m/models.json: no usable rate card",
   );
+});
+
+// --- junie (feature 0001) --------------------------------------------------
+
+const JUNIE_ID = "session-261203-170829-abcd";
+const SUBAGENT = { kind: "CustomAgent", name: "reviewer" };
+
+// A summary whose totals are the sum of junieRoot's two responses by default.
+function junieSummary({ main = junieUsage(), sub = junieUsage() } = {}) {
+  return {
+    createdAt: Date.parse("2026-12-03T16:08:29Z"),
+    projectDir: "/work",
+    mainAgent: { modelUsage: [main] },
+    subagents: [{ name: "reviewer", modelUsage: [sub] }],
+  };
+}
+
+function junieDirectory(t) {
+  const root = mkdtempSync(join(tmpdir(), "harness-usage-doctor-junie-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return root;
+}
+
+function junieRoot(t, session = {}) {
+  const root = junieDirectory(t);
+  junieSession(root, {
+    id: JUNIE_ID,
+    events: [responseLine(), responseLine({ agent: SUBAGENT })],
+    summary: junieSummary(),
+    ...session,
+  });
+  return root;
+}
+
+const junieContext = (root) => ({ jnEnabled: true, jnRoot: root, jnScan: () => reconcileSessions(root) });
+const junieCheck = (root) => check("junie sessions")(junieContext(root));
+
+test("check 'junie sessions': absent when disabled, fails without the directory", async (t) => {
+  assert.equal(await check("junie sessions")({ jnEnabled: false }), null);
+  const r = await junieCheck(join(junieDirectory(t), "missing"));
+  assert.equal(r.ok, false);
+  assert.match(r.detail, /^path not found: /);
+});
+
+test("check 'junie sessions': passes when each agent reconciles with the summary", async (t) => {
+  const r = await junieCheck(junieRoot(t));
+  assert.equal(r.ok, true, r.detail);
+  assert.match(r.detail, /1 sessions, 2 response events/);
+});
+
+test("check 'junie sessions': a differing counter of either agent fails and names the session", async (t) => {
+  for (const [who, summary] of [
+    ["main", junieSummary({ main: junieUsage({ outputTokens: 11 }) })],
+    ["reviewer", junieSummary({ sub: junieUsage({ cacheCreateTokens: 0 }) })],
+  ]) {
+    const r = await junieCheck(junieRoot(t, { summary }));
+    assert.equal(r.ok, false, who);
+    assert.match(r.detail, new RegExp(`${JUNIE_ID}.*${who}`));
+  }
+});
+
+test("check 'junie sessions': no summary and no createdAt are counted, not failed", async (t) => {
+  const root = junieRoot(t, { summary: undefined, index: { createdAt: 1, projectDir: "/work" } });
+  junieSession(root, { id: "session-261203-180000-none", events: [responseLine()] });
+  const r = await junieCheck(root);
+  assert.equal(r.ok, true, r.detail);
+  assert.match(r.detail, /1 with usage and no summary\.json/);
+  assert.match(r.detail, /1 with usage and no creation time/);
+});
+
+test("check 'junie sessions': a summary with usage and no response event fails", async (t) => {
+  const r = await junieCheck(junieRoot(t, { events: [{ kind: "TaskStartedEvent" }] }));
+  assert.equal(r.ok, false);
+  assert.match(r.detail, new RegExp(JUNIE_ID));
+});
+
+function junieHome(t) {
+  const home = junieDirectory(t);
+  const root = join(home, ".junie", "sessions");
+  const eventsPath = junieSession(root, {
+    id: JUNIE_ID, events: [responseLine(), responseLine()], summary: junieSummary(),
+  });
+  const run = () => check("extra homes")({ config: { homes: [{ home }] }, jnEnabled: true });
+  return { eventsPath, run };
+}
+
+test("check 'extra homes': counts a home's Junie events", async (t) => {
+  const r = await junieHome(t).run();
+  assert.equal(r.ok, true, r.detail);
+  assert.match(r.detail, /\(2 junie events\)$/);
+});
+
+test("check 'extra homes': a Junie file outside its home fails and is named", async (t) => {
+  const f = junieHome(t);
+  const outside = join(junieDirectory(t), "events.jsonl");
+  writeFileSync(outside, "");
+  rmSync(f.eventsPath);
+  symlinkSync(outside, f.eventsPath);
+  const r = await f.run();
+  assert.equal(r.ok, false);
+  assert.ok(r.detail.includes(`not a file inside its home: ${f.eventsPath}`), r.detail);
+});
+
+test("check 'extra homes': an unreadable Junie file fails", { skip: process.getuid?.() === 0 }, async (t) => {
+  const f = junieHome(t);
+  chmodSync(f.eventsPath, 0o000);
+  const r = await f.run();
+  chmodSync(f.eventsPath, 0o600);
+  assert.equal(r.ok, false);
+  assert.ok(r.detail.includes(`cannot read ${f.eventsPath}`), r.detail);
+});
+
+test("check 'models priced': reads Junie's models with the provider of their names", async (t) => {
+  const pricing = await loadPricing({ modelsJsonPath: FIXTURE_MODELS });
+  const run = (models) => {
+    const root = junieRoot(t, { events: models.map((model) => responseLine({ modelUsage: [junieUsage({ model })] })) });
+    return check("models priced")({ pricing, ...junieContext(root) });
+  };
+  const dated = await run(["gpt-4.1-2025-04-14", "gpt-4.1-mini-2025-04-14"]);
+  assert.equal(dated.ok, true, dated.detail);
+  assert.match(dated.detail, /all 2 /);
+  const unknown = await run(["glm-5", "gemini-unknown"]);
+  assert.equal(unknown.ok, false);
+  assert.match(unknown.detail, /google\/gemini-unknown, null\/glm-5/);
 });
