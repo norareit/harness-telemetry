@@ -37,8 +37,16 @@
     "to match OpenAI's own gpt-6.2-sol entry. Gateway price, not OpenAI direct;",
     "replace if OpenAI lists it. See plan 023."
   ],
+  "//openai/gpt-4.1-2025-04-14": [
+    "Dated snapshots that Junie reports, here and gpt-4.1-mini-2025-04-14 below.",
+    "The table lists them only undated, as gpt-4.1 and gpt-4.1-mini, and these are",
+    "those entries' rates. Neither has a cache_write rate. See unit 0001."
+  ],
+  "//openai/gpt-4.1-mini-2025-04-14": ["See //openai/gpt-4.1-2025-04-14."],
   "overrides": {
     "opencode/big-pickle": { "input": 0, "output": 0, "cache_read": 0, "cache_write": 0 },
+    "openai/gpt-4.1-2025-04-14": { "input": 2, "output": 8, "cache_read": 0.5 },
+    "openai/gpt-4.1-mini-2025-04-14": { "input": 0.4, "output": 1.6, "cache_read": 0.1 },
     "openai/gpt-5.6-terra-fast": {
       "input": 4,
       "output": 24,

@@ -21,12 +21,19 @@
       "enabled": true,
       "db": "~/.local/share/opencode/opencode.db",
       "billing": "free"
+    },
+    "junie": {
+      "//enabled": "Set to false on a device without Junie: doctor fails on a missing sessions directory.",
+      "enabled": true,
+      "root": "~/.junie/sessions",
+      "billing": "free"
     }
   },
 
   "//homes": [
     "Extra homes: directories laid out like a user's home, read in addition to `sources`.",
-    "Under each, <home>/.claude/projects and <home>/.local/share/opencode/opencode.db are read when present.",
+    "Under each, <home>/.claude/projects, <home>/.local/share/opencode/opencode.db and <home>/.junie/sessions",
+    "are read when present.",
     "A path segment that is exactly * matches every directory at that level. Every event from a home is filed",
     "under `project`, or under the home directory's own name without it. Examples:",
     "  { \"home\": \"~/.local/share/agentrite/*\" }",

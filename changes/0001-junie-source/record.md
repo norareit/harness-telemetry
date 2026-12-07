@@ -35,5 +35,8 @@ timestamp: 2026-12-04T12:32:05Z
 - 2026-12-07T17:23:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, saw the test of that task fail on
   the commit before the fix, 62416f9 with the test file of 5987768: 4 of its 5 tests pass, and the new one reports 50002
   lines where 50001 are expected
+- 2026-12-07T17:23:50Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, corrected one expected value of
+  the junieTs test committed in 767dc5f: a task 29 seconds before createdAt keeps its own time, as requirement 5 allows
+  a minute
 
 ## Amendments

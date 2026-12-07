@@ -117,7 +117,7 @@ test("junieTs: the session's offset from UTC turns the task id's local time into
   );
   assert.equal(ts("task-261203-171500-y", "2026-12-03T17:08:29Z"), "2026-12-03T17:15:00.000Z");
   // 7 minutes off a quarter hour: the offset still rounds to one hour.
-  assert.equal(ts("task-261203-171500-y", "2026-12-03T16:15:29Z"), "2026-12-03T16:15:29.000Z");
+  assert.equal(ts("task-261203-171500-y", "2026-12-03T16:15:29Z"), "2026-12-03T16:15:00.000Z");
   assert.equal(ts("task-261203-173000-y", "2026-12-03T16:15:29Z"), "2026-12-03T16:30:00.000Z");
 });
 

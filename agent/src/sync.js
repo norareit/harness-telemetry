@@ -14,6 +14,7 @@ import { LocalStore } from "./local-store.js";
 import { PostgresSink } from "./sink-postgres.js";
 import { extractClaudeCode } from "./sources/claude-code.js";
 import { extractOpenCode } from "./sources/opencode.js";
+import { extractJunie } from "./sources/junie.js";
 import { scenarioRows } from "./counterfactual.js";
 import { valueAtIngest } from "./valuation.js";
 import { eventKey } from "./record.js";
@@ -21,6 +22,7 @@ import { eventKey } from "./record.js";
 const SOURCES = {
   "claude-code": extractClaudeCode,
   opencode: extractOpenCode,
+  junie: extractJunie,
 };
 
 // Epoch seconds as a number, stored as a string by setKV like the OpenCode

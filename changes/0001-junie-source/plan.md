@@ -57,6 +57,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
 - `agent/src/config.js`: `sources.junie` default `{ enabled: true, root: "~/.junie/sessions", billing: "free" }`
 - `agent/config.example.json`: the `junie` source, and `.junie/sessions` in the `//homes` text
 - `agent/src/sync.js`: `junie: extractJunie` in `SOURCES`
+- `agent/src/record.js`: what `message_id` is for Junie, in the header comment
 - `agent/src/doctor.js`: the `junie sessions` check, Junie in `extra homes` and `models priced`, `jnEnabled` and
   `jnRoot` on the context
 - `agent/pricing-overrides.json`: `openai/gpt-4.1-2025-04-14` and `openai/gpt-4.1-mini-2025-04-14`, each with a
@@ -131,10 +132,10 @@ and every Junie test builds its sessions under a temporary directory (R14).
 - [x] Add to `agent/test/homes.test.js` that `inputsFor("junie", config)` gives the configured root, then
   `<home>/.junie/sessions` per home (R10, R11)
 - [x] Commit the tests above (commit point 2)
-- [ ] Add `junie` to `LAYOUT` and `OWN_DEFAULT` in `agent/src/homes.js`, `sources.junie` to the defaults in
+- [x] Add `junie` to `LAYOUT` and `OWN_DEFAULT` in `agent/src/homes.js`, `sources.junie` to the defaults in
   `agent/src/config.js`, and the `junie` source to `agent/config.example.json`, with `.junie/sessions` named in the
   `//homes` text (R10, R11)
-- [ ] Write `agent/src/sources/junie.js`, with a header comment on the format and the decisions of the spec it
+- [x] Write `agent/src/sources/junie.js`, with a header comment on the format and the decisions of the spec it
   implements:
     - `providerFromModel(model)` (R4)
     - `junieTs({ taskId, sessionId, createdAt })`, returning an ISO string (R5)
@@ -154,13 +155,13 @@ and every Junie test builds its sessions under a temporary directory (R14).
       be read is skipped without stopping the sync, its cursor left unstored (R6, R8, R11)
     - `countHomeEvents(eventsPath, meta)`: the events a home's file gives read in full, rejecting when it cannot be
       read, for `doctor` (R11, R12)
-- [ ] Add `junie: extractJunie` to `SOURCES` in `agent/src/sync.js` (R10)
-- [ ] Add to `agent/pricing-overrides.json` `openai/gpt-4.1-2025-04-14` with `input` 2, `output` 8, `cache_read` 0.5,
+- [x] Add `junie: extractJunie` to `SOURCES` in `agent/src/sync.js` (R10)
+- [x] Add to `agent/pricing-overrides.json` `openai/gpt-4.1-2025-04-14` with `input` 2, `output` 8, `cache_read` 0.5,
   and `openai/gpt-4.1-mini-2025-04-14` with `input` 0.4, `output` 1.6, `cache_read` 0.1, the table's rates of the
   undated names, each with no `cache_write` as the table has none, and a `//` comment saying they are the dated
   snapshots Junie reports and the table lacks (R4)
-- [ ] Run `npm test` in `agent/`: everything passes (R14)
-- [ ] Commit the source (commit point 3)
+- [x] Run `npm test` in `agent/`: everything passes (R14)
+- [x] Commit the source (commit point 3)
 - [ ] Add to `agent/test/doctor.test.js`, failing until the check exists:
     - `CHECK_NAMES` holds 23 checks, with `junie sessions` directly after `opencode reconciliation`
     - `junie sessions` is null when the source is disabled, fails with "path not found" when the root is missing, and
@@ -221,7 +222,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
   tests, every test passing
 - [x] `feature-0001 Add the tests of the Junie source`: helpers, `junie.test.js` and `homes.test.js`, the new tests
   failing
-- [ ] `feature-0001 Read Junie sessions`: the source, its configuration and the overrides
+- [x] `feature-0001 Read Junie sessions`: the source, its configuration and the overrides
 - [ ] `feature-0001 Add the tests of the Junie doctor check`: the doctor tests, the new ones failing
 - [ ] `feature-0001 Reconcile Junie sessions in doctor`: the doctor change
 - [ ] `feature-0001 Describe the Junie source in the README`

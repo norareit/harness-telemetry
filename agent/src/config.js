@@ -35,6 +35,11 @@ const DEFAULTS = {
       db: "~/.local/share/opencode/opencode.db",
       billing: "free",
     },
+    junie: {
+      enabled: true,
+      root: "~/.junie/sessions",
+      billing: "free",
+    },
   },
   pricing: {
     modelsJson: "~/.cache/opencode/models.json",
