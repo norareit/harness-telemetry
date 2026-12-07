@@ -265,6 +265,20 @@ builds its databases under a temporary directory, with blobs encoded by the test
     - the `kv` row of the table under "Inspecting the local store": it holds a watermark per Antigravity conversation
 - [x] Run `npx agentrite wrap README.md` and the Markdown files of the unit, and commit (commit point 6)
 
+## Review of fa96acf
+
+- [ ] Add the regression tests of `S1`, `S2` and `S3` to `agent/test/antigravity.test.js` and
+  `agent/test/protobuf.test.js`, see them fail, and commit them alone
+- [ ] `S1`: keep a conversation's watermark under the identity of its database file, device and inode, so that hard
+  links share it, in place of its real path (R8)
+- [ ] `S2`: have `decodeFields` accept a varint above `Number.MAX_SAFE_INTEGER`, and `varintOf` throw on one that is
+  read, so that a field the reader does not use cannot hide a model call (R1, R12)
+- [ ] `S3`: give no event for a row whose model name does not decode, and still count it as a row without a model
+  name, so that `doctor` names it (R9, R12)
+- [ ] `P1`: say in the Approach that the count of `extra homes` is of what each home holds, as for the other sources,
+  whatever the sync attributes to an input read before it
+- [ ] `C1`: bring the `kv` rows of the README within 120 characters and take the em dash out of the check's detail
+
 ## Verification
 
 - [x] `npm test` in `agent/` passes, also run as `HOME=$(mktemp -d) npm test` (R15)
