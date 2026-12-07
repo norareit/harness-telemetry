@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-04T12:32:05Z
 ---
 
@@ -20,5 +20,6 @@ timestamp: 2026-12-04T12:32:05Z
   as reported, since they exclude the cache reads, the key is the response id, the step comes from the generation's own
   step index, and a model call without token counters gives no event. Subagents and models other than Gemini move to
   unit 0009, and compaction and retention are known limits. The status stays `draft`
+- 2026-12-07T17:19:30Z [human] approved the spec. The status is `approved`
 
 ## Amendments
