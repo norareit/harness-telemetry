@@ -177,7 +177,11 @@ test builds its rollouts under a temporary directory (R13).
     - `models priced` includes the Codex pairs, `openai/gpt-6.1-sol-fast` among them, of the device's rollouts and of
       a home's
   (R11)
-- [ ] Commit the doctor tests (commit point 4)
+- [x] Commit the doctor tests (commit point 4)
+- [ ] In `agent/src/doctor.js`, extract what the Codex check of the extra homes would repeat: `skippedFiles(home,
+  paths, read)`, which reads each file as an extractor does and names those it would skip, used for transcripts and
+  Junie sessions, and `oncePerHome(summarize)`, the memo of one read per home. No change of behavior: the doctor tests
+  of before commit point 4 pass unchanged. Commit it alone (R11)
 - [ ] Add `reconcileRollouts(root)` to `codex.js`: every file of `listRollouts` read in full with `parseRolloutLine`
   and the context, returning the number of files, of `token_usage_record` lines, of those without a `response_id`, of
   those without the shape to be keyed, the provider and model pairs of the events, and the mismatches, each naming
@@ -235,5 +239,6 @@ test builds its rollouts under a temporary directory (R13).
 - [x] `feature-0002 Share the rules for a home's input`: the refactoring of `homes.js` and the sources
 - [x] `feature-0002 Read Codex rollout files`: the source, its configuration and its place in the sync
 - [x] `feature-0002 Add the tests of the Codex doctor check`: the new doctor tests failing
+- [x] `feature-0002 Share the reading of a home's files in doctor`: the refactoring of `doctor.js`
 - [ ] `feature-0002 Check Codex in doctor`: the check, extra homes and models priced
 - [ ] `feature-0002 Describe the Codex source in the README`

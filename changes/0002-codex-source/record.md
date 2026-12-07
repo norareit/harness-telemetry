@@ -29,5 +29,8 @@ timestamp: 2026-12-04T12:32:05Z
 - 2026-12-07T20:55:59Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added to the plan a refactoring
   that moves the listing and the event filtering of a home's input into `homes.js`, since the Codex reader would
   otherwise repeat both
+- 2026-12-07T20:57:32Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added to the plan a refactoring of
+  `doctor.js` that extracts the naming of a home's skipped files and the memo of one read per home, since the Codex
+  check would otherwise repeat both
 
 ## Amendments

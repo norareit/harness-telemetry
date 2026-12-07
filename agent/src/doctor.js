@@ -645,18 +645,11 @@ async function checkExtraHomes(ctx) {
       // that one it would give up on (no permission, say) fails here.
       let read = 0;
       let events = 0;
-      for (const t of transcripts) {
-        if (!fileInHome(home, t)) {
-          problems.push(`skipped, not a file inside its home: ${t}`);
-          continue;
-        }
-        try {
-          events += await countHomeEvents(t);
-          read++;
-        } catch (err) {
-          problems.push(`cannot read ${t}: ${err.message}`);
-        }
-      }
+      const skipped = await skippedFiles(home, transcripts, async (path) => {
+        events += await countHomeEvents(path);
+        read++;
+      });
+      problems.push(...skipped);
       parts.push(`${read} transcripts with ${events} events`);
     }
 
@@ -694,16 +687,39 @@ async function checkExtraHomes(ctx) {
   };
 }
 
-// One read of a home's Junie sessions, memoised on the context for "extra
-// homes" and "models priced".
-function junieHome(ctx, home) {
-  ctx.junieHomes ??= new Map();
-  if (!ctx.junieHomes.has(home)) ctx.junieHomes.set(home, summarizeHome(home));
-  return ctx.junieHomes.get(home);
+// Reads each file of a home the way an extractor does, and names those it would
+// skip.
+async function skippedFiles(home, paths, read) {
+  const problems = [];
+  for (const path of paths) {
+    if (!fileInHome(home, path)) {
+      problems.push(`skipped, not a file inside its home: ${path}`);
+      continue;
+    }
+    try {
+      await read(path);
+    } catch (err) {
+      problems.push(`cannot read ${path}: ${err.message}`);
+    }
+  }
+  return problems;
 }
 
+// One read of a home per context, for "extra homes" and "models priced".
+function oncePerHome(summarize) {
+  const byContext = new WeakMap();
+  return (ctx, home) => {
+    if (!byContext.has(ctx)) byContext.set(ctx, new Map());
+    const byHome = byContext.get(ctx);
+    if (!byHome.has(home)) byHome.set(home, summarize(home));
+    return byHome.get(home);
+  };
+}
+
+const junieHome = oncePerHome(summarizeJunieHome);
+
 // A home's Junie sessions, each read in full the way the extractor reads it.
-async function summarizeHome(home) {
+async function summarizeJunieHome(home) {
   const root = homeInputPath("junie", home);
   const problems = [];
   const models = new Set();
@@ -715,20 +731,14 @@ async function summarizeHome(home) {
     problems.push(`cannot list Junie sessions of ${home}: ${err.message}`);
   }
   const index = await readIndex(root, home);
-  for (const session of sessions.filter(({ eventsPath }) => eventsPath)) {
-    if (!fileInHome(home, session.eventsPath)) {
-      problems.push(`skipped, not a file inside its home: ${session.eventsPath}`);
-      continue;
-    }
-    try {
-      const summary = await summarizeHomeSession(session, await sessionMeta(session, index, home));
-      events += summary.events;
-      for (const model of summary.models) models.add(model);
-    } catch (err) {
-      problems.push(`cannot read ${session.eventsPath}: ${err.message}`);
-    }
-  }
-  return { events, models, problems };
+  const logged = new Map(sessions.filter((s) => s.eventsPath).map((session) => [session.eventsPath, session]));
+  const skipped = await skippedFiles(home, logged.keys(), async (path) => {
+    const session = logged.get(path);
+    const summary = await summarizeHomeSession(session, await sessionMeta(session, index, home));
+    events += summary.events;
+    for (const model of summary.models) models.add(model);
+  });
+  return { events, models, problems: [...problems, ...skipped] };
 }
 
 function isDirectory(path) {
