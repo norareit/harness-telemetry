@@ -8,7 +8,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { extractJunie, providerFromModel } from "../src/sources/junie.js";
+import { extractJunie } from "../src/sources/junie.js";
+import { providerFromModel } from "../src/sources/model-vendor.js";
 import { loadPricing } from "../src/pricing.js";
 import { projectRootOf } from "../src/project.js";
 import { junieSession, junieUsage, readOutbox, responseLine, scratch, table } from "./helpers.js";

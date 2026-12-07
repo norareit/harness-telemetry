@@ -125,8 +125,9 @@ builds its databases under a temporary directory, with blobs encoded by the test
 
 ## Tasks
 
-- [ ] Move `PROVIDERS` and `providerFromModel` from `agent/src/sources/junie.js` into the new
-  `agent/src/sources/model-vendor.js`. `junie.js` and `doctor.js` import it from there. The tests pass unchanged.
+- [x] Move `PROVIDERS` and `providerFromModel` from `agent/src/sources/junie.js` into the new
+  `agent/src/sources/model-vendor.js`. `junie.js` and `doctor.js` import it from there, and so does
+  `agent/test/junie.test.js`, with no other change to a test. The tests pass.
   Commit it alone as `feature-0003 Share the vendor of a model between the sources that read it from the name` (R4)
 - [ ] In `agent/test/helpers.js`:
     - set `sources.antigravity` in `scratch()` to `{ enabled: true, root: <scratch>/antigravity, billing: "free" }`
@@ -271,7 +272,7 @@ builds its databases under a temporary directory, with blobs encoded by the test
 
 ## Commit Points
 
-- [ ] `feature-0003 Share the vendor of a model between the sources that read it from the name`: the refactoring,
+- [x] `feature-0003 Share the vendor of a model between the sources that read it from the name`: the refactoring,
   which changes no behavior
 - [ ] `feature-0003 Add the tests of the Antigravity source`: the helpers, the protobuf, reader and homes tests,
   failing only where they cover the new code

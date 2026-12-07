@@ -22,20 +22,9 @@ import { fileInHome, homeEvents, inputsFor, listInput, wellFormed } from "../hom
 import { projectRootOf } from "../project.js";
 import { NO_CURSORS, readAppendedLines } from "./appended-lines.js";
 import { fileIdentity, firstPerFile, keepUnlinked } from "./file-identity.js";
+import { providerFromModel } from "./model-vendor.js";
 
 const HARNESS = "junie";
-
-const PROVIDERS = [
-  [/^claude-/, "anthropic"],
-  [/^(gpt-|o\d+(-|$))/, "openai"],
-  [/^gemini-/, "google"],
-];
-
-/** The vendor of a model by its name, or null, which leaves it unpriced. */
-export function providerFromModel(model) {
-  if (typeof model !== "string") return null;
-  return PROVIDERS.find(([pattern]) => pattern.test(model))?.[1] ?? null;
-}
 
 // Junie's counters, in a response and in a summary, and the field of each.
 const COUNTERS = {

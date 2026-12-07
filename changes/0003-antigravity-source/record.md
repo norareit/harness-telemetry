@@ -29,5 +29,8 @@ timestamp: 2026-12-04T12:32:05Z
   documented. The status stays `approved`
 - 2026-12-07T23:28:22Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-07T23:28:39Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added to the plan the change of
+  one import in `junie.test.js`, which took `providerFromModel` from the Junie source, so the plan's refactoring could
+  not leave every test file unchanged
 
 ## Amendments

@@ -21,7 +21,6 @@ import { reconcile, listModels, readHomeDatabase, describeDatabase } from "./sou
 import { parseRecord, providerOf, listTranscripts, countHomeEvents } from "./sources/claude-code.js";
 import {
   listSessions,
-  providerFromModel,
   readIndex,
   reconcileSessions,
   sessionMeta,
@@ -29,6 +28,7 @@ import {
 } from "./sources/junie.js";
 import { listRollouts, reconcileRollouts, summarizeHomeRollout } from "./sources/codex.js";
 import { NO_CURSORS, readAppendedLines } from "./sources/appended-lines.js";
+import { providerFromModel } from "./sources/model-vendor.js";
 import { projectRootOf } from "./project.js";
 import { databaseInHome, expandHomes, fileInHome, homeInputPath } from "./homes.js";
 import { backupDir, newestDump } from "./backup.js";
