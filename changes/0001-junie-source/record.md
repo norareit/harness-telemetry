@@ -81,7 +81,7 @@ timestamp: 2026-12-04T12:32:05Z
   by a `backfill`. doctor's dedupe regression scan still reads with `node:readline`, as before this unit, and was left
   so
 - 2026-12-07T18:30:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed `C1` and `C2` in 2eb9dce and
-  `C3` and `C4` in c066098, each accepted by the definition of the orchestrator. `C3` and `C4` were applied to the lines
+  `C3` and `C4` in c27bab5, each accepted by the definition of the orchestrator. `C3` and `C4` were applied to the lines
   the unit added or changed, not to the older lines of the same files
 - 2026-12-07T18:30:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, saw the 8 tests of the fixes fail
   on 6c3ce28, before cc78e1f: 326 of 334 tests passed there. Changed one expected count of an earlier doctor test in
