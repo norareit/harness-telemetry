@@ -45,5 +45,8 @@ timestamp: 2026-12-04T12:32:05Z
   work: added a refactoring that shares the wording of a home's skipped file, and left out the memoised `agScan()` and
   the check's read of the summaries, since one check uses the scan and the summaries give only a project, which no count
   depends on
+- 2026-12-07T23:32:58Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, did not memoise a home's
+  Antigravity read with `oncePerHome` as the plan said, since only `extra homes` reads it. Saw the tests of the check
+  fail before it: on bf353ad 8 of 419 failed, those tests and the count of checks
 
 ## Amendments

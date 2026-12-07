@@ -5,12 +5,13 @@
 // throw becomes { ok: false, detail: err.message } for THAT check only, so one
 // failure can never take the rest down with it (commit 8c4d862).
 //
-// The checks that read a transcript, the OpenCode DB, Junie's sessions or
-// Codex's rollouts import the sources' own parsers (parseRecord / providerOf /
-// listTranscripts / listModels / listSessions / reconcileSessions /
-// listRollouts / reconcileRollouts) rather than re-implementing them: there is
-// one definition of "which model is this", so
-// doctor and extraction cannot disagree (review finding C7).
+// The checks that read a transcript, the OpenCode DB, Junie's sessions, Codex's
+// rollouts or Antigravity's conversations import the sources' own parsers
+// (parseRecord / providerOf / listTranscripts / listModels / listSessions /
+// reconcileSessions / listRollouts / reconcileRollouts / listConversations /
+// readConversation) rather than re-implementing them: there is one definition of
+// "which model is this", so doctor and extraction cannot disagree (review finding
+// C7).
 
 import { existsSync, lstatSync, statSync } from "node:fs";
 import { loadConfig, expandHome, CONFIG_PATH, DATA_DIR } from "./config.js";
@@ -27,6 +28,7 @@ import {
   summarizeHomeSession,
 } from "./sources/junie.js";
 import { listRollouts, reconcileRollouts, summarizeHomeRollout } from "./sources/codex.js";
+import { listConversations, readConversation, summarizeHome } from "./sources/antigravity.js";
 import { NO_CURSORS, readAppendedLines } from "./sources/appended-lines.js";
 import { providerFromModel } from "./sources/model-vendor.js";
 import { projectRootOf } from "./project.js";
@@ -59,6 +61,7 @@ export const CHECKS = [
   { name: "opencode reconciliation", run: checkOpenCodeReconciliation },
   { name: "junie sessions", run: checkJunieSessions },
   { name: "codex sessions", run: checkCodexSessions },
+  { name: "antigravity conversations", run: checkAntigravityConversations },
   { name: "extra homes", run: checkExtraHomes },
   { name: "price table", run: checkPriceTable },
   { name: "reasoning tokens billed", run: checkReasoningBilled },
@@ -115,6 +118,8 @@ export async function runDoctor({ only = null } = {}) {
     jnRoot: expandHome(config.sources.junie.root),
     cxEnabled: config.sources.codex?.enabled !== false,
     cxRoot: expandHome(config.sources.codex.root),
+    agEnabled: config.sources.antigravity?.enabled !== false,
+    agRoot: expandHome(config.sources.antigravity.root),
 
     // One walk of the transcripts, yielding both the dedupe totals and the set
     // of models in use — the dedupe and models-priced checks used to walk and
@@ -300,6 +305,41 @@ async function checkCodexSessions(ctx) {
       (withoutResponseId ? `; ${withoutResponseId} without a response_id, not recorded` : "") +
       (withoutShape ? `; ${withoutShape} without the shape to be keyed, not recorded` : "") +
       (mismatches.length ? `; ${mismatches.length} files not reconciling: ${mismatches.join("; ")}` : ""),
+  };
+}
+
+// Antigravity keeps usage in messages whose schema is not published, and has no
+// totals to reconcile with (feature 0003). A change of its format shows as a row
+// with counters that lacks what every one seen had, or as model calls that
+// mostly have no counters.
+async function checkAntigravityConversations(ctx) {
+  if (!ctx.agEnabled) return null;
+  if (!existsSync(ctx.agRoot)) return { ok: false, detail: `path not found: ${ctx.agRoot}` };
+  const conversations = await listConversations(ctx.agRoot);
+  let modelCalls = 0;
+  let withoutCounters = 0;
+  let events = 0;
+  const problems = [];
+  for (const { conversationId, path } of conversations) {
+    try {
+      const read = readConversation(path, { conversationId });
+      modelCalls += read.modelCalls;
+      withoutCounters += read.withoutCounters;
+      events += read.events.length;
+      problems.push(...[...new Set(read.problems)].map((problem) => `${conversationId}: ${problem}`));
+    } catch (error) {
+      problems.push(`${conversationId}: cannot read: ${error.message}`);
+    }
+  }
+  if (withoutCounters > modelCalls - withoutCounters) {
+    problems.push("most rows with a model call have no token counters: has the format changed?");
+  }
+  return {
+    ok: problems.length === 0,
+    detail:
+      `${conversations.length} conversations, ${modelCalls} rows with a model call, ${events} events, ` +
+      `${withoutCounters} without token counters at ${ctx.agRoot}` +
+      (problems.length ? ` — ${problems.join("; ")}` : ""),
   };
 }
 
@@ -718,6 +758,13 @@ async function checkExtraHomes(ctx) {
       const codex = await codexHome(ctx, home);
       parts.push(`${codex.events} codex events`);
       problems.push(...codex.problems);
+    }
+
+    if (ctx.agEnabled) {
+      const antigravity = await summarizeHome(home);
+      parts.push(`${antigravity.events} antigravity events`);
+      const worded = ({ path, error }) => (error ? cannotRead(path, error) : notInHome(path));
+      problems.push(...antigravity.skipped.map(worded));
     }
 
     lines.push(`${tildify(home)} → ${tildify(project)} (${parts.join(", ") || "nothing enabled"})`);

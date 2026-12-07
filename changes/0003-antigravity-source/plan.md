@@ -241,11 +241,11 @@ builds its databases under a temporary directory, with blobs encoded by the test
 - [x] In `agent/src/doctor.js`, extract the two messages on a home's skipped file, `not a file inside its home` and
   `cannot read`, so that the Antigravity count words them as the other sources do. Commit the refactoring alone, as
   `feature-0003 Share the wording of a home's skipped file`
-- [ ] In `agent/src/doctor.js`, add `agEnabled` and `agRoot` to the context, register
+- [x] In `agent/src/doctor.js`, add `agEnabled` and `agRoot` to the context, register
   `antigravity conversations` after `codex sessions` as the Approach gives it, and extend `checkExtraHomes` with the
-  Antigravity count of each home from `summarizeHome`, memoised with `oncePerHome`, its skipped conversations added
+  Antigravity count of each home from `summarizeHome`, its skipped conversations added
   to the problems. Update the header comment's list of shared functions (R11, R12)
-- [ ] Run `npm test` in `agent/`: everything passes. Commit the doctor change (commit point 5)
+- [x] Run `npm test` in `agent/`: everything passes. Commit the doctor change (commit point 5)
 - [ ] Update `README.md` (R13):
     - the opening paragraph, the diagram and the paragraph after it name Antigravity CLI and
       `~/.gemini/antigravity-cli/conversations/*.db`
@@ -285,5 +285,5 @@ builds its databases under a temporary directory, with blobs encoded by the test
   failing only where they cover the new code
 - [x] `feature-0003 Read Antigravity CLI usage`: the decoder, the source, its configuration and its place in the sync
 - [x] `feature-0003 Add the tests of the Antigravity doctor check`: failing only where they cover the new check
-- [ ] `feature-0003 Check Antigravity conversations in doctor`: the check and the extra homes count
+- [x] `feature-0003 Check Antigravity conversations in doctor`: the check and the extra homes count
 - [ ] `feature-0003 Describe the Antigravity source`: the README
