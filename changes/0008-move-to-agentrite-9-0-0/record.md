@@ -94,5 +94,10 @@ timestamp: 2026-12-07T01:03:26Z
   (2) `AGENTS.md` still speaks of four roles, as the text `init` of 9.0.0 prints does, while the list now names five;
   (3) the setup commands for a fresh clone in `AGENTS.md` mention only the `commit-msg` hook, and `refresh` now writes
   `pre-commit` too
+- 2026-12-07T13:56:57Z [Junie, google/gemini-4-neon] as the reviewer, reviewed the unit at `370b702` for merging as a
+  full review. Returned no findings. The findings are in
+  `.reviews/0008-move-to-agentrite-9-0-0/review-2026-12-07T135610Z-google-gemini-4-neon.md`. Did not verify the
+  untracked pre-commit hook on the host, the second refresh run on the host, the Debian 13 sandbox image build, harness
+  logins, or runs of the harnesses or review-merger
 
 ## Amendments
