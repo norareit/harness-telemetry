@@ -126,6 +126,9 @@ test builds its rollouts under a temporary directory (R13).
       files read, its cursor not stored; a home that is also reached through a second entry is read once (R10)
     - the test file sets no `HOME` of its own and reads nothing outside its temporary directories, so it passes with
       `HOME` empty (R13)
+- [x] Also in `agent/test/codex.test.js`: a record before any `turn_context` and without `session_meta` is recorded
+  with no model, provider, project or agent, and the stored context carries over two runs of the CLI and a `backfill`
+  (R4, R8)
 - [x] Add to `agent/test/homes.test.js` that `inputsFor("codex", config)` gives the configured root, then
   `<home>/.codex/sessions` per home (R9, R10)
 - [x] Commit the tests above (commit point 2)
@@ -177,6 +180,7 @@ test builds its rollouts under a temporary directory (R13).
     - `models priced` includes the Codex pairs, `openai/gpt-6.1-sol-fast` among them, of the device's rollouts and of
       a home's
   (R11)
+- [x] Also in `agent/test/doctor.test.js`: a last record without `thread_token_usage` fails `codex sessions` (R11)
 - [x] Commit the doctor tests (commit point 4)
 - [x] In `agent/src/doctor.js`, extract what the Codex check of the extra homes would repeat: `skippedFiles(home,
   paths, read)`, which reads each file as an extractor does and names those it would skip, used for transcripts and
@@ -215,12 +219,12 @@ test builds its rollouts under a temporary directory (R13).
     - under "Data model": what `message_id` is for Codex
     - the `cc_cursor` and `kv` rows of the table under "Inspecting the local store": rollout files have cursors too,
       and `kv` holds their contexts
-- [ ] Run `npx agentrite wrap README.md` and the Markdown files of the unit, and commit (commit point 6)
+- [x] Run `npx agentrite wrap README.md` and the Markdown files of the unit, and commit (commit point 6)
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes, also run as `HOME=$(mktemp -d) npm test` (R13)
-- [ ] Copy a real Codex home (`~/.codex` of the sandbox the implementer runs in, holding at least one rollout file
+- [x] `npm test` in `agent/` passes, also run as `HOME=$(mktemp -d) npm test` (R13)
+- [x] Copy a real Codex home (`~/.codex` of the sandbox the implementer runs in, holding at least one rollout file
   with usage) to a temporary directory, without `auth.json`. Run `harness-usage sync --no-ship` with
   `HARNESS_USAGE_CONFIG` pointing at a config whose `sources.codex.root` is the copy's `sessions` and the other
   sources disabled, and `HARNESS_USAGE_DATA_DIR` at a temporary directory. Then `harness-usage doctor --only "codex

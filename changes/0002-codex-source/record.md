@@ -32,5 +32,22 @@ timestamp: 2026-12-04T12:32:05Z
 - 2026-12-07T20:57:32Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added to the plan a refactoring of
   `doctor.js` that extracts the naming of a home's skipped files and the memo of one read per home, since the Codex
   check would otherwise repeat both
+- 2026-12-07T20:59:06Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added tests the plan did not list,
+  of a record without the lines before it, of the context across runs of the CLI and a backfill, and of a last record
+  without `thread_token_usage`
+- 2026-12-07T20:59:06Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, saw the new tests fail before
+  their code: on 0e98d52 `codex.test.js` did not load and the `inputsFor` test of Codex failed, with the other 339
+  passing, and on 00dda0a `doctor.test.js` did not load. Two of the doctor tests were themselves wrong, one passing
+  `undefined` where the default id then applied and one restoring a file's mode after its removal, and were corrected in
+  fbfb1cd with the check
+- 2026-12-07T20:59:06Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, on 576fcc2, `npm test` in `agent/`
+  passed 376 of 376 with none skipped, and the same with `HOME` set to an empty directory
+- 2026-12-07T20:59:06Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, verified on 576fcc2 with a copy of
+  the `sessions` directory alone of the Codex home of the sandbox, one rollout file of one CLI session, a data directory
+  of its own, the other sources disabled and the price table of the test fixtures. The sync stored 14 events for 14
+  records, all with a `response_id`, and `doctor`'s `codex sessions` passed. The stored input, cache reads and cache
+  writes of 571617 and output and reasoning of 2067 equal the `thread_token_usage` of the last record. A second sync
+  stored nothing. That copy holds no subagent, no turn on the `priority` tier and no resumed session, which only the
+  fixtures cover. The live installation was not touched
 
 ## Amendments
