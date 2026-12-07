@@ -738,7 +738,7 @@ test("check 'junie sessions': no summary and no createdAt are counted, not faile
   junieSession(root, { id: "session-261203-180000-none", events: [responseLine()] });
   const result = await junieCheck(root);
   assert.equal(result.ok, true, result.detail);
-  assert.match(result.detail, /2 with usage and no summary\.json/); // both of them
+  assert.match(result.detail, /1 with usage and no summary\.json/);
   assert.match(result.detail, /1 with usage and no creation time/);
 });
 
@@ -799,13 +799,20 @@ test("check 'models priced': reads Junie's models with the provider of their nam
   assert.match(unknown.detail, /google\/gemini-unknown, null\/glm-5/);
 });
 
-test("check 'junie sessions': a session without a creation time is still reconciled", async (context) => {
+test("check 'junie sessions': a session left unread is counted and not failed", async (context) => {
   const summary = junieSummary({ main: junieUsage({ outputTokens: 11 }) });
   delete summary.createdAt;
   const result = await junieCheck(junieRoot(context, { summary }));
-  assert.equal(result.ok, false);
+  assert.equal(result.ok, true, result.detail);
   assert.match(result.detail, /2 response events/);
-  assert.match(result.detail, new RegExp(`${JUNIE_ID}: main`));
+  assert.match(result.detail, /1 with usage and no creation time/);
+});
+
+test("check 'junie sessions': response lines without a time fail against the summary", async (context) => {
+  const events = [responseLine({ timestampMs: null }), responseLine({ agent: SUBAGENT, timestampMs: null })];
+  const result = await junieCheck(junieRoot(context, { events }));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, new RegExp(JUNIE_ID));
 });
 
 test("check 'junie sessions': a summary with usage and no events.jsonl fails", async (context) => {

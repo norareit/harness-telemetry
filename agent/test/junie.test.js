@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { extractJunie, junieTs, providerFromModel } from "../src/sources/junie.js";
+import { extractJunie, providerFromModel } from "../src/sources/junie.js";
 import { loadPricing } from "../src/pricing.js";
 import { projectRootOf } from "../src/project.js";
 import { junieSession, junieUsage, readOutbox, responseLine, scratch, table } from "./helpers.js";
@@ -107,40 +107,25 @@ test("the two dated gpt-4.1 names are priced at the undated rates by the bundled
   }
 });
 
-const ts = (taskId, createdAt, sessionId = ID) => junieTs({ taskId, sessionId, createdAt: Date.parse(createdAt) });
-
-test("junieTs: the session's offset from UTC turns the task id's local time into UTC", () => {
-  assert.equal(ts("task-261203-171500-y", "2026-12-03T16:08:29Z"), "2026-12-03T16:15:00.000Z");
-  assert.equal(
-    ts("task-260703-171500-y", "2026-07-03T15:08:29Z", "session-260703-170829-x"),
-    "2026-07-03T15:15:00.000Z",
-  );
-  assert.equal(ts("task-261203-171500-y", "2026-12-03T17:08:29Z"), "2026-12-03T17:15:00.000Z");
-  // 7 minutes off a quarter hour: the offset still rounds to one hour.
-  assert.equal(ts("task-261203-171500-y", "2026-12-03T16:15:29Z"), "2026-12-03T16:15:00.000Z");
-  assert.equal(ts("task-261203-173000-y", "2026-12-03T16:15:29Z"), "2026-12-03T16:30:00.000Z");
-});
-
-test("junieTs: createdAt when an id does not parse or the task would start too early", () => {
-  const created = "2026-12-03T16:08:29.000Z";
-  assert.equal(ts("task-1", created), created);
-  assert.equal(ts(null, created), created);
-  assert.equal(ts("task-261303-171500-y", created), created); // no month 13
-  assert.equal(ts("task-261203-171500-y", created, "session-x"), created);
-  assert.equal(ts("task-261203-170728-y", created), created); // 61 s before
-  assert.equal(ts("task-261203-170729-y", created), "2026-12-03T16:07:29.000Z"); // 60 s before
-});
-
-test("a re-read, in full or incrementally and in any time zone, gives the same events", async (context) => {
-  const root = rootWith([responseLine()]);
+test("ts is the response line's own timestampMs, in any time zone and on a re-read", async (context) => {
+  const later = Date.parse("2026-12-03T16:18:02.345Z");
+  const root = rootWith([responseLine(), responseLine({ timestampMs: later })]);
   const store = memoryStore();
   const first = await extract(configFor(root), store);
-  assert.equal(first[0].ts, "2026-12-03T16:15:00.000Z");
+  assert.deepEqual(first.map((event) => event.ts), ["2026-12-03T16:15:00.000Z", "2026-12-03T16:18:02.345Z"]);
   assert.deepEqual(await extract(configFor(root), store), []);
   const before = process.env.TZ;
   context.after(() => (before === undefined ? delete process.env.TZ : (process.env.TZ = before)));
   process.env.TZ = "Pacific/Chatham";
   assert.deepEqual(await extract(configFor(root), store, true), first);
+});
+
+test("a response line without a finite numeric timestampMs is dropped", async () => {
+  // null is also what JSON makes of a number that is not finite.
+  const lines = [null, "1796314500000", 1e20].map((timestampMs) => responseLine({ timestampMs }));
+  const { timestampMs, ...untimed } = responseLine();
+  const events = await extract(configFor(rootWith([...lines, untimed, responseLine()])));
+  assert.equal(events.length, 1);
 });
 
 test("project is the repository root of projectDir, git_branch null", async () => {
@@ -179,7 +164,7 @@ test("a run reads only what was added, and leaves an unterminated line for the n
   const path = join(root, ID, "events.jsonl");
   const store = memoryStore();
   await extract(configFor(root), store);
-  const next = JSON.stringify(responseLine({ taskId: "task-261203-172000-b" }));
+  const next = JSON.stringify(responseLine({ timestampMs: Date.parse("2026-12-03T16:20:00Z") }));
   appendFileSync(path, next); // whole JSON, but no newline yet
   assert.deepEqual(await extract(configFor(root), store), []);
   appendFileSync(path, "\n");

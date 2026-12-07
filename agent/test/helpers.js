@@ -293,9 +293,12 @@ export const junieUsage = (over = {}) => ({
 });
 
 /** One LLM response as a line of Junie's events.jsonl. */
-export function responseLine({ taskId = "task-261203-171500-abcd", agent = JUNIE_MAIN, modelUsage } = {}) {
+export const JUNIE_TIME = Date.parse("2026-12-03T16:15:00Z");
+
+export function responseLine({ agent = JUNIE_MAIN, modelUsage, timestampMs = JUNIE_TIME } = {}) {
   const agentEvent = { kind: "LlmResponseMetadataEvent", agent, modelUsage: modelUsage ?? [junieUsage()] };
-  return { kind: "SessionA2uxEvent", taskId, event: { state: "IN_PROGRESS", agentEvent } };
+  const event = { state: "IN_PROGRESS", agentEvent };
+  return { kind: "SessionA2uxEvent", event, taskId: "task-261203-171500-abcd", timestampMs };
 }
 
 function deepMerge(base, over) {

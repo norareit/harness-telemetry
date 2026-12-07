@@ -24,16 +24,10 @@ The Junie reader, per sessions root (the device's own, then each extra home):
    `<byte offset of the line>:<index of the entry>` (R1, R2), with the token mapping of R3, the provider rule of R4,
    the timestamp rule of R5, and the agent and sidechain of R7
 
-The timestamp rule (R5) is a pure function of the task id, the session id and `createdAt`. The task id's and the
-session id's `YYMMDD-HHMMSS` are read as if they were UTC with `Date.UTC`, which gives local wall-clock time as a
-number; the offset is the session's wall-clock time minus `createdAt`, rounded to the nearest 15 minutes; `ts` is the
-task's wall-clock time minus that offset, as an ISO string. When either id does not parse or the result is more than
-60 seconds before `createdAt`, `ts` is `createdAt`. Nothing reads the device's time zone.
-
-The spec does not say what a session with response events and no `createdAt`, in neither `summary.json` nor
-`index.jsonl`, gives. None was seen. This plan reads it as a session without the shape the reader needs: it gives no
-events and no error, as requirement 9 has it for a session without response events, and the `doctor` check counts it
-in its detail without failing. The record notes this reading for the human to confirm.
+The time of an event is its response line's `timestampMs` (R5), and a response line without a finite one is not a
+response. A session with response events and no `createdAt`, in neither `summary.json` nor `index.jsonl`, is left
+unread (R9), and the `doctor` check counts it without failing (R12). Both follow the spec as corrected after the
+approval.
 
 The provider rule (R4) is a function of the model name, exported from `junie.js` for `doctor`. It is not shared with
 Claude Code's `providerOf`, which defaults to `anthropic` and so encodes a different decision. The Antigravity unit,
@@ -51,7 +45,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
 - `agent/src/sources/appended-lines.js` (new): the incremental, cursor-based line reader extracted from
   `claude-code.js`
 - `agent/src/sources/claude-code.js`: uses the shared reader, no change of behavior
-- `agent/src/sources/junie.js` (new): `extractJunie`, `listSessions`, `parseResponseLine`, `junieTs`,
+- `agent/src/sources/junie.js` (new): `extractJunie`, `listSessions`, `parseResponseLine`,
   `providerFromModel`, `readIndex`, `readSummary`, `sessionMeta`, `readHomeEvents` and `reconcileSessions`
 - `agent/src/homes.js`: `junie` in `LAYOUT` (`.junie/sessions`) and `OWN_DEFAULT` (`src.root || "~/.junie/sessions"`)
 - `agent/src/config.js`: `sources.junie` default `{ enabled: true, root: "~/.junie/sessions", billing: "free" }`
@@ -222,6 +216,16 @@ Tasks added from the review of 3291fb7, for the findings accepted by the definit
   summary against no responses (`S5`)
 - [x] `models priced` reads the Junie sessions of the extra homes as well, and the README says so (`S6`)
 - [x] Store a Claude Code file's cursor after its events are handed out, as before the extraction (`P1`)
+
+Tasks added after the correction of the spec in 05b3c26. They replace what the tasks above say of `junieTs`, of the
+timestamp rule and of reconciling a session without a creation time:
+
+- [x] Change the tests to the corrected requirements 5 and 12, failing (commit point)
+- [ ] Take `ts` from the response line's `timestampMs`, drop a response line without a finite one, and remove
+  `junieTs` (R5)
+- [ ] Count a session that is left unread in `doctor` without comparing it with its summary (R9, R12)
+- [ ] Describe both in the README (R13)
+- [ ] Repeat the verification on a copy of a Junie home (R14)
 
 ## Verification
 
