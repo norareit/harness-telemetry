@@ -107,5 +107,12 @@ timestamp: 2026-12-07T01:03:26Z
   `.reviews/0008-move-to-agentrite-9-0-0/merged-2026-12-07T140111Z-anthropic-claude-sonnet-5-5.md`, of the source
   reviews `review-2026-12-07T135610Z-google-gemini-4-neon.md` and `review-2026-12-07T140018Z-gpt-6.md`. No source review
   was left out
+- 2026-12-07T14:03:05Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, applied `C1` of the merged review,
+  and the correction of the role count, in `3211c78`: `AGENTS.md` now says that the `pre-commit` hook ends the
+  grandfathering of long Markdown lines at the next commit of a file on the host, names both hooks in the setup of a
+  fresh clone, and speaks of five roles. The human asked for those corrections, decided to leave `README.md` unwrapped
+  for now, and reported the start of the sandbox, the logins and the Antigravity CLI step as done, none of which the
+  implementer observed. On `3211c78`, `npm test` in `agent/` passed 289 of 289, `npm run check-changes` exited 0 and
+  `npx agentrite refresh` reported every file up to date
 
 ## Amendments
