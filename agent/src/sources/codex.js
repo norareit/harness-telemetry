@@ -18,7 +18,7 @@
 // output_tokens the reasoning ones, so both are taken out. Codex reports no
 // cache TTL, so writes count as 5-minute ones.
 
-import { readdir } from "node:fs/promises";
+import { readdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { homeEvents, inputsFor, listInput, wellFormed } from "../homes.js";
 import { hasTokens } from "../pricing.js";
@@ -39,10 +39,11 @@ const COUNTERS = [
 ];
 
 /**
- * Every rollout file under a sessions root, as `{ path, fileId }` in readdir
- * order, each once however many paths lead to it, under one reached without a
- * symlink where there is one. A missing root is empty, and a directory below it
- * that cannot be read is skipped. Shared with `doctor`.
+ * Every rollout file under a sessions root, as `{ path, realPath, fileId }` in
+ * readdir order, each once however many paths lead to it, under one reached
+ * without a symlink where there is one. `realPath` is the same whichever symlink
+ * led to the file, so the resume point is kept under it. A missing root is empty,
+ * and a directory below it that cannot be read is skipped. Shared with `doctor`.
  */
 export async function listRollouts(root) {
   let entries;
@@ -93,7 +94,7 @@ async function listedRollout(directory, entry) {
   if (!entry.isFile() && !entry.isSymbolicLink()) return null;
   const path = join(directory.path, entry.name);
   try {
-    const rollout = { path, fileId: await fileIdentity(path) };
+    const rollout = { path, realPath: await realpath(path), fileId: await fileIdentity(path) };
     return { rollout, viaLink: directory.viaLink || entry.isSymbolicLink() };
   } catch {
     return null; // a link that leads nowhere
@@ -253,7 +254,7 @@ async function rolloutsToRead(config) {
 export async function* extractCodex({ store, config, full = false }) {
   const detectRoot = config.project?.detectRoot !== false;
   for (const { rollout, input } of await rolloutsToRead(config)) {
-    const events = newEvents({ store, full, path: rollout.path });
+    const events = newEvents({ store, full, path: rollout.realPath });
     if (input.home) {
       yield* homeEvents(events, input.project);
       continue;

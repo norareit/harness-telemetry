@@ -237,7 +237,7 @@ The review of `f729c1f` added these:
 
 - [x] Add a test, failing until the fix, that a rollout reached only through a symlink keeps its resume point when
   another symlink takes its place (`S6`, R8). Commit it
-- [ ] Keep the resume point of a rollout, its cursor and context, under its real path: `listRollouts` gives it as
+- [x] Keep the resume point of a rollout, its cursor and context, under its real path: `listRollouts` gives it as
   `realPath` beside the listed `path`, which `doctor` goes on naming (`S6`). Commit
 - [ ] Give the tests one all-zero Codex usage in `helpers.js` (`C3`). Commit
 - [ ] Add the known limit of hard-linked rollout files to the README (`P2`). Commit
