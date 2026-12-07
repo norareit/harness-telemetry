@@ -15,5 +15,9 @@ timestamp: 2026-12-04T12:32:05Z
   `docs/harness-checklist.md` and added a section that names where each item is answered. Requirement 5 now takes the
   time zone from the session instead of the reading device, and two dated model names the price table lacks are priced
   through `pricing-overrides.json`. The status stays `draft`
+- 2026-12-07T17:12:56Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, settled the open points from the
+  sessions run on the desktop client and in the sandbox homes, and removed the section. The reconciliation is now per
+  agent, since the summary keeps a subagent's totals apart, and sessions without a summary take their creation time and
+  project from the index. Retention and a rewritten file are known limits. The status stays `draft`
 
 ## Amendments
