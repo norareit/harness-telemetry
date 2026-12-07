@@ -21,5 +21,11 @@ timestamp: 2026-12-04T12:32:05Z
   step index, and a model call without token counters gives no event. Subagents and models other than Gemini move to
   unit 0009, and compaction and retention are known limits. The status stays `draft`
 - 2026-12-07T17:19:30Z [human] approved the spec. The status is `approved`
+- 2026-12-07T23:27:45Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote the plan against the tree of the
+  unit's branch. The decoder of the wire format, the reader and the `doctor` check get commit points of their own, each
+  after that of its tests, and the vendor of a model moves out of the Junie source to be shared. The field 20 entries
+  are read as the string map `custom_metadata` that the descriptors in the `agy` binary declare, and the watermark
+  re-reads a conversation when its `last_modified_time` differs from the stored one, since the column's format is not
+  documented. The status stays `approved`
 
 ## Amendments
