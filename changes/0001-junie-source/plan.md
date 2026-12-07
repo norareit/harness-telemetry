@@ -153,7 +153,8 @@ and every Junie test builds its sessions under a temporary directory (R14).
       complete lines of `readAppendedLines`; the device's own events get `projectRootOf(projectDir)` unless
       `detectRoot` is off, a home's events the home's `project` and pass `wellFormed`, and a home's file that cannot
       be read is skipped without stopping the sync, its cursor left unstored (R6, R8, R11)
-    - `countHomeEvents(session, meta)`: the events a home's file gives read in full, rejecting when it cannot be
+    - `readHomeEvents(session, meta)` (`countHomeEvents` before the review): the events a home's file gives read in
+      full, rejecting when it cannot be
       read, for `doctor` (R11, R12)
 - [x] Add `junie: extractJunie` to `SOURCES` in `agent/src/sync.js` (R10)
 - [x] Add to `agent/pricing-overrides.json` `openai/gpt-4.1-2025-04-14` with `input` 2, `output` 8, `cache_read` 0.5,
