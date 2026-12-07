@@ -66,5 +66,9 @@ timestamp: 2026-12-04T12:32:05Z
   the OpenCode source checks a home's `-wal` and `-shm` beside the path it opens, but SQLite follows a link and reads
   those beside the target, as a run on a throwaway database showed. A home whose `opencode.db` is a link to a database
   inside it is not checked at the target. Nothing was changed for it
+- 2026-12-07T23:37:28Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `fa96acf` as a full review.
+  Returned `S1`, `S2`, `S3`, `P1` and `C1`. Blocking findings: `S1`, `S2`, `S3`, `C1`. The findings are in
+  `.reviews/0003-antigravity-source/review-2026-12-07T233651Z-openai-gpt-6.2-sol.md`. Did not verify R15 against a copy
+  of a real conversation.
 
 ## Amendments
