@@ -284,6 +284,12 @@ builds its databases under a temporary directory, with blobs encoded by the test
   whatever the sync attributes to an input read before it
 - [x] `C1`: bring the `kv` rows of the README within 120 characters and take the em dash out of the check's detail
 
+## Review of b2d5da9
+
+- [ ] Add the regression tests of `S4` to `agent/test/antigravity.test.js` and `agent/test/protobuf.test.js`, see them
+  fail, and commit them alone
+- [ ] `S4`: have `decodeFields` throw on a varint above 64 bits, and keep accepting one that takes all 64 (R9)
+
 ## Verification
 
 - [x] `npm test` in `agent/` passes, also run as `HOME=$(mktemp -d) npm test` (R15)
