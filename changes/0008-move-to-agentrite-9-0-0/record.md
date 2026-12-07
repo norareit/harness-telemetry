@@ -1,6 +1,6 @@
 ---
 kind: task
-status: draft
+status: approved
 timestamp: 2026-12-07T01:03:26Z
 ---
 
@@ -78,5 +78,6 @@ timestamp: 2026-12-07T01:03:26Z
   The review-merger merges the reviews of several reviewers into one. No command requires it, and `AGENTS.md` holds no
   list of roles, so nothing else changes. Not checked: a run of the review-merger. Status left at `draft` for the
   human's approval
+- 2026-12-07T13:45:51Z [human] approved the record. The status is `approved`
 
 ## Amendments
