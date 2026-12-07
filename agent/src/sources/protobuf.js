@@ -23,11 +23,13 @@ function readVarint(bytes, offset) {
   let scale = 1;
   for (let position = offset; position < offset + MAX_VARINT_BYTES; position++) {
     if (position >= bytes.length) throw new Error("protobuf: truncated varint");
+    // The tenth byte has room for the one bit left of 64, and for no further byte.
+    if (position === offset + MAX_VARINT_BYTES - 1 && bytes[position] > 1) break;
     value += (bytes[position] & 0x7f) * scale;
     if (bytes[position] < 0x80) return [value, position + 1];
     scale *= 128;
   }
-  throw new Error("protobuf: varint longer than ten bytes");
+  throw new Error("protobuf: varint above 64 bits");
 }
 
 function checkedEnd(bytes, start, width) {

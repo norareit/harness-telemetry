@@ -11,7 +11,8 @@ Codex did in units 0001 and 0002: `sync.js` iterates it, `homes.js` gives it its
 **Protobuf.** A new module, `agent/src/sources/protobuf.js`, decodes the wire format by hand, with no dependency (R9).
 `decodeFields(bytes)` turns a buffer into a map from field number to the list of its values, in order: a varint
 (wire type 0) as a number, a length-delimited field (wire type 2) as a `Buffer` view, and fixed64 and fixed32 (wire
-types 1 and 5) skipped by their width. It throws on a truncated varint or length, a varint longer than ten bytes,
+types 1 and 5) skipped by their width. It throws on a truncated varint or length, a varint above 64 bits or longer than
+ten bytes,
 a field number of 0 or above the format's highest, and the group wire types 3 and 4 and the unused 6 and 7. A varint
 above `Number.MAX_SAFE_INTEGER`, such as a negative int, is kept and throws only in `varintOf`. Small
 accessors take the last value of a field, as protobuf does for a singular field: `varintOf(fields, number)`,
@@ -286,9 +287,9 @@ builds its databases under a temporary directory, with blobs encoded by the test
 
 ## Review of b2d5da9
 
-- [ ] Add the regression tests of `S4` to `agent/test/antigravity.test.js` and `agent/test/protobuf.test.js`, see them
+- [x] Add the regression tests of `S4` to `agent/test/antigravity.test.js` and `agent/test/protobuf.test.js`, see them
   fail, and commit them alone
-- [ ] `S4`: have `decodeFields` throw on a varint above 64 bits, and keep accepting one that takes all 64 (R9)
+- [x] `S4`: have `decodeFields` throw on a varint above 64 bits, and keep accepting one that takes all 64 (R9)
 
 ## Verification
 
