@@ -103,8 +103,9 @@ function generationEvent(usage, model) {
 /**
  * One `gen_metadata.data` blob, as `{ modelCall, counters, event, lastStepIndex,
  * problems }`. `event` lacks `session_id`, `ts` and `project`, which the
- * conversation supplies, and is null without counters or a response_id.
- * `problems` names what a row with counters lacks. Never throws.
+ * conversation supplies, and is null without counters or a response_id, and for
+ * a model name that does not decode. `problems` names what a row with counters
+ * lacks. Never throws.
  */
 export function parseGeneration(data) {
   const nothing = { modelCall: false, counters: false, event: null, lastStepIndex: null, problems: [] };
@@ -113,14 +114,17 @@ export function parseGeneration(data) {
   const usage = decoded(() => usageOf(call));
   if (!usage) return { ...nothing, modelCall: true };
 
-  const model = decoded(() => textOf(call, 19)) || null;
+  // Wrapped, to tell a name that does not decode from an absent one, which still
+  // gives an event.
+  const name = decoded(() => ({ text: textOf(call, 19) }));
+  const model = name?.text || null;
   const problems = [];
   if (!model) problems.push("no model name");
   if (!usage.responseId) problems.push("no response_id");
   return {
     modelCall: true,
     counters: true,
-    event: usage.responseId ? generationEvent(usage, model) : null,
+    event: name && usage.responseId ? generationEvent(usage, model) : null,
     lastStepIndex: lastStepIndexOf(call),
     problems,
   };
@@ -305,13 +309,14 @@ async function conversationsToRead(config) {
   return found.filter(firstPerFile());
 }
 
-// Under `watermark:`, so that a backfill deletes it along with the others.
-const watermarkKey = (path) => `watermark:${HARNESS}:${path}`;
+// Under `watermark:`, so that a backfill deletes it along with the others. By the
+// file's device and inode, which hard links share and their paths do not.
+const watermarkKey = (fileId) => `watermark:${HARNESS}:${fileId}`;
 
 export async function* extractAntigravity({ store, config, full = false }) {
   const detectRoot = config.project?.detectRoot !== false;
-  for (const { conversationId, realPath, input, summary } of await conversationsToRead(config)) {
-    const key = watermarkKey(realPath);
+  for (const { conversationId, realPath, fileId, input, summary } of await conversationsToRead(config)) {
+    const key = watermarkKey(fileId);
     if (!full && summary && store.getKV(key) === summary.lastModified) continue;
     // One damaged database must not end the sync, in the device's own input as
     // in a home. Its watermark is not stored, and `doctor` names it.

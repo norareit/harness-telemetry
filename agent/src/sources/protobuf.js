@@ -11,17 +11,19 @@ const LENGTH_DELIMITED = 2;
 const FIXED32 = 5;
 const FIXED_WIDTHS = { [FIXED64]: 8, [FIXED32]: 4 };
 const MAX_VARINT_BYTES = 10;
+const MAX_FIELD_NUMBER = 2 ** 29 - 1;
 
 const UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
-// The varint at `offset`, and the offset after it.
+// The varint at `offset`, and the offset after it. One above the safe integers
+// comes out rounded: a negative int takes all 64 bits, and in a field nothing
+// reads it must not fail the message, so `varintOf` is where it throws.
 function readVarint(bytes, offset) {
   let value = 0;
   let scale = 1;
   for (let position = offset; position < offset + MAX_VARINT_BYTES; position++) {
     if (position >= bytes.length) throw new Error("protobuf: truncated varint");
     value += (bytes[position] & 0x7f) * scale;
-    if (value > Number.MAX_SAFE_INTEGER) throw new Error("protobuf: varint above the safe integers");
     if (bytes[position] < 0x80) return [value, position + 1];
     scale *= 128;
   }
@@ -48,8 +50,8 @@ function readValue(bytes, offset, wireType) {
 
 /**
  * A message as a map from field number to the list of its values, in order: a
- * number for a varint, a view of `bytes` for a length-delimited field. Throws on
- * what is not the wire format.
+ * number for a varint, inexact above the safe integers, and a view of `bytes` for
+ * a length-delimited field. Throws on what is not the wire format.
  */
 export function decodeFields(bytes) {
   const fields = new Map();
@@ -57,7 +59,7 @@ export function decodeFields(bytes) {
   while (offset < bytes.length) {
     const [tag, start] = readVarint(bytes, offset);
     const number = Math.floor(tag / 8);
-    if (number === 0) throw new Error("protobuf: field number 0");
+    if (number === 0 || number > MAX_FIELD_NUMBER) throw new Error(`protobuf: field number ${number}`);
     const [value, end] = readValue(bytes, start, tag % 8);
     offset = end;
     if (value === undefined) continue;
@@ -78,7 +80,9 @@ const isVarint = (value) => typeof value === "number";
 const isDelimited = (value) => typeof value !== "number";
 
 export function varintOf(fields, number) {
-  return lastOf(fields, number, isVarint);
+  const value = lastOf(fields, number, isVarint);
+  if (value > Number.MAX_SAFE_INTEGER) throw new Error(`protobuf: field ${number} is above the safe integers`);
+  return value;
 }
 
 export function messageOf(fields, number) {

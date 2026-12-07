@@ -339,7 +339,7 @@ async function checkAntigravityConversations(ctx) {
     detail:
       `${conversations.length} conversations, ${modelCalls} rows with a model call, ${events} events, ` +
       `${withoutCounters} without token counters at ${ctx.agRoot}` +
-      (problems.length ? ` — ${problems.join("; ")}` : ""),
+      (problems.length ? `; ${problems.join("; ")}` : ""),
   };
 }
 
