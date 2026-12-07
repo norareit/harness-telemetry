@@ -45,7 +45,6 @@ test("what is not the wire format throws", () => {
     "a length past the end": bytes(0x0a, 0x05, 0x01),
     "a truncated fixed64": bytes(0x09, 0x01),
     "a truncated fixed32": bytes(0x0d, 0x01),
-    "a varint above the safe integers": pbVarint(1, 2n ** 53n),
     "a varint longer than ten bytes": bytes(0x08, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00),
     "field number 0": bytes(0x00, 0x01),
     "wire type 3": bytes(0x0b),
@@ -54,6 +53,13 @@ test("what is not the wire format throws", () => {
     "wire type 7": bytes(0x0f),
   };
   for (const [what, message] of Object.entries(broken)) assert.throws(() => decodeFields(message), what);
+});
+
+test("a varint above the safe integers is passed over, and throws only when it is read", () => {
+  const fields = decodeFields(pbMessage(pbVarint(1, 2n ** 64n - 1n), pbVarint(2, 7)));
+  assert.equal(varintOf(fields, 2), 7);
+  assert.throws(() => varintOf(fields, 1));
+  assert.throws(() => decodeFields(pbVarint(2 ** 29, 1)), "a field number beyond the format's");
 });
 
 test("text that is not UTF-8, and a field read as another kind, throw", () => {

@@ -4,15 +4,16 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import {
-  copyFileSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync,
+  copyFileSync, linkSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { extractAntigravity } from "../src/sources/antigravity.js";
+import { extractAntigravity, readConversation } from "../src/sources/antigravity.js";
 import { projectRootOf } from "../src/project.js";
 import {
-  agyGeneration, agyUsage, antigravityRoot, pbBytes, pbVarint, readOutbox, scratch,
+  agyGeneration, agyStep, agyUsage, antigravityRoot, pbBytes, pbVarint, readOutbox, scratch,
 } from "./helpers.js";
 
 const TMP = [];
@@ -52,6 +53,10 @@ const rootWith = (conversations, summaries) => antigravityRoot(mkTmp(), { conver
 const rootOf = (generations, over) => rootWith([conversation("conv-a", generations, over)]);
 const ids = (events) => events.map((event) => event.message_id).sort();
 const dbPath = (root, id) => join(root, "conversations", `${id}.db`);
+const watermarkOf = (path) => {
+  const { dev, ino } = statSync(path, { bigint: true });
+  return `watermark:antigravity:${dev}:${ino}`;
+};
 
 test("one event per generation with usage, keyed by the conversation and the response_id", async () => {
   const root = rootOf([
@@ -234,7 +239,35 @@ test("a database reached through a symlink too is read once and has one watermar
   const store = memoryStore();
   const events = await extract(configFor(root), store);
   assert.deepEqual(events.map((event) => event.session_id), ["conv-b"]);
-  assert.deepEqual([...store.values.keys()], [`watermark:antigravity:${dbPath(root, "conv-b")}`]);
+  assert.deepEqual([...store.values.keys()], [watermarkOf(dbPath(root, "conv-b"))]);
+});
+
+test("hard links to a database share one watermark, whichever of them is left", async () => {
+  const root = rootWith([conversation("conv-a", [generation("a")])], [{ id: "conv-a" }, { id: "conv-b" }]);
+  linkSync(dbPath(root, "conv-a"), dbPath(root, "conv-b"));
+  const store = memoryStore();
+  const [event] = await extract(configFor(root), store);
+  rmSync(dbPath(root, event.session_id));
+  assert.deepEqual(await extract(configFor(root), store), []);
+  assert.equal(store.values.size, 1);
+});
+
+test("a large or negative number in a field that is not read leaves the generation as it is", async () => {
+  // credit_cost, a signed int32 of the model call: -1 takes all 64 bits.
+  const negative = pbVarint(13, 2n ** 64n - 1n);
+  const root = rootOf([generation("a", { extra: [negative] })], {
+    steps: [{ idx: 0, metadata: Buffer.concat([agyStep(FIRST), pbVarint(9, 2n ** 64n - 1n)]) }],
+  });
+  assert.deepEqual((await extract(configFor(root))).map((event) => [event.message_id, event.ts]), [["a", iso(FIRST)]]);
+  assert.equal(readConversation(dbPath(root, "conv-a"), { conversationId: "conv-a" }).modelCalls, 1);
+});
+
+test("a model name that does not decode gives no event, and counts as a row without one", async () => {
+  const garbled = pbBytes(19, Buffer.from([0xff, 0xfe]));
+  const root = rootOf([generation("garbled", { model: null, extra: [garbled] }), generation("a")]);
+  assert.deepEqual(ids(await extract(configFor(root))), ["a"]);
+  const { problems } = readConversation(dbPath(root, "conv-a"), { conversationId: "conv-a" });
+  assert.deepEqual(problems, ["no model name"]);
 });
 
 test("a blob that does not decode gives no event and no error", async () => {
@@ -299,7 +332,7 @@ test("what a home holds wrongly is skipped and the rest kept", async () => {
   writeFileSync(dbPath(root, "damaged"), "not a database, but long enough to be taken for one ".repeat(20));
   const store = memoryStore();
   assert.deepEqual(ids(await extract(fromHomes({ home }), store)), ["a"]);
-  assert.deepEqual([...store.values.keys()], [`watermark:antigravity:${dbPath(root, "conv-a")}`]);
+  assert.deepEqual([...store.values.keys()], [watermarkOf(dbPath(root, "conv-a"))]);
 });
 
 test("a database whose tables are views is not read", async () => {
