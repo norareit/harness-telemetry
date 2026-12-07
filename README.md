@@ -1,7 +1,8 @@
 # harness-telemetry
 
-Per-session token usage and (potential) cost for **Claude Code**, **OpenCode**, **Junie CLI** and **Codex**, across
-every device, on one Grafana dashboard, while keeping a readable, parseable copy of the data on each device.
+Per-session token usage and (potential) cost for **Claude Code**, **OpenCode**, **Junie CLI**, **Codex** and
+**Antigravity CLI**, across every device, on one Grafana dashboard, while keeping a readable, parseable copy of the data
+on each device.
 
 Local-first: a short-lived per-device agent reads each harness's own on-disk state, normalizes it, writes a local JSONL
 archive, and upserts to Postgres on a server over Tailscale. Grafana queries Postgres. Extraction and shipping are
@@ -13,6 +14,8 @@ independent — the archive is written even with no network, and a backlog drain
   ~/.local/share/opencode.db  ───┤─▶ harness-usage (agent) ────┼─▶ ~/.local/share/harness-usage/
   ~/.junie/sessions/*/ ──────────┤         │  every 5 min      │       events/YYYY-MM-DD.jsonl
   ~/.codex/sessions/**/*.jsonl ──┤         │                   │       state.sqlite (cursors + outbox)
+  ~/.gemini/antigravity-cli/ ────┤         │                   │
+    conversations/*.db           │         │                   │
   ~/.cache/opencode/models.json ─┘         │                   │
                                            ▼                   │
                               Postgres 17 on the server   ◀────┘   (Tailscale, idempotent upsert)
@@ -20,7 +23,7 @@ independent — the archive is written even with no network, and a backlog drain
                                    Grafana dashboard
 ```
 
-The four harness paths are those of the user who runs the agent. The same four are read under every directory listed
+The five harness paths are those of the user who runs the agent. The same five are read under every directory listed
 in `homes` ([extra homes](#extra-homes)), for harnesses that run with another home, such as one in a container.
 
 OpenCode 1 and OpenCode 2 use the same database path with different tables, and the agent reads both (plan 025): the
@@ -98,6 +101,50 @@ Known limits:
 
 A Codex home holds the login in `.codex/auth.json`, so keep a copy of one private.
 
+## The Antigravity source
+
+The agent reads Antigravity CLI (`agy`) in `~/.gemini/antigravity-cli` (`sources.antigravity.root`). `enabled` and
+`billing` (default `free`) are set under `sources.antigravity`. On a device without Antigravity CLI, set `enabled` to
+`false`, or `doctor` fails on the missing directory.
+
+The usage is in protobuf messages whose schema Google does not publish. The agent decodes them itself, with field
+numbers read from the `agy` 1.5.23 binary, so any release can break the reading. `doctor`'s `antigravity
+conversations` check shows such a change: it fails when a row with token counters lacks a model name, a `response_id`
+or a step time, and when most model calls have no token counters.
+
+* **Where.** `conversations/<conversation id>.db`, one SQLite database per conversation: one event per row of
+  `gen_metadata` that holds a token counter, with its time from the `steps` table. `conversation_summaries.db` gives
+  each conversation's workspace and last change. Every database is opened read-only, so a running `agy` is not
+  disturbed. A conversation is read again in full when its `last_modified_time` has changed, and on every run when it
+  is not in the summaries.
+* **Key.** `session_id` is the conversation id and `message_id` the row's `response_id`. A row without a `response_id`
+  is not recorded, and `doctor` counts it as a failure. A row without a token counter, such as a rejected request or a
+  generation left unfinished, is not usage.
+* **Tokens.** `input_tokens` → `input_tokens`, as reported: it excludes the cache reads. `cache_read_tokens` →
+  `cache_read_tokens`, `cache_write_tokens` → `cache_write_5m_tokens` (Antigravity reports no TTL),
+  `thinking_output_tokens` → `reasoning_tokens`, and `output_tokens` is Antigravity's `output_tokens` without the
+  thinking, not below 0. `cache_write_1h_tokens` is 0, and a missing counter is 0.
+* **Time.** The creation time of the step that the row's `last_step_index` names, else of the conversation's first
+  step. A row in a conversation without either gives no event.
+* **Provider and model.** The model is the name in the row, and the provider follows from it as for Junie.
+* **Other fields.** `project` is the repository root of the first `file://` URI of the conversation's
+  `workspace_uris`, or empty without one. `git_branch` and `agent` are empty, and `is_sidechain` is false.
+
+Known limits:
+
+* No conversation seen compacted its context. A compaction that writes a row with usage is recorded like any
+  generation, and one that writes none is not visible to the agent.
+* Whether Antigravity deletes conversations is not known. A conversation deleted before a sync has read it loses what
+  was not read.
+* Subagents and models other than Gemini were not seen. A subagent's generations are recorded with `agent` empty and
+  `is_sidechain` false, and a row of another model that is laid out otherwise fails the `doctor` check.
+* A release that moves the model call itself within the row leaves no row that is recognised as a model call, and the
+  `doctor` check then passes with none. Its detail gives the number of rows with a model call.
+* `doctor`'s "models priced" does not read Antigravity's databases. A model without a price shows in "no unpriced
+  billable events" after a sync.
+
+A sandbox home holds the login in `.gemini/antigravity-cli/antigravity-oauth-token`, so keep a copy of one private.
+
 ## Layout
 
 | Path | What |
@@ -160,7 +207,8 @@ string, and `COLUMNS = FIELD_ORDER`, so every field is a column in the same orde
 cli.js ──▶ sync.js ──┬──▶ sources/claude-code.js ─┐
                      │    sources/opencode.js  ───┤
                      │    sources/junie.js  ──────┤
-                     │    sources/codex.js  ──────┴──▶ raw events
+                     │    sources/codex.js  ──────┤
+                     │    sources/antigravity.js ─┴──▶ raw events
                      ├──▶ pricing.js        cost is computed HERE
                      ├──▶ valuation.js      freeze/reprice policy (what a row's cost SHOULD be)
                      ├──▶ record.js         canonical shape (FIELD_ORDER)
@@ -220,7 +268,7 @@ Always open it `{readOnly: true}` — the timer may be mid-sync, and SQLite read
 | `outbox` | one row per event, `payload` = the canonical JSON, `synced` = shipped yet |
 | `outbox_scenario` | one row per (event, scenario) counterfactual |
 | `cc_cursor` | `(inode, byte offset)` resume points per file: Claude Code transcripts, Junie logs, Codex rollouts |
-| `kv` | the OpenCode `time_updated` watermark, and the model and session fields of each Codex rollout file |
+| `kv` | the OpenCode `time_updated` watermark, the model and session fields of each Codex rollout file, and a watermark per Antigravity conversation |
 | `archived` | hash per event deciding whether a JSONL line needs appending |
 
 ---
@@ -348,8 +396,10 @@ aborts to it via an `EXIT` trap, so a launch failure shows as `Failed`, not the 
 
 ### Extra homes
 
-The agent reads the Claude Code transcripts, the OpenCode database, the Junie sessions and the Codex rollouts of the
-user who runs it (`sources`). A harness that runs with another home is invisible to it: one in a container whose home is
+The agent reads the Claude Code transcripts, the OpenCode database, the Junie sessions, the Codex rollouts and the
+Antigravity
+conversations of the user who runs it (`sources`). A harness that runs with another home is invisible to it: one in a
+container whose home is
 mounted from the
 host, one under a
 second `CLAUDE_CONFIG_DIR`, a home directory synced from another machine. List such directories under `homes` in
@@ -364,9 +414,10 @@ second `CLAUDE_CONFIG_DIR`, a home directory synced from another machine. List s
 
 * `home` is a directory laid out like a user's home. `~` is expanded, and a path segment that is exactly `*` matches
   every directory at that level (a symlink to a directory is not matched). There is no other wildcard syntax.
-* Under each one the agent reads `.claude/projects`, `.local/share/opencode/opencode.db`, `.junie/sessions` and
-  `.codex/sessions`. A missing one is skipped. A Junie home holds the login in `.junie/secure_credentials.json` and a
-  Codex home in `.codex/auth.json`, so keep a copy of one private.
+* Under each one the agent reads `.claude/projects`, `.local/share/opencode/opencode.db`, `.junie/sessions`,
+  `.codex/sessions` and `.gemini/antigravity-cli`. A missing one is skipped. A Junie home holds the login in
+  `.junie/secure_credentials.json`, a Codex home in `.codex/auth.json` and an Antigravity sandbox home in
+  `.gemini/antigravity-cli/antigravity-oauth-token`, so keep a copy of one private.
 * Every event from a home is filed under `project`: the working directory recorded in such a home is a path inside a
   container (`/work`, say) and means nothing on this device. `~` is expanded, so `project` can be the real path of the
   project here, which makes the rows identical to those of sessions run on the host. Without it, the home directory's
@@ -457,10 +508,17 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
   one. A mismatch fails and names the file, as does a file with `token_count` lines and no `token_usage_record` line,
   which is how a change of Codex's format would show. Fails when the sessions directory is missing; absent when the
   source is disabled
+* **antigravity conversations**: the number of conversations, of rows with a model call, of events, and of rows with a
+  model call and no token counters. Fails, naming the conversation, when a row with token counters has no model name,
+  no `response_id` or no step time, or when a database cannot be read, and fails when the rows without token counters
+  outnumber those with them over all conversations. That is how a change of Antigravity's format would show. Fails when
+  the directory is missing; absent when the source is disabled
 * **extra homes**: each directory the `homes` entries resolve to, with its project, transcript count, OpenCode
-  event count, Junie event count and Codex event count. Fails when an entry without `*` does not exist, when a
+  event count, Junie event count, Codex event count and Antigravity event count. Fails when an entry without `*` does
+  not exist, when a
   transcript, database or
-  Junie event log or Codex rollout is there and cannot be read the way the extractor reads it, or when one was skipped
+  Junie event log, Codex rollout or Antigravity conversation is there and cannot be read the way the extractor reads it,
+  or when one was skipped
   because it is not
   a file inside its home (the file is named). Absent without `homes`. The checks above and "models priced" keep reading
   the device's own home only,
@@ -726,7 +784,8 @@ idempotent. For Claude Code `message_id` is the API `requestId` (the dedupe key:
 every content-block record; summing naively overcounts output ~127% and cache-creation ~121%). For OpenCode it is the
 message row id (no dedupe needed). For Junie it is the byte offset of the response's line in `events.jsonl` and the
 index of its `modelUsage` entry (see [The Junie source](#the-junie-source)). For Codex it is the API's `response_id`
-(see [The Codex source](#the-codex-source)).
+(see [The Codex source](#the-codex-source)). For Antigravity it is the generation's `response_id`, and `session_id` the
+conversation id (see [The Antigravity source](#the-antigravity-source)).
 
 ```
 harness device session_id message_id ts

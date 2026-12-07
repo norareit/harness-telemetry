@@ -246,7 +246,7 @@ builds its databases under a temporary directory, with blobs encoded by the test
   Antigravity count of each home from `summarizeHome`, its skipped conversations added
   to the problems. Update the header comment's list of shared functions (R11, R12)
 - [x] Run `npm test` in `agent/`: everything passes. Commit the doctor change (commit point 5)
-- [ ] Update `README.md` (R13):
+- [x] Update `README.md` (R13):
     - the opening paragraph, the diagram and the paragraph after it name Antigravity CLI and
       `~/.gemini/antigravity-cli/conversations/*.db`
     - a section "The Antigravity source" after the Codex one: where it reads (`conversations/<id>.db`, the
@@ -263,7 +263,7 @@ builds its databases under a temporary directory, with blobs encoded by the test
     - under "`doctor` checks": `antigravity conversations`, and the Antigravity count of `extra homes`
     - under "Data model": what `message_id` is for Antigravity
     - the `kv` row of the table under "Inspecting the local store": it holds a watermark per Antigravity conversation
-- [ ] Run `npx agentrite wrap README.md` and the Markdown files of the unit, and commit (commit point 6)
+- [x] Run `npx agentrite wrap README.md` and the Markdown files of the unit, and commit (commit point 6)
 
 ## Verification
 
@@ -286,4 +286,4 @@ builds its databases under a temporary directory, with blobs encoded by the test
 - [x] `feature-0003 Read Antigravity CLI usage`: the decoder, the source, its configuration and its place in the sync
 - [x] `feature-0003 Add the tests of the Antigravity doctor check`: failing only where they cover the new check
 - [x] `feature-0003 Check Antigravity conversations in doctor`: the check and the extra homes count
-- [ ] `feature-0003 Describe the Antigravity source`: the README
+- [x] `feature-0003 Describe the Antigravity source`: the README
