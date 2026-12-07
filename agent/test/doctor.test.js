@@ -12,8 +12,10 @@ import { LocalStore } from "../src/local-store.js";
 import { projectRootOf } from "../src/project.js";
 import { loadPricing } from "../src/pricing.js";
 import { reconcileSessions } from "../src/sources/junie.js";
+import { reconcileRollouts } from "../src/sources/codex.js";
 import {
   table, event, openCodeDb, ocData1, ocData2, junieSession, junieUsage, responseLine, FIXTURE_MODELS,
+  codexRollout, codexSessionMeta, codexThreadSettings, codexTokenCount, codexTurnContext, codexUsage, codexUsageRecord,
 } from "./helpers.js";
 
 // The registry's payoff: a single check runs against a hand-built context, with
@@ -173,9 +175,10 @@ test("dedupe regression: a changed cache-creation total with the same TTL counte
 
 // --- checks as a registry (plan 006 Move 3) --------------------------------
 
-test("CHECK_NAMES lists the 23 checks in order", () => {
-  assert.equal(CHECK_NAMES.length, 23);
+test("CHECK_NAMES lists the 24 checks in order", () => {
+  assert.equal(CHECK_NAMES.length, 24);
   assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("opencode reconciliation") + 1], "junie sessions");
+  assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("junie sessions") + 1], "codex sessions");
   assert.equal(CHECK_NAMES[0], "config file");
   assert.equal(CHECK_NAMES.at(-1), "projects are repo roots");
   assert.equal(CHECK_NAMES.at(-5), "postgres schema");
@@ -881,4 +884,132 @@ test("'extra homes' and 'models priced' share one read of a home's Junie session
   assert.match((await check("extra homes")(shared)).detail, /1 junie events/);
   rmSync(eventsPath);
   assert.match((await check("models priced")(shared)).detail, /null\/glm-5/);
+});
+
+// --- codex (feature 0002) --------------------------------------------------
+
+function codexDirectory(context) {
+  const root = mkdtempSync(join(tmpdir(), "harness-usage-doctor-codex-"));
+  context.after(() => rmSync(root, { recursive: true, force: true }));
+  return root;
+}
+
+// Two responses whose thread totals add up as Codex writes them.
+function codexLines({ threadTotal = {}, secondId = "resp_2" } = {}) {
+  const total = Object.fromEntries(Object.entries(codexUsage()).map(([counter, count]) => [counter, 2 * count]));
+  return [
+    codexSessionMeta(),
+    codexTurnContext(),
+    codexUsageRecord(),
+    codexTokenCount(),
+    codexUsageRecord({ response_id: secondId, thread_token_usage: { ...total, ...threadTotal } }),
+  ];
+}
+
+const codexContext = (root) => ({
+  cxEnabled: true, cxRoot: root, cxScan: () => reconcileRollouts(root), config: { homes: [] },
+});
+const codexCheck = (root) => check("codex sessions")(codexContext(root));
+
+test("check 'codex sessions': absent when disabled, fails without the directory", async (context) => {
+  assert.equal(await check("codex sessions")({ cxEnabled: false }), null);
+  const result = await codexCheck(join(codexDirectory(context), "missing"));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /path not found/);
+});
+
+test("check 'codex sessions': passes when each file's thread totals are its records' sum", async (context) => {
+  const root = codexDirectory(context);
+  codexRollout(root, { lines: codexLines() });
+  codexRollout(root, { name: "rollout-b.jsonl", lines: codexLines() });
+  const result = await codexCheck(root);
+  assert.equal(result.ok, true, result.detail);
+  assert.match(result.detail, /^2 rollout files, 4 records/);
+});
+
+test("check 'codex sessions': records without an id or the shape are counted apart, not failed", async (context) => {
+  const root = codexDirectory(context);
+  codexRollout(root, { lines: codexLines({ secondId: undefined }) });
+  const total = { thread_token_usage: codexUsage() };
+  codexRollout(root, { name: "rollout-b.jsonl", lines: [codexUsageRecord({ ...total, session_id: undefined })] });
+  const result = await codexCheck(root);
+  assert.equal(result.ok, true, result.detail);
+  assert.match(result.detail, /3 records/);
+  assert.match(result.detail, /1 without a response_id/);
+  assert.match(result.detail, /1 without the shape to be keyed/);
+});
+
+test("check 'codex sessions': a differing counter fails and names the file", async (context) => {
+  for (const counter of Object.keys(codexUsage())) {
+    const root = codexDirectory(context);
+    const path = codexRollout(root, { lines: codexLines({ threadTotal: { [counter]: 1 } }) });
+    const result = await codexCheck(root);
+    assert.equal(result.ok, false, counter);
+    assert.ok(result.detail.includes(`${path}: ${counter}`), result.detail);
+  }
+});
+
+test("check 'codex sessions': a last record without thread totals fails", async (context) => {
+  const root = codexDirectory(context);
+  const path = codexRollout(root, { lines: [codexUsageRecord({ thread_token_usage: undefined })] });
+  const result = await codexCheck(root);
+  assert.equal(result.ok, false);
+  assert.ok(result.detail.includes(path), result.detail);
+});
+
+test("check 'codex sessions': token_count lines without a record fail, a file with neither passes", async (context) => {
+  const root = codexDirectory(context);
+  codexRollout(root, { name: "rollout-empty.jsonl", lines: [codexSessionMeta(), codexTurnContext()] });
+  assert.equal((await codexCheck(root)).ok, true);
+  const path = codexRollout(root, { lines: [codexSessionMeta(), codexTokenCount()] });
+  const result = await codexCheck(root);
+  assert.equal(result.ok, false);
+  assert.ok(result.detail.includes(`${path}: token_count lines and no token_usage_record`), result.detail);
+});
+
+function codexHome(context) {
+  const home = codexDirectory(context);
+  const path = codexRollout(join(home, ".codex", "sessions"), { lines: codexLines() });
+  const run = () => check("extra homes")({ config: { homes: [{ home }] }, cxEnabled: true });
+  return { home, path, run };
+}
+
+test("check 'extra homes': counts a home's Codex events", async (context) => {
+  const result = await codexHome(context).run();
+  assert.equal(result.ok, true, result.detail);
+  assert.match(result.detail, /\(2 codex events\)$/);
+});
+
+test("check 'extra homes': a Codex rollout outside its home fails and is named", async (context) => {
+  const fixture = codexHome(context);
+  const outside = codexRollout(codexDirectory(context), { lines: codexLines() });
+  rmSync(fixture.path);
+  symlinkSync(outside, fixture.path);
+  const result = await fixture.run();
+  assert.equal(result.ok, false);
+  assert.ok(result.detail.includes(`not a file inside its home: ${fixture.path}`), result.detail);
+});
+
+const unlessRoot = { skip: process.getuid?.() === 0 };
+
+test("check 'extra homes': an unreadable Codex rollout fails and is named", unlessRoot, async (context) => {
+  const fixture = codexHome(context);
+  chmodSync(fixture.path, 0o000);
+  context.after(() => chmodSync(fixture.path, 0o600));
+  const result = await fixture.run();
+  assert.equal(result.ok, false);
+  assert.ok(result.detail.includes(`cannot read ${fixture.path}`), result.detail);
+});
+
+test("check 'models priced': includes the Codex pairs of the device and of the homes", async (context) => {
+  const pricing = new Pricing(table({ "openai/gpt-6.1-sol": { input: 1, output: 1 } }), {});
+  const lines = (model) => [codexSessionMeta(), codexThreadSettings("priority"), codexTurnContext(model),
+    codexUsageRecord()];
+  const root = codexDirectory(context);
+  codexRollout(root, { lines: lines("gpt-6.1-sol") });
+  const home = codexDirectory(context);
+  codexRollout(join(home, ".codex", "sessions"), { lines: lines("gpt-6.2-sol") });
+  const result = await check("models priced")({ pricing, ...codexContext(root), config: { homes: [{ home }] } });
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /openai\/gpt-6\.1-sol-fast, openai\/gpt-6\.2-sol-fast/);
 });

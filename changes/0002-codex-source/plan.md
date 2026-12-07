@@ -162,8 +162,8 @@ test builds its rollouts under a temporary directory (R13).
 - [x] Add `codex: extractCodex` to `SOURCES` in `agent/src/sync.js` after `junie`, and say what `message_id` is for
   Codex in the header comment of `agent/src/record.js` (R1, R9)
 - [x] Run `npm test` in `agent/`: everything passes (R13)
-- [ ] Commit the source (commit point 3)
-- [ ] Add to `agent/test/doctor.test.js`, failing until the check exists:
+- [x] Commit the source (commit point 3)
+- [x] Add to `agent/test/doctor.test.js`, failing until the check exists:
     - `CHECK_NAMES` holds 24 checks, with `codex sessions` directly after `junie sessions`
     - `codex sessions` is null when the source is disabled, fails with "path not found" when the root is missing, and
       passes on two files whose last record's `thread_token_usage` equals the sum of their records' `usage`, its
@@ -234,6 +234,6 @@ test builds its rollouts under a temporary directory (R13).
   tests failing
 - [x] `feature-0002 Share the rules for a home's input`: the refactoring of `homes.js` and the sources
 - [x] `feature-0002 Read Codex rollout files`: the source, its configuration and its place in the sync
-- [ ] `feature-0002 Add the tests of the Codex doctor check`: the new doctor tests failing
+- [x] `feature-0002 Add the tests of the Codex doctor check`: the new doctor tests failing
 - [ ] `feature-0002 Check Codex in doctor`: the check, extra homes and models priced
 - [ ] `feature-0002 Describe the Codex source in the README`
