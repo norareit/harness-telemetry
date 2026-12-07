@@ -198,8 +198,8 @@ test builds its rollouts under a temporary directory (R13).
 - [x] Add the Codex pairs of the device's own rollouts, from `cxScan()`, and of each extra home to
   `checkModelsPriced` (R4, R11)
 - [x] Run `npm test` in `agent/`: everything passes
-- [ ] Commit the doctor change (commit point 5)
-- [ ] Update `README.md` (R12):
+- [x] Commit the doctor change (commit point 5)
+- [x] Update `README.md` (R12):
     - the opening paragraph and the diagram name Codex and `~/.codex/sessions`
     - a section "The Codex source" after the Junie one: where it reads (`rollout-*.jsonl` under
       `~/.codex/sessions/<YYYY>/<MM>/<DD>`, `sources.codex.root`, `enabled` and `billing`), the key (`session_id` and
@@ -241,4 +241,4 @@ test builds its rollouts under a temporary directory (R13).
 - [x] `feature-0002 Add the tests of the Codex doctor check`: the new doctor tests failing
 - [x] `feature-0002 Share the reading of a home's files in doctor`: the refactoring of `doctor.js`
 - [x] `feature-0002 Check Codex in doctor`: the check, extra homes and models priced
-- [ ] `feature-0002 Describe the Codex source in the README`
+- [x] `feature-0002 Describe the Codex source in the README`
