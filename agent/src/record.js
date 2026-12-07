@@ -6,6 +6,7 @@
 // is the API requestId (see sources/claude-code.js for why that is the dedupe
 // key). For OpenCode it is the message row id. For Junie it is the byte offset
 // of the response's line in events.jsonl and the index of its modelUsage entry.
+// For Codex it is the API's response_id.
 
 const FIELD_ORDER = [
   "harness",

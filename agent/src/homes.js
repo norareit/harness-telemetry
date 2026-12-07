@@ -22,12 +22,14 @@ const LAYOUT = {
   "claude-code": [".claude", "projects"],
   opencode: [".local", "share", "opencode", "opencode.db"],
   junie: [".junie", "sessions"],
+  codex: [".codex", "sessions"],
 };
 
 const OWN_DEFAULT = {
   "claude-code": (src) => src.root || "~/.claude/projects",
   opencode: (src) => src.db || "~/.local/share/opencode/opencode.db",
   junie: (src) => src.root || "~/.junie/sessions",
+  codex: (src) => src.root || "~/.codex/sessions",
 };
 
 /** The path of one harness's input (a directory or a database) under a home. */

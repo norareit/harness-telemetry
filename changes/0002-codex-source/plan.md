@@ -134,10 +134,10 @@ test builds its rollouts under a temporary directory (R13).
   cannot be listed, taken from `transcriptsOf` of `claude-code.js` and `sessionsOf` of `junie.js`, and
   `homeEvents(events, project)`, taken from `junie.js`. No change of behavior, the tests of both sources pass
   unchanged. Commit it alone (R10)
-- [ ] Add `codex` to `LAYOUT` and `OWN_DEFAULT` in `agent/src/homes.js`, `sources.codex` to the defaults in
+- [x] Add `codex` to `LAYOUT` and `OWN_DEFAULT` in `agent/src/homes.js`, `sources.codex` to the defaults in
   `agent/src/config.js`, and the `codex` source to `agent/config.example.json` with an `//enabled` note as Junie's
   has, and `.codex/sessions` named in the `//homes` text (R9, R10)
-- [ ] Write `agent/src/sources/codex.js`, with a header comment on the format and the decisions of the spec it
+- [x] Write `agent/src/sources/codex.js`, with a header comment on the format and the decisions of the spec it
   implements:
     - `listRollouts(root)`: the files named `rollout-*.jsonl` three directory levels under `root`
       (`<YYYY>/<MM>/<DD>`), directories followed when they are symlinks, each file once by `fileIdentity`, keeping a
@@ -159,9 +159,9 @@ test builds its rollouts under a temporary directory (R13).
     - `summarizeHomeRollout(path)`: the events a home's file gives, read in full as the extractor reads it with no
       store, counted after `wellFormed`, with their provider and model pairs; rejects when the file cannot be read.
       For `doctor` (R10, R11)
-- [ ] Add `codex: extractCodex` to `SOURCES` in `agent/src/sync.js` after `junie`, and say what `message_id` is for
+- [x] Add `codex: extractCodex` to `SOURCES` in `agent/src/sync.js` after `junie`, and say what `message_id` is for
   Codex in the header comment of `agent/src/record.js` (R1, R9)
-- [ ] Run `npm test` in `agent/`: everything passes (R13)
+- [x] Run `npm test` in `agent/`: everything passes (R13)
 - [ ] Commit the source (commit point 3)
 - [ ] Add to `agent/test/doctor.test.js`, failing until the check exists:
     - `CHECK_NAMES` holds 24 checks, with `codex sessions` directly after `junie sessions`
@@ -233,7 +233,7 @@ test builds its rollouts under a temporary directory (R13).
 - [x] `feature-0002 Add the tests of the Codex reader`: the helpers, `codex.test.js` and `homes.test.js`, the new
   tests failing
 - [x] `feature-0002 Share the rules for a home's input`: the refactoring of `homes.js` and the sources
-- [ ] `feature-0002 Read Codex rollout files`: the source, its configuration and its place in the sync
+- [x] `feature-0002 Read Codex rollout files`: the source, its configuration and its place in the sync
 - [ ] `feature-0002 Add the tests of the Codex doctor check`: the new doctor tests failing
 - [ ] `feature-0002 Check Codex in doctor`: the check, extra homes and models priced
 - [ ] `feature-0002 Describe the Codex source in the README`

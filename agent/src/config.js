@@ -40,6 +40,11 @@ const DEFAULTS = {
       root: "~/.junie/sessions",
       billing: "free",
     },
+    codex: {
+      enabled: true,
+      root: "~/.codex/sessions",
+      billing: "free",
+    },
   },
   pricing: {
     modelsJson: "~/.cache/opencode/models.json",
