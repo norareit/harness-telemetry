@@ -239,7 +239,7 @@ The review of `f729c1f` added these:
   another symlink takes its place (`S6`, R8). Commit it
 - [x] Keep the resume point of a rollout, its cursor and context, under its real path: `listRollouts` gives it as
   `realPath` beside the listed `path`, which `doctor` goes on naming (`S6`). Commit
-- [ ] Give the tests one all-zero Codex usage in `helpers.js` (`C3`). Commit
+- [x] Give the tests one all-zero Codex usage in `helpers.js` (`C3`). Commit
 - [ ] Add the known limit of hard-linked rollout files to the README (`P2`). Commit
 
 ## Verification

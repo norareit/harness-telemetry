@@ -16,6 +16,7 @@ import { reconcileRollouts } from "../src/sources/codex.js";
 import {
   table, event, openCodeDb, ocData1, ocData2, junieSession, junieUsage, responseLine, FIXTURE_MODELS,
   codexRollout, codexSessionMeta, codexThreadSettings, codexTokenCount, codexTurnContext, codexUsage, codexUsageRecord,
+  codexNoUsage,
 } from "./helpers.js";
 
 // The registry's payoff: a single check runs against a hand-built context, with
@@ -1014,7 +1015,7 @@ test("check 'models priced': includes the Codex pairs of the device and of the h
 });
 
 test("check 'codex sessions': thread totals that are not the six counts fail", async (context) => {
-  const nothing = Object.fromEntries(Object.keys(codexUsage()).map((counter) => [counter, 0]));
+  const nothing = codexNoUsage();
   const { total_tokens, ...five } = nothing;
   const asText = { ...nothing, input_tokens: "0" };
   for (const totals of [true, [], {}, five, asText]) {
@@ -1049,8 +1050,7 @@ test("check 'codex sessions': every file that does not reconcile is named", asyn
 });
 
 test("check 'models priced': leaves out Codex records without tokens", async (context) => {
-  const nothing = Object.fromEntries(Object.keys(codexUsage()).map((counter) => [counter, 0]));
-  const lines = (model) => [codexSessionMeta(), codexTurnContext(model), codexUsageRecord({ usage: nothing })];
+  const lines = (model) => [codexSessionMeta(), codexTurnContext(model), codexUsageRecord({ usage: codexNoUsage() })];
   const root = codexDirectory(context);
   codexRollout(root, { lines: lines("unknown-of-the-device") });
   const home = codexDirectory(context);

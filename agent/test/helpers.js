@@ -349,6 +349,9 @@ export const codexUsage = (over = {}) => ({
   ...over,
 });
 
+/** The usage of a response without any token. */
+export const codexNoUsage = () => Object.fromEntries(Object.keys(codexUsage()).map((counter) => [counter, 0]));
+
 /**
  * One `token_usage_record` line. `over` overrides its payload (a key set to
  * undefined is left out of the file), `timestamp` the line's time.

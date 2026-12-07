@@ -12,7 +12,7 @@ import { extractCodex } from "../src/sources/codex.js";
 import { projectRootOf } from "../src/project.js";
 import {
   CODEX_SESSION, codexRollout, codexSessionMeta, codexThreadSettings, codexTokenCount, codexTurnContext,
-  codexUsage, codexUsageRecord, readOutbox, scratch,
+  codexUsage, codexUsageRecord, codexNoUsage, readOutbox, scratch,
 } from "./helpers.js";
 
 const TMP = [];
@@ -86,12 +86,7 @@ test("tokens map so that none is counted twice", async () => {
       usage: codexUsage({ input_tokens: 500, cache_write_input_tokens: 100, output_tokens: 100 }),
     }),
     record("missing", { usage: { input_tokens: 7 } }),
-    record("zero", {
-      usage: {
-        input_tokens: 0, cached_input_tokens: 0, cache_write_input_tokens: 0, output_tokens: 0,
-        reasoning_output_tokens: 0, total_tokens: 0,
-      },
-    }),
+    record("zero", { usage: codexNoUsage() }),
   ];
   assert.deepEqual((await extract(configFor(rootWith(lines)))).map(tokens), [
     [300, 600, 100, 0, 180, 120],
