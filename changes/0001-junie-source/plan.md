@@ -86,12 +86,12 @@ and every Junie test builds its sessions under a temporary directory (R14).
   `agent/test/appended-lines.test.js` that appends to the file during a read. Without it, a file that grows during a
   read can leave the cursor inside a line, and the byte offsets of a later read can then differ from those of a full
   read (R2, R8). Commit it as `feature-0001 Read no further than the file's size at the start`
-- [ ] In `agent/test/helpers.js`, set `sources.junie` in `scratch()` to `{ enabled: true, root: <scratch>/junie,
+- [x] In `agent/test/helpers.js`, set `sources.junie` in `scratch()` to `{ enabled: true, root: <scratch>/junie,
   billing: "free" }`, so that no CLI test reads the real `~/.junie`, and add `junieSession(root, { id, events,
   summary, index })`, which writes `<root>/<id>/events.jsonl` from a list of lines, `summary.json` when given, and
   appends to `<root>/index.jsonl` when given, plus `responseLine({ taskId, agent, modelUsage })` that builds one
   response line in Junie's shape (R14)
-- [ ] Write `agent/test/junie.test.js` with these tests, which fail until the reader exists:
+- [x] Write `agent/test/junie.test.js` with these tests, which fail until the reader exists:
     - a response line with two `modelUsage` entries gives two events with `harness` `junie`, `session_id` the
       directory name, and `message_id` `<offset>:0` and `<offset>:1`, where `<offset>` is the line's byte offset (R1,
       R2)
@@ -128,9 +128,9 @@ and every Junie test builds its sessions under a temporary directory (R14).
       entry is read once (R11)
     - the test file sets no `HOME` of its own and reads nothing outside its temporary directories, so it passes with
       `HOME` empty (R14)
-- [ ] Add to `agent/test/homes.test.js` that `inputsFor("junie", config)` gives the configured root, then
+- [x] Add to `agent/test/homes.test.js` that `inputsFor("junie", config)` gives the configured root, then
   `<home>/.junie/sessions` per home (R10, R11)
-- [ ] Commit the tests above (commit point 2)
+- [x] Commit the tests above (commit point 2)
 - [ ] Add `junie` to `LAYOUT` and `OWN_DEFAULT` in `agent/src/homes.js`, `sources.junie` to the defaults in
   `agent/src/config.js`, and the `junie` source to `agent/config.example.json`, with `.junie/sessions` named in the
   `//homes` text (R10, R11)
@@ -219,7 +219,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
 
 - [x] `feature-0001 Extract the incremental line reader from the Claude Code source`: the refactoring and its unit
   tests, every test passing
-- [ ] `feature-0001 Add the tests of the Junie source`: helpers, `junie.test.js` and `homes.test.js`, the new tests
+- [x] `feature-0001 Add the tests of the Junie source`: helpers, `junie.test.js` and `homes.test.js`, the new tests
   failing
 - [ ] `feature-0001 Read Junie sessions`: the source, its configuration and the overrides
 - [ ] `feature-0001 Add the tests of the Junie doctor check`: the doctor tests, the new ones failing

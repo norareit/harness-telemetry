@@ -32,5 +32,8 @@ timestamp: 2026-12-04T12:32:05Z
   shared line reader is to read no further than the size it saw at the start. As extracted, a file that grows while it
   is read can leave the cursor inside a line, which the Junie keys, being byte offsets, cannot take. This changes the
   Claude Code source too: lines appended during a read are now read by the next run rather than by both
+- 2026-12-07T17:23:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, saw the test of that task fail on
+  the commit before the fix, 62416f9 with the test file of 5987768: 4 of its 5 tests pass, and the new one reports 50002
+  lines where 50001 are expected
 
 ## Amendments

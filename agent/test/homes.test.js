@@ -310,3 +310,13 @@ test("databaseInHome: the database and any -wal/-shm beside it must be inside", 
   symlinkSync(join(outside, "real.jsonl"), db + "-wal");
   assert.equal(databaseInHome(home, db), false);
 });
+
+test("inputsFor: junie reads the configured root, then .junie/sessions of each home", () => {
+  const dir = mkTmp();
+  const home = mk(dir, "a");
+  const config = { sources: { junie: { root: join(dir, "own") } }, homes: [{ home }] };
+  assert.deepEqual(inputsFor("junie", config), [
+    { path: join(dir, "own"), project: null, home: null },
+    { path: join(home, ".junie", "sessions"), project: "a", home },
+  ]);
+});

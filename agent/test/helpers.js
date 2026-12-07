@@ -1,9 +1,9 @@
-// Shared test helpers. No test reads the real ~/.cache, ~/.claude,
+// Shared test helpers. No test reads the real ~/.cache, ~/.claude, ~/.junie,
 // ~/.local/share/opencode or the real config — each is given a synthetic table
 // object or pointed at a fixture through HARNESS_USAGE_CONFIG /
 // HARNESS_USAGE_DATA_DIR.
 
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { appendFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,6 +66,7 @@ export function scratch() {
   const configPath = join(dir, "config.json");
   const ccRoot = join(dir, "cc");
   mkdirSync(join(ccRoot, "proj"), { recursive: true });
+  const junieRoot = join(dir, "junie");
 
   const defaults = {
     device: "testdev",
@@ -73,6 +74,7 @@ export function scratch() {
     sources: {
       "claude-code": { enabled: true, root: ccRoot, billing: "free" },
       opencode: { enabled: false },
+      junie: { enabled: true, root: junieRoot, billing: "free" },
     },
     // catalogDb null: the CLI must not read the real OpenCode database (plan 025).
     pricing: { modelsJson: FIXTURE_MODELS, catalogDb: null, overrides: null },
@@ -120,6 +122,7 @@ export function scratch() {
     dataDir,
     configPath,
     ccRoot,
+    junieRoot,
     writeConfig,
     writeOverrides,
     writeTranscript,
@@ -256,6 +259,43 @@ export const ocData2 = (over = {}) => ({
   time: { created: 1795000000000, completed: 1795000003000 },
   tokens: { input: 100, output: 10, reasoning: 5, cache: { read: 1000, write: 50 } },
   ...over,
+});
+
+/**
+ * One Junie session directory under `root`: events.jsonl from `events` (each an
+ * object, or a string written as it is), summary.json when `summary` is given,
+ * and an entry appended to <root>/index.jsonl when `index` is given. Returns the
+ * path of events.jsonl.
+ */
+export function junieSession(root, { id, events = [], summary, index }) {
+  const dir = join(root, id);
+  mkdirSync(dir, { recursive: true });
+  const eventsPath = join(dir, "events.jsonl");
+  writeFileSync(eventsPath, events.map((line) => `${typeof line === "string" ? line : JSON.stringify(line)}\n`).join(""));
+  if (summary) writeFileSync(join(dir, "summary.json"), JSON.stringify(summary));
+  if (index) appendFileSync(join(root, "index.jsonl"), JSON.stringify({ sessionId: id, ...index }) + "\n");
+  return eventsPath;
+}
+
+export const JUNIE_MAIN = { kind: "MainAgent", id: "main", name: "main" };
+
+/** A `modelUsage` entry of a Junie response, or of a summary's totals. */
+export const junieUsage = (over = {}) => ({
+  model: "gpt-6-luna",
+  inputTokens: 100,
+  cacheInputTokens: 1000,
+  cacheCreateTokens: 20,
+  outputTokens: 10,
+  cost: 0.001,
+  time: 0,
+  ...over,
+});
+
+/** One LLM response as a line of Junie's events.jsonl. */
+export const responseLine = ({ taskId = "task-261203-171500-abcd", agent = JUNIE_MAIN, modelUsage = [junieUsage()] } = {}) => ({
+  kind: "SessionA2uxEvent",
+  taskId,
+  event: { state: "IN_PROGRESS", agentEvent: { kind: "LlmResponseMetadataEvent", agent, modelUsage } },
 });
 
 function deepMerge(base, over) {
