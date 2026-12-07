@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-04T12:32:05Z
 ---
 
@@ -19,5 +19,6 @@ timestamp: 2026-12-04T12:32:05Z
   sessions run on the desktop client and in the sandbox homes, and removed the section. The reconciliation is now per
   agent, since the summary keeps a subagent's totals apart, and sessions without a summary take their creation time and
   project from the index. Retention and a rewritten file are known limits. The status stays `draft`
+- 2026-12-07T17:15:38Z [human] approved the spec. The status is `approved`
 
 ## Amendments
