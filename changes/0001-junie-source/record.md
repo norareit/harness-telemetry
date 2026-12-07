@@ -149,5 +149,9 @@ timestamp: 2026-12-04T12:32:05Z
 - 2026-12-07T20:26:55Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, recorded hard-linked session files as
   a known limit of the spec, on the human's decline of `S1` and `S9` of the review of d816475, and qualified requirement
   8's one resume point per file by it. The status stays `in-progress`
+- 2026-12-07T20:45:01Z [OpenCode, llamacpp/inkling-2-mini] as the reviewer, reviewed the unit at `4c5824b` as a delta
+  review from `d816475`. Returned no findings. Blocking findings: none. The findings are in
+  `.reviews/0001-junie-source/review-2026-12-07T204358Z-llamacpp-inkling-2-mini.md`. Did not verify reconciliation on a
+  real subagent session, concurrent writing by Junie, or Postgres shipping.
 
 ## Amendments
