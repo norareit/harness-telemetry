@@ -71,7 +71,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
 
 ## Tasks
 
-- [ ] Extract `readFileIncremental`'s cursor and line handling from `claude-code.js` into
+- [x] Extract `readFileIncremental`'s cursor and line handling from `claude-code.js` into
   `agent/src/sources/appended-lines.js` as `readAppendedLines({ store, path, full })`, an async generator yielding
   `{ line, offset, complete }`: `offset` is the byte offset of the line's first byte, and `complete` is false only for
   a last line that the file, as `stat` saw it, does not end in a newline. It keeps today's behavior exactly: the same
@@ -79,7 +79,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
   `store.setFileCursor`, the cursor stored after the last yielded line with an unterminated last line rolled back,
   and nothing stored when the generator is not run to the end. `fileEndsWithNewline` moves with it. `claude-code.js`
   feeds every yielded line, complete or not, to `keepFullest` as today. The Claude Code tests pass unchanged (R8)
-- [ ] Add `agent/test/appended-lines.test.js`: offsets of the lines from the start and from a cursor, an unterminated
+- [x] Add `agent/test/appended-lines.test.js`: offsets of the lines from the start and from a cursor, an unterminated
   last line yielded with `complete: false` and the cursor left before it, a changed inode re-read from 0, and `full`
   ignoring the cursor (R8)
 - [ ] In `agent/test/helpers.js`, set `sources.junie` in `scratch()` to `{ enabled: true, root: <scratch>/junie,
@@ -213,7 +213,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
 
 ## Commit Points
 
-- [ ] `feature-0001 Extract the incremental line reader from the Claude Code source`: the refactoring and its unit
+- [x] `feature-0001 Extract the incremental line reader from the Claude Code source`: the refactoring and its unit
   tests, every test passing
 - [ ] `feature-0001 Add the tests of the Junie source`: helpers, `junie.test.js` and `homes.test.js`, the new tests
   failing

@@ -22,11 +22,12 @@
 // for quota messages) are dropped — they have no price and are not real usage.
 
 import { createReadStream } from "node:fs";
-import { lstat, readdir, realpath, stat } from "node:fs/promises";
+import { lstat, readdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileInHome, inputsFor, wellFormed } from "../homes.js";
 import { projectRootOf } from "../project.js";
+import { readAppendedLines } from "./appended-lines.js";
 
 const HARNESS = "claude-code";
 
@@ -166,49 +167,15 @@ function jsonlFilesIn(directory, entries, directoryViaLink) {
 
 // `accept` decides which events may take part in the dedupe at all.
 async function* readFileIncremental({ store, path, full, accept = acceptAll }) {
-  const st = await stat(path);
-  const cursor = full ? null : store.getFileCursor(path);
-
-  let startOffset = 0;
-  if (cursor && cursor.inode === st.ino && cursor.offset <= st.size) {
-    startOffset = cursor.offset;
-  }
-  if (startOffset === st.size) return; // nothing new
-
-  const stream = createReadStream(path, { start: startOffset, encoding: "utf8" });
-  const rl = createInterface({ input: stream, crlfDelay: Infinity });
-
   // Dedupe within this batch. Cross-run dupes (a turn split across two syncs)
   // are caught by the idempotent PK upsert downstream, and a fuller record read
-  // on a later run updates the stored event.
+  // on a later run updates the stored event. An unterminated last line is parsed
+  // too: it gives an event only when it already is a whole record.
   const byRequest = new Map();
-  let consumed = startOffset;
-  let pendingLineBytes = 0;
-
-  for await (const line of rl) {
-    // +1 for the newline that readline stripped.
-    const lineBytes = Buffer.byteLength(line, "utf8") + 1;
-    pendingLineBytes = lineBytes;
-
+  for await (const { line } of readAppendedLines({ store, path, full })) {
     keepFullest(byRequest, parseRecord(line), accept);
-    consumed += lineBytes;
   }
   for (const rec of byRequest.values()) yield rec.event;
-
-  // If the file does not end in a newline, the last "line" may be a partial
-  // record still being written. Roll the cursor back to before it.
-  const endsWithNewline = await fileEndsWithNewline(path, st.size);
-  let finalOffset = consumed;
-  if (!endsWithNewline && pendingLineBytes > 0) {
-    finalOffset = consumed - pendingLineBytes;
-  }
-  finalOffset = Math.min(finalOffset, st.size);
-
-  store.setFileCursor(path, {
-    inode: st.ino,
-    offset: finalOffset,
-    size: st.size,
-  });
 }
 
 // Dedupe within a batch, keeping per request the accepted record with the most
@@ -311,15 +278,4 @@ export function providerOf(model) {
   if (model.startsWith("gpt-") || model.startsWith("o1") || model.startsWith("o3"))
     return "openai";
   return "anthropic"; // Claude Code default
-}
-
-async function fileEndsWithNewline(path, size) {
-  if (size === 0) return true;
-  return new Promise((resolve, reject) => {
-    const s = createReadStream(path, { start: size - 1, end: size - 1 });
-    let byte = null;
-    s.on("data", (c) => (byte = c[0]));
-    s.on("end", () => resolve(byte === 0x0a));
-    s.on("error", reject);
-  });
 }
