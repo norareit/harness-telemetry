@@ -283,3 +283,60 @@ export async function summarizeHomeRollout(path) {
   }
   return summary;
 }
+
+// The token_usage_record lines of a file, each with its event, and whether it
+// has token_count lines.
+async function readUsage(path) {
+  const usage = { records: [], hasTokenCount: false };
+  for await (const { record, event } of rolloutLines({ store: NO_STORE, path, full: true })) {
+    if (record?.type === "token_usage_record") usage.records.push({ payload: record.payload, event });
+    if (record?.type === "event_msg" && record.payload?.type === "token_count") usage.hasTokenCount = true;
+  }
+  return usage;
+}
+
+// How a file's records fail to add up to the thread totals Codex wrote with the
+// last of them, or null.
+function differenceOf({ records, hasTokenCount }) {
+  if (!records.length) return hasTokenCount ? "token_count lines and no token_usage_record" : null;
+  const total = records.at(-1).payload?.thread_token_usage;
+  if (!total) return "the last record has no thread_token_usage";
+  for (const counter of COUNTERS) {
+    const sum = records.reduce((before, { payload }) => before + (Number(payload?.usage?.[counter]) || 0), 0);
+    const written = total[counter] ?? 0;
+    if (sum !== written) return `${counter}: records ${sum}, thread_token_usage ${written}`;
+  }
+  return null;
+}
+
+/**
+ * Every rollout under a root read in full, as the extractor reads it, and each
+ * file's records held against its own thread totals. For `doctor`.
+ *
+ * `records` counts token_usage_record lines, of which `withoutResponseId` and
+ * `withoutShape` give no event. `pairs` are the provider and model pairs of the
+ * events, and each of `mismatches` names its file.
+ */
+export async function reconcileRollouts(root) {
+  const rollouts = await listRollouts(root);
+  const result = {
+    files: rollouts.length,
+    records: 0,
+    withoutResponseId: 0,
+    withoutShape: 0,
+    pairs: new Map(),
+    mismatches: [],
+  };
+  for (const { path } of rollouts) {
+    const usage = await readUsage(path);
+    for (const { payload, event } of usage.records) {
+      result.records++;
+      if (event) addPair(result.pairs, event);
+      else if (isId(payload?.response_id)) result.withoutShape++;
+      else result.withoutResponseId++;
+    }
+    const difference = differenceOf(usage);
+    if (difference) result.mismatches.push(`${path}: ${difference}`);
+  }
+  return result;
+}

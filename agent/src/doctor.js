@@ -5,10 +5,11 @@
 // throw becomes { ok: false, detail: err.message } for THAT check only, so one
 // failure can never take the rest down with it (commit 8c4d862).
 //
-// The checks that read a transcript, the OpenCode DB or Junie's sessions import
-// the sources' own parsers (parseRecord / providerOf / listTranscripts /
-// listModels / listSessions / reconcileSessions) rather than re-implementing
-// them: there is one definition of "which model is this", so
+// The checks that read a transcript, the OpenCode DB, Junie's sessions or
+// Codex's rollouts import the sources' own parsers (parseRecord / providerOf /
+// listTranscripts / listModels / listSessions / reconcileSessions /
+// listRollouts / reconcileRollouts) rather than re-implementing them: there is
+// one definition of "which model is this", so
 // doctor and extraction cannot disagree (review finding C7).
 
 import { existsSync, lstatSync, statSync } from "node:fs";
@@ -26,6 +27,7 @@ import {
   sessionMeta,
   summarizeHomeSession,
 } from "./sources/junie.js";
+import { listRollouts, reconcileRollouts, summarizeHomeRollout } from "./sources/codex.js";
 import { NO_CURSORS, readAppendedLines } from "./sources/appended-lines.js";
 import { projectRootOf } from "./project.js";
 import { databaseInHome, expandHomes, fileInHome, homeInputPath } from "./homes.js";
@@ -56,6 +58,7 @@ export const CHECKS = [
   { name: "opencode db", run: checkOpenCodeDb },
   { name: "opencode reconciliation", run: checkOpenCodeReconciliation },
   { name: "junie sessions", run: checkJunieSessions },
+  { name: "codex sessions", run: checkCodexSessions },
   { name: "extra homes", run: checkExtraHomes },
   { name: "price table", run: checkPriceTable },
   { name: "reasoning tokens billed", run: checkReasoningBilled },
@@ -110,6 +113,8 @@ export async function runDoctor({ only = null } = {}) {
     ocDb: expandHome(config.sources.opencode.db),
     jnEnabled: config.sources.junie?.enabled !== false,
     jnRoot: expandHome(config.sources.junie.root),
+    cxEnabled: config.sources.codex?.enabled !== false,
+    cxRoot: expandHome(config.sources.codex.root),
 
     // One walk of the transcripts, yielding both the dedupe totals and the set
     // of models in use — the dedupe and models-priced checks used to walk and
@@ -123,6 +128,12 @@ export async function runDoctor({ only = null } = {}) {
     jnScan() {
       this._jnScan ??= reconcileSessions(this.jnRoot);
       return this._jnScan;
+    },
+
+    // One read of the Codex rollouts, for their check and for models priced.
+    cxScan() {
+      this._cxScan ??= reconcileRollouts(this.cxRoot);
+      return this._cxScan;
     },
 
     // One Postgres connection, pinged and schema-checked once; the connection
@@ -272,6 +283,23 @@ async function checkJunieSessions(ctx) {
       (mismatches.length
         ? `; ${mismatches.length} not reconciling with summary.json, first: ${mismatches[0]}`
         : ""),
+  };
+}
+
+// Each rollout's records summed against the thread totals Codex wrote itself
+// (feature 0002). A change of its format shows as a mismatch, or as token_count
+// lines with no record beside them.
+async function checkCodexSessions(ctx) {
+  if (!ctx.cxEnabled) return null;
+  if (!existsSync(ctx.cxRoot)) return { ok: false, detail: `path not found: ${ctx.cxRoot}` };
+  const { files, records, withoutResponseId, withoutShape, mismatches } = await ctx.cxScan();
+  return {
+    ok: mismatches.length === 0,
+    detail:
+      `${files} rollout files, ${records} records at ${ctx.cxRoot}` +
+      (withoutResponseId ? `; ${withoutResponseId} without a response_id, not recorded` : "") +
+      (withoutShape ? `; ${withoutShape} without the shape to be keyed, not recorded` : "") +
+      (mismatches.length ? `; ${mismatches.length} files not reconciling, first: ${mismatches[0]}` : ""),
   };
 }
 
@@ -454,6 +482,7 @@ async function checkModelsPriced(ctx) {
   if (ctx.jnEnabled) {
     for (const model of await junieModels(ctx)) seenPairs.push([providerFromModel(model), model]);
   }
+  if (ctx.cxEnabled) seenPairs.push(...(await codexPairs(ctx)));
   const unpriced = ctx.pricing.unpricedModels(seenPairs);
   return {
     ok: unpriced.length === 0,
@@ -471,6 +500,16 @@ async function junieModels(ctx) {
     for (const model of (await junieHome(ctx, home)).models) models.add(model);
   }
   return models;
+}
+
+// The provider and model pairs of the device's Codex rollouts and of those of
+// the extra homes.
+async function codexPairs(ctx) {
+  const pairs = new Map(existsSync(ctx.cxRoot) ? (await ctx.cxScan()).pairs : []);
+  for (const { home } of expandHomes(ctx.config.homes)) {
+    for (const [key, pair] of (await codexHome(ctx, home)).pairs) pairs.set(key, pair);
+  }
+  return [...pairs.values()];
 }
 
 async function checkPostgresConnection(ctx) {
@@ -675,6 +714,12 @@ async function checkExtraHomes(ctx) {
       problems.push(...junie.problems);
     }
 
+    if (ctx.cxEnabled) {
+      const codex = await codexHome(ctx, home);
+      parts.push(`${codex.events} codex events`);
+      problems.push(...codex.problems);
+    }
+
     lines.push(`${tildify(home)} → ${tildify(project)} (${parts.join(", ") || "nothing enabled"})`);
   }
 
@@ -739,6 +784,28 @@ async function summarizeJunieHome(home) {
     for (const model of summary.models) models.add(model);
   });
   return { events, models, problems: [...problems, ...skipped] };
+}
+
+const codexHome = oncePerHome(summarizeCodexHome);
+
+// A home's Codex rollouts, each read in full the way the extractor reads it.
+async function summarizeCodexHome(home) {
+  const problems = [];
+  const pairs = new Map();
+  let events = 0;
+  let rollouts = [];
+  try {
+    rollouts = await listRollouts(homeInputPath("codex", home));
+  } catch (err) {
+    problems.push(`cannot list Codex rollouts of ${home}: ${err.message}`);
+  }
+  const paths = rollouts.map((rollout) => rollout.path);
+  const skipped = await skippedFiles(home, paths, async (path) => {
+    const summary = await summarizeHomeRollout(path);
+    events += summary.events;
+    for (const [key, pair] of summary.pairs) pairs.set(key, pair);
+  });
+  return { events, pairs, problems: [...problems, ...skipped] };
 }
 
 function isDirectory(path) {

@@ -178,26 +178,26 @@ test builds its rollouts under a temporary directory (R13).
       a home's
   (R11)
 - [x] Commit the doctor tests (commit point 4)
-- [ ] In `agent/src/doctor.js`, extract what the Codex check of the extra homes would repeat: `skippedFiles(home,
+- [x] In `agent/src/doctor.js`, extract what the Codex check of the extra homes would repeat: `skippedFiles(home,
   paths, read)`, which reads each file as an extractor does and names those it would skip, used for transcripts and
   Junie sessions, and `oncePerHome(summarize)`, the memo of one read per home. No change of behavior: the doctor tests
   of before commit point 4 pass unchanged. Commit it alone (R11)
-- [ ] Add `reconcileRollouts(root)` to `codex.js`: every file of `listRollouts` read in full with `parseRolloutLine`
+- [x] Add `reconcileRollouts(root)` to `codex.js`: every file of `listRollouts` read in full with `parseRolloutLine`
   and the context, returning the number of files, of `token_usage_record` lines, of those without a `response_id`, of
   those without the shape to be keyed, the provider and model pairs of the events, and the mismatches, each naming
   the file: the six raw counters of `usage` summed over every `token_usage_record` line against the
   `thread_token_usage` of the last one, a last record without `thread_token_usage` included, and a file with
   `token_count` lines and no `token_usage_record` line (R11)
-- [ ] In `agent/src/doctor.js`, add `cxEnabled`, `cxRoot` and a memoised `cxScan()` to the context, and register
+- [x] In `agent/src/doctor.js`, add `cxEnabled`, `cxRoot` and a memoised `cxScan()` to the context, and register
   `codex sessions` after `junie sessions`, failing on any mismatch and naming the first, absent when the source is
   disabled and failing with "path not found" when the root is missing (R11)
-- [ ] Extend `checkExtraHomes` with the Codex rollouts of each home when the source is enabled, read once per home
+- [x] Extend `checkExtraHomes` with the Codex rollouts of each home when the source is enabled, read once per home
   and memoised on the context as `junieHome` is: list them with `listRollouts`, name a file that is not inside its
   home, count events with `summarizeHomeRollout`, name a file that cannot be read, and add `<n> codex events` to the
   home's line (R10, R11)
-- [ ] Add the Codex pairs of the device's own rollouts, from `cxScan()`, and of each extra home to
+- [x] Add the Codex pairs of the device's own rollouts, from `cxScan()`, and of each extra home to
   `checkModelsPriced` (R4, R11)
-- [ ] Run `npm test` in `agent/`: everything passes
+- [x] Run `npm test` in `agent/`: everything passes
 - [ ] Commit the doctor change (commit point 5)
 - [ ] Update `README.md` (R12):
     - the opening paragraph and the diagram name Codex and `~/.codex/sessions`
@@ -240,5 +240,5 @@ test builds its rollouts under a temporary directory (R13).
 - [x] `feature-0002 Read Codex rollout files`: the source, its configuration and its place in the sync
 - [x] `feature-0002 Add the tests of the Codex doctor check`: the new doctor tests failing
 - [x] `feature-0002 Share the reading of a home's files in doctor`: the refactoring of `doctor.js`
-- [ ] `feature-0002 Check Codex in doctor`: the check, extra homes and models priced
+- [x] `feature-0002 Check Codex in doctor`: the check, extra homes and models priced
 - [ ] `feature-0002 Describe the Codex source in the README`

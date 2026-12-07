@@ -929,7 +929,7 @@ test("check 'codex sessions': passes when each file's thread totals are its reco
 
 test("check 'codex sessions': records without an id or the shape are counted apart, not failed", async (context) => {
   const root = codexDirectory(context);
-  codexRollout(root, { lines: codexLines({ secondId: undefined }) });
+  codexRollout(root, { lines: codexLines({ secondId: null }) });
   const total = { thread_token_usage: codexUsage() };
   codexRollout(root, { name: "rollout-b.jsonl", lines: [codexUsageRecord({ ...total, session_id: undefined })] });
   const result = await codexCheck(root);
@@ -994,8 +994,7 @@ const unlessRoot = { skip: process.getuid?.() === 0 };
 
 test("check 'extra homes': an unreadable Codex rollout fails and is named", unlessRoot, async (context) => {
   const fixture = codexHome(context);
-  chmodSync(fixture.path, 0o000);
-  context.after(() => chmodSync(fixture.path, 0o600));
+  chmodSync(fixture.path, 0o000); // the directory stays writable, so the cleanup can remove the file
   const result = await fixture.run();
   assert.equal(result.ok, false);
   assert.ok(result.detail.includes(`cannot read ${fixture.path}`), result.detail);
