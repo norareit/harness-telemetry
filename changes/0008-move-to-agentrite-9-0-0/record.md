@@ -1,6 +1,6 @@
 ---
 kind: task
-status: approved
+status: in-progress
 timestamp: 2026-12-07T01:03:26Z
 ---
 
@@ -79,5 +79,7 @@ timestamp: 2026-12-07T01:03:26Z
   list of roles, so nothing else changes. Not checked: a run of the review-merger. Status left at `draft` for the
   human's approval
 - 2026-12-07T13:45:51Z [human] approved the record. The status is `approved`
+- 2026-12-07T13:46:22Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work, on the branch
+  `task-0008-move-to-agentrite-9-0-0`. The status is `in-progress`
 
 ## Amendments
