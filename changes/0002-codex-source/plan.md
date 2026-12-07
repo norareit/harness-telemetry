@@ -230,7 +230,7 @@ The review of `a8ffea7` added these:
   `backfill` (`P1`). Commit them
 - [x] Fix `S2`, `S3`, `S4` and `S5` in `codex.js` and `doctor.js`. `codex sessions` names every mismatch, not only the
   first as the task above had it. Commit
-- [ ] Rename the one-character variable in `doctor.js` (`C2`), and remove the em dash of the header comment of
+- [x] Rename the one-character variable in `doctor.js` (`C2`), and remove the em dash of the header comment of
   `helpers.js` and wrap the over-long line of this plan (`C1`). Commit
 
 ## Verification
@@ -242,8 +242,8 @@ The review of `a8ffea7` added these:
   sources disabled, and `HARNESS_USAGE_DATA_DIR` at a temporary directory. Then `harness-usage doctor --only "codex
   sessions"` against the same config passes, the number of events stored equals the records with a `response_id`,
   and per session the stored `input_tokens + cache_read_tokens + cache_write_5m_tokens` and `output_tokens +
-  reasoning_tokens` equal the `input_tokens` and `output_tokens` of the last record's `thread_token_usage` of each of its files, where
-  every record has a `response_id`. A second
+  reasoning_tokens` equal the `input_tokens` and `output_tokens` of the last record's `thread_token_usage` of each of
+  its files, where every record has a `response_id`. A second
   sync stores nothing new. Record the counts in `record.md`. The live installation is not touched (R13)
 
 ## Commit Points

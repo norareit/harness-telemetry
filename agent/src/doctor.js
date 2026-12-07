@@ -776,7 +776,8 @@ async function summarizeJunieHome(home) {
     problems.push(`cannot list Junie sessions of ${home}: ${err.message}`);
   }
   const index = await readIndex(root, home);
-  const logged = new Map(sessions.filter((s) => s.eventsPath).map((session) => [session.eventsPath, session]));
+  const withLog = sessions.filter(({ eventsPath }) => eventsPath);
+  const logged = new Map(withLog.map((session) => [session.eventsPath, session]));
   const skipped = await skippedFiles(home, logged.keys(), async (path) => {
     const session = logged.get(path);
     const summary = await summarizeHomeSession(session, await sessionMeta(session, index, home));

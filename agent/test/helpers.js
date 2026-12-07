@@ -1,5 +1,5 @@
 // Shared test helpers. No test reads the real ~/.cache, ~/.claude, ~/.codex,
-// ~/.junie, ~/.local/share/opencode or the real config — each is given a synthetic table
+// ~/.junie, ~/.local/share/opencode or the real config. Each is given a synthetic table
 // object or pointed at a fixture through HARNESS_USAGE_CONFIG /
 // HARNESS_USAGE_DATA_DIR.
 
