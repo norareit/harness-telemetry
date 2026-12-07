@@ -81,5 +81,18 @@ timestamp: 2026-12-07T01:03:26Z
 - 2026-12-07T13:45:51Z [human] approved the record. The status is `approved`
 - 2026-12-07T13:46:22Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work, on the branch
   `task-0008-move-to-agentrite-9-0-0`. The status is `in-progress`
+- 2026-12-07T13:46:56Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, made the move in `c005e40`:
+  `agentrite` 8.5.0 to 9.0.0, `"modelServer": true`, the five harnesses, the review-merger in `roles`, and the three new
+  wrapper directories in `AGENTS.md`. `npx agentrite init` with no argument wrote the new wrappers,
+  `.codex/config.toml`, `.junie/AGENTS.md`, `.agents/AGENTS.md` and the `pre-commit` hook, and the
+  `npx agentrite refresh` after it rewrote `.agentrite/instructions.md`. On `c005e40`, `npm run check-changes` exited 0,
+  a second `refresh` reported every file up to date, and `npm test` in `agent/` passed 289 of 289. Not run: the start of
+  the sandbox with its image build, the logins, and any run of a harness or of the review-merger. Concerns, none changed
+  here: (1) `npx agentrite wrap --check` on the tracked Markdown would change `README.md` and
+  `changes/history-003-store-effective-rates/plan.md`, so the new hook refuses a commit that stages either one until it
+  is wrapped, although `AGENTS.md` grandfathers existing long lines and leaves the text of the history plans unchanged;
+  (2) `AGENTS.md` still speaks of four roles, as the text `init` of 9.0.0 prints does, while the list now names five;
+  (3) the setup commands for a fresh clone in `AGENTS.md` mention only the `commit-msg` hook, and `refresh` now writes
+  `pre-commit` too
 
 ## Amendments
