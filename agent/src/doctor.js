@@ -299,7 +299,7 @@ async function checkCodexSessions(ctx) {
       `${files} rollout files, ${records} records at ${ctx.cxRoot}` +
       (withoutResponseId ? `; ${withoutResponseId} without a response_id, not recorded` : "") +
       (withoutShape ? `; ${withoutShape} without the shape to be keyed, not recorded` : "") +
-      (mismatches.length ? `; ${mismatches.length} files not reconciling, first: ${mismatches[0]}` : ""),
+      (mismatches.length ? `; ${mismatches.length} files not reconciling: ${mismatches.join("; ")}` : ""),
   };
 }
 

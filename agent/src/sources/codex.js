@@ -21,6 +21,7 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { homeEvents, inputsFor, listInput, wellFormed } from "../homes.js";
+import { hasTokens } from "../pricing.js";
 import { projectRootOf } from "../project.js";
 import { NO_CURSORS, readAppendedLines } from "./appended-lines.js";
 import { fileIdentity, firstPerFile, keepUnlinked } from "./file-identity.js";
@@ -158,7 +159,7 @@ function isId(value) {
 // The six counters of a `usage`, a missing one as 0, or null when it is not an
 // object or one of them is not a count.
 function countsOf(usage) {
-  if (!usage || typeof usage !== "object") return null;
+  if (!usage || typeof usage !== "object" || Array.isArray(usage)) return null;
   const counts = Object.fromEntries(COUNTERS.map((name) => [name, name in usage ? usage[name] : 0]));
   const valid = Object.values(counts).every((count) => Number.isSafeInteger(count) && count >= 0);
   return valid ? counts : null;
@@ -264,14 +265,17 @@ export async function* extractCodex({ store, config, full = false }) {
   }
 }
 
-// The provider and model pairs of events, keyed so that each is kept once.
-function addPair(pairs, { provider, model }) {
-  pairs.set(JSON.stringify([provider, model]), [provider, model]);
+// The provider and model pairs of events, keyed so that each is kept once. An
+// event without tokens costs $0 under any rate, so its model needs no price.
+function addPair(pairs, event) {
+  if (!hasTokens(event)) return;
+  const pair = [event.provider, event.model];
+  pairs.set(JSON.stringify(pair), pair);
 }
 
 /**
- * How many events a home's rollout gives, and their provider and model pairs,
- * read in full the way the extractor reads it. Rejects when the file cannot be
+ * How many events a home's rollout gives, and the provider and model pairs of
+ * those with tokens, read in full the way the extractor reads it. Rejects when the file cannot be
  * read. For `doctor`.
  */
 export async function summarizeHomeRollout(path) {
@@ -295,16 +299,25 @@ async function readUsage(path) {
   return usage;
 }
 
+// A total as Codex writes it, with all six counts, or null. Unlike in a single
+// response's `usage`, a missing counter is not taken as 0: it would let a total
+// of another shape agree with the records.
+function totalsOf(total) {
+  const counts = countsOf(total);
+  return counts && COUNTERS.every((counter) => counter in total) ? counts : null;
+}
+
 // How a file's records fail to add up to the thread totals Codex wrote with the
 // last of them, or null.
 function differenceOf({ records, hasTokenCount }) {
   if (!records.length) return hasTokenCount ? "token_count lines and no token_usage_record" : null;
-  const total = records.at(-1).payload?.thread_token_usage;
-  if (!total) return "the last record has no thread_token_usage";
+  const written = totalsOf(records.at(-1).payload?.thread_token_usage);
+  if (!written) return "the last record's thread_token_usage is not the six counts";
+  const usages = records.map(({ payload }) => countsOf(payload?.usage));
+  if (usages.includes(null)) return "a record's usage is not a set of counts";
   for (const counter of COUNTERS) {
-    const sum = records.reduce((before, { payload }) => before + (Number(payload?.usage?.[counter]) || 0), 0);
-    const written = total[counter] ?? 0;
-    if (sum !== written) return `${counter}: records ${sum}, thread_token_usage ${written}`;
+    const sum = usages.reduce((before, usage) => before + usage[counter], 0);
+    if (sum !== written[counter]) return `${counter}: records ${sum}, thread_token_usage ${written[counter]}`;
   }
   return null;
 }
@@ -315,7 +328,7 @@ function differenceOf({ records, hasTokenCount }) {
  *
  * `records` counts token_usage_record lines, of which `withoutResponseId` and
  * `withoutShape` give no event. `pairs` are the provider and model pairs of the
- * events, and each of `mismatches` names its file.
+ * events with tokens, and each of `mismatches` names its file.
  */
 export async function reconcileRollouts(root) {
   const rollouts = await listRollouts(root);
