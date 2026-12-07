@@ -20,5 +20,9 @@ timestamp: 2026-12-04T12:32:05Z
   `-fast`, as OpenCode names it. Cache writes, rejected requests, compaction, retention and other tiers are known
   limits. The status stays `draft`
 - 2026-12-07T17:18:21Z [human] approved the spec. The status is `approved`
+- 2026-12-07T20:52:50Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote the plan against the tree of the
+  unit's branch. A resumed run takes the session and model fields of a rollout file from a context stored beside its
+  cursor, and the identity of a file is shared with the Junie source in a refactoring commit. The two items of Beyond
+  the request are not planned, as the human did not take them up
 
 ## Amendments
