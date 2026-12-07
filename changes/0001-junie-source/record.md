@@ -121,5 +121,10 @@ timestamp: 2026-12-04T12:32:05Z
   and the same older `expandHomes` test fails. On a new copy of the sandbox's Junie sessions, 69 events matched
   `summary.json` per model, each had the time of its own line, from 13:54:19.643Z to 13:57:14.871Z on 2026-12-07,
   `junie sessions` and `models priced` passed, and a second sync recorded nothing
+- 2026-12-07T20:11:31Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `a03f4eb` as a delta review
+  from `3291fb7`. Returned `S1`, `S8`, `C5`, and `C6`. Blocking findings: `S1`, `S8`, `C5`, `C6`. The findings are in
+  `.reviews/0001-junie-source/review-2026-12-07T201131Z-openai-gpt-6.2-sol.md`. Verified the suites and the
+  copied-session sync and doctor checks. Did not verify reconciliation on a real subagent session, concurrent writing by
+  Junie, or Postgres shipping.
 
 ## Amendments
