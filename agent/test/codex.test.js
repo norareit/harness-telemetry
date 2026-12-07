@@ -218,6 +218,21 @@ test("a file reached through a symlinked day directory too is read once, under t
   assert.deepEqual([...store.cursors.keys()], [path]);
 });
 
+test("a file reached only through a symlink keeps its resume point when another takes its place", async () => {
+  const dir = mkTmp();
+  const path = codexRollout(join(dir, "elsewhere"), { lines: [...header(), record("a")] });
+  const root = join(dir, "sessions");
+  const month = join(root, "2026", "12");
+  mkdirSync(month, { recursive: true });
+  symlinkSync(dirname(path), join(month, "07"));
+  const store = memoryStore();
+  assert.deepEqual(ids(await extract(configFor(root), store)), ["a"]);
+  renameSync(join(month, "07"), join(month, "08"));
+  appendFileSync(path, asLines([record("b")]));
+  assert.deepEqual(ids(await extract(configFor(root), store)), ["b"]);
+  assert.deepEqual([...store.cursors.keys()], [path]);
+});
+
 test("a file in two inputs is read once, by the device", async () => {
   const home = mkTmp();
   const own = join(home, "kept-elsewhere");
