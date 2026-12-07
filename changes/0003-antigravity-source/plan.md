@@ -238,7 +238,7 @@ builds its databases under a temporary directory, with blobs encoded by the test
       conversation is not a file inside its home or cannot be read
   (R12)
 - [x] Run `npm test` in `agent/`: only the tests added above fail. Commit them (commit point 4)
-- [ ] In `agent/src/doctor.js`, extract the two messages on a home's skipped file, `not a file inside its home` and
+- [x] In `agent/src/doctor.js`, extract the two messages on a home's skipped file, `not a file inside its home` and
   `cannot read`, so that the Antigravity count words them as the other sources do. Commit the refactoring alone, as
   `feature-0003 Share the wording of a home's skipped file`
 - [ ] In `agent/src/doctor.js`, add `agEnabled` and `agRoot` to the context, register

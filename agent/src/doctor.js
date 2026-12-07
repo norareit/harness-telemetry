@@ -697,13 +697,13 @@ async function checkExtraHomes(ctx) {
       if (!isPresent(dbPath)) {
         parts.push("no opencode db");
       } else if (!databaseInHome(home, dbPath)) {
-        problems.push(`skipped, not a file inside its home: ${dbPath}`);
+        problems.push(notInHome(dbPath));
       } else {
         try {
           // The extractor's own read, so whatever makes it skip fails here.
           parts.push(`${readHomeDatabase(dbPath).events.length} opencode events`);
         } catch (err) {
-          problems.push(`cannot read ${dbPath}: ${err.message}`);
+          problems.push(cannotRead(dbPath, err));
         }
       }
     }
@@ -732,19 +732,23 @@ async function checkExtraHomes(ctx) {
   };
 }
 
+// What "extra homes" says of a file the sync would skip.
+const notInHome = (path) => `skipped, not a file inside its home: ${path}`;
+const cannotRead = (path, error) => `cannot read ${path}: ${error.message}`;
+
 // Reads each file of a home the way an extractor does, and names those it would
 // skip.
 async function skippedFiles(home, paths, read) {
   const problems = [];
   for (const path of paths) {
     if (!fileInHome(home, path)) {
-      problems.push(`skipped, not a file inside its home: ${path}`);
+      problems.push(notInHome(path));
       continue;
     }
     try {
       await read(path);
     } catch (err) {
-      problems.push(`cannot read ${path}: ${err.message}`);
+      problems.push(cannotRead(path, err));
     }
   }
   return problems;
