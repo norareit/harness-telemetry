@@ -49,5 +49,9 @@ timestamp: 2026-12-04T12:32:05Z
   writes of 571617 and output and reasoning of 2067 equal the `thread_token_usage` of the last record. A second sync
   stored nothing. That copy holds no subagent, no turn on the `priority` tier and no resumed session, which only the
   fixtures cover. The live installation was not touched
+- 2026-12-07T21:03:10Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `a8ffea7` as a full review.
+  Returned `S1`, `S2`, `S3`, `S4`, `S5`, `P1`, `C1` and `C2`. Blocking findings: `S1`, `S2`, `S3`, `S4`, `S5`, `C1`,
+  `C2`. The findings are in `.reviews/0002-codex-source/review-2026-12-07T210205Z-openai-gpt-6.2-sol.md`. Did not verify
+  real subagent, priority-tier or resumed rollouts; the copied CLI rollout did not include them
 
 ## Amendments
