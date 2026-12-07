@@ -221,10 +221,10 @@ Tasks added after the correction of the spec in 05b3c26. They replace what the t
 timestamp rule and of reconciling a session without a creation time:
 
 - [x] Change the tests to the corrected requirements 5 and 12, failing (commit point)
-- [ ] Take `ts` from the response line's `timestampMs`, drop a response line without a finite one, and remove
+- [x] Take `ts` from the response line's `timestampMs`, drop a response line without a finite one, and remove
   `junieTs` (R5)
-- [ ] Count a session that is left unread in `doctor` without comparing it with its summary (R9, R12)
-- [ ] Describe both in the README (R13)
+- [x] Count a session that is left unread in `doctor` without comparing it with its summary (R9, R12)
+- [x] Describe both in the README (R13)
 - [ ] Repeat the verification on a copy of a Junie home (R14)
 
 ## Verification

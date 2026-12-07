@@ -7,9 +7,9 @@
 // line and the entry's index. summary.json holds per-agent totals, which serve
 // as doctor's check rather than as the source.
 //
-// The time of an event is the start of its task, from the task id, which holds
-// local time (junieTs). createdAt and projectDir of a session come from its
-// summary.json, else from <root>/index.jsonl.
+// The time of an event is its line's `timestampMs`. createdAt and projectDir of
+// a session come from its summary.json, else from <root>/index.jsonl, and a
+// session without createdAt is left unread.
 //
 // inputTokens excludes cache reads and cache writes. Junie reports no reasoning
 // count and no cache TTL, so writes count as 5-minute ones. Its own `cost` is
@@ -34,39 +34,6 @@ const PROVIDERS = [
 export function providerFromModel(model) {
   if (typeof model !== "string") return null;
   return PROVIDERS.find(([pattern]) => pattern.test(model))?.[1] ?? null;
-}
-
-const QUARTER_HOUR = 15 * 60_000;
-const EARLIEST_BEFORE_CREATION = 60_000;
-
-/**
- * The start of a task in UTC, as an ISO string. Both ids hold local wall-clock
- * time, and the session's differs from `createdAt` by the offset of the device
- * that ran it, so nothing depends on the zone of the reading device. `createdAt`
- * is the answer when an id does not parse or the task would start more than a
- * minute before the session. Only `createdAt` bounds the result, because it does
- * not change between reads.
- */
-export function junieTs({ taskId, sessionId, createdAt }) {
-  const task = wallClock("task", taskId);
-  const session = wallClock("session", sessionId);
-  const created = new Date(createdAt).toISOString();
-  if (task === null || session === null) return created;
-  const offset = Math.round((session - createdAt) / QUARTER_HOUR) * QUARTER_HOUR;
-  const start = task - offset;
-  return start < createdAt - EARLIEST_BEFORE_CREATION ? created : new Date(start).toISOString();
-}
-
-// The `<kind>-YYMMDD-HHMMSS` of an id as milliseconds, as if it were UTC, or
-// null when the id has no such, real, date and time.
-function wallClock(kind, id) {
-  const match = new RegExp(`^${kind}-(\\d{2})(\\d{2})(\\d{2})-(\\d{2})(\\d{2})(\\d{2})(-|$)`).exec(id);
-  if (!match) return null;
-  const [year, month, day, hour, minute, second] = match.slice(1, 7).map(Number);
-  const time = Date.UTC(2000 + year, month - 1, day, hour, minute, second);
-  // Date.UTC rolls an impossible date over into the next one.
-  const written = `20${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:${match[6]}`;
-  return new Date(time).toISOString().startsWith(written) ? time : null;
 }
 
 // Junie's counters, in a response and in a summary, and the field of each.
@@ -96,13 +63,15 @@ export function parseResponseLine(line, session) {
   }
 }
 
-function responseEvents(record, { sessionId, offset, createdAt, projectDir }) {
+function responseEvents(record, { sessionId, offset, projectDir }) {
   const response = record?.event?.agentEvent;
   if (record?.kind !== "SessionA2uxEvent" || response?.kind !== "LlmResponseMetadataEvent") return null;
   const { agent, modelUsage } = response;
   if (!Array.isArray(modelUsage) || typeof agent?.name !== "string" || typeof agent.kind !== "string") return null;
+  if (!Number.isFinite(record.timestampMs)) return null;
 
-  const ts = junieTs({ taskId: record.taskId, sessionId, createdAt });
+  // Throws for a number no date can hold, which drops the line too.
+  const ts = new Date(record.timestampMs).toISOString();
   return modelUsage.flatMap((usage, index) => {
     // An array or an empty object has no model name either.
     if (typeof usage?.model !== "string" || !usage.model) return [];
@@ -247,8 +216,9 @@ async function sessionsToRead(config) {
 
 async function* sessionEvents({ store, full, session, index, input, detectRoot }) {
   const meta = await sessionMeta(session, index, input.home);
-  // No event has a time without createdAt. The file is left unread, so that its
-  // cursor does not pass responses of a session not yet named anywhere.
+  // A session without createdAt is left unread, so that its cursor does not
+  // pass responses of a session not yet named anywhere, nor are they stored
+  // under no project.
   if (meta.createdAt === null) return;
   const events = newEvents({ store, full, session, meta });
   if (input.home) {
@@ -316,8 +286,8 @@ export async function readHomeEvents(session, meta) {
  *
  * `responses` counts response lines, `models` is the set of model names, and
  * each of `mismatches` names its session. A session with usage but no creation
- * time is compared like any other, and counted too, as the sync leaves it
- * unread. A session without events.jsonl has no responses.
+ * time is one the sync leaves unread: it is counted and not compared. A session
+ * without events.jsonl has no responses.
  */
 export async function reconcileSessions(root) {
   const sessions = await listSessions(root);
@@ -335,8 +305,11 @@ export async function reconcileSessions(root) {
     const responses = await readResponses(session, meta);
     const events = responses.flat();
     for (const { model } of events) if (model) result.models.add(model);
-    if (events.length && meta.createdAt === null) result.withoutCreatedAt++;
     result.responses += responses.length;
+    if (events.length && meta.createdAt === null) {
+      result.withoutCreatedAt++;
+      continue;
+    }
     const summary = await readSummary(session, null);
     if (!summary) {
       if (events.length) result.withoutSummary++;
@@ -348,15 +321,14 @@ export async function reconcileSessions(root) {
   return result;
 }
 
-// The events of each response line of a session. Without a creation time the
-// events have no meaningful `ts`, which no caller of this reads.
+// The events of each response line of a session.
 async function readResponses(session, meta) {
   if (!session.eventsPath) return [];
   const out = [];
   const lines = readAppendedLines({ store: NO_CURSORS, path: session.eventsPath, full: true });
   for await (const { line, offset, complete } of lines) {
     if (!complete) continue;
-    const context = { sessionId: session.sessionId, offset, ...meta, createdAt: meta.createdAt ?? 0 };
+    const context = { sessionId: session.sessionId, offset, ...meta };
     const events = parseResponseLine(line, context);
     if (events?.length) out.push(events);
   }

@@ -43,10 +43,9 @@ device without Junie, set `enabled` to `false`, or `doctor` fails on the missing
 * **Tokens.** `inputTokens` → `input_tokens`, `cacheInputTokens` → `cache_read_tokens`, `cacheCreateTokens` →
   `cache_write_5m_tokens` (Junie reports no TTL), `outputTokens` → `output_tokens`. `reasoning_tokens` and
   `cache_write_1h_tokens` are 0, and a missing counter is 0.
-* **Time.** The start of the response's task, not of the response. The task id holds local time, and the session's
-  offset from UTC is the session id's time minus its creation time, rounded to 15 minutes. A task id or session id
-  that does not parse, or a result more than a minute before the session was created, gives the creation time. A
-  session that runs across a change to or from daylight saving time has its later tasks an hour off.
+* **Time.** The `timestampMs` of the response's line in `events.jsonl`: when Junie wrote it, to the millisecond, in
+  UTC, so no time zone is involved. A response line without one is dropped, and its session then fails `doctor`'s
+  "junie sessions".
 * **Provider.** Junie routes every model through its own provider, so the provider comes from the model name: `claude-`
   → `anthropic`, `gpt-` and the `o` series → `openai`, `gemini-` → `google`. Any other name has none, stays unpriced
   and fails `doctor`'s "models priced". `gpt-4.1-2025-04-14` and `gpt-4.1-mini-2025-04-14` are priced through
@@ -406,8 +405,8 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
   events summed per agent and model against its totals: the main agent's and each subagent's. A mismatch fails and
   names the session, as does a summary with usage and no response in `events.jsonl`, or no such file, which is how a
   change of Junie's format would show. Sessions with usage and no `summary.json`, or no creation time anywhere, are
-  counted, which alone does not fail it. Fails when the sessions directory is missing; absent when the source is
-  disabled
+  counted and do not fail it; one without a creation time is not compared, as the sync leaves it unread. Fails when the
+  sessions directory is missing; absent when the source is disabled
 * **extra homes**: each directory the `homes` entries resolve to, with its project, transcript count, OpenCode
   event count and Junie event count. Fails when an entry without `*` does not exist, when a transcript, database or
   Junie event log is there and cannot be read the way the extractor reads it, or when one was skipped because it is not
