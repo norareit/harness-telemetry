@@ -85,5 +85,19 @@ timestamp: 2026-12-04T12:32:05Z
 - 2026-12-07T23:06:53Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, took up `S6`, `P2` and `C3` of the
   review of f729c1f, which it agrees with and which the definition of the orchestrator accepts, and added the fixes to
   the plan
+- 2026-12-07T23:07:26Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed, as accepted by the
+  definition of the orchestrator, `S6` in 7cd66cf, which keeps a rollout's cursor and context under its real path, `C3`
+  in e93c3e2 and `P2` in 98c9483
+- 2026-12-07T23:07:26Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, saw the regression test of `S6`
+  fail without the fix on 402be37: 1 of 381 failed, that test. `npm ci` in `agent/` came first, as `pg` was missing from
+  its `node_modules`
+- 2026-12-07T23:07:26Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, on 98c9483, `npm test` in `agent/`
+  passed 381 of 381 with none skipped, and the same with `HOME` set to an empty directory. A sync of a new copy of the
+  sandbox's Codex `sessions`, set up as before, stored 14 events for 14 records, `codex sessions` passed and a second
+  sync stored nothing. The live installation was not touched
+- 2026-12-07T23:07:26Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, noted a concern outside this unit:
+  the Junie source keys its resume point by the listed path too. On 98c9483, a session reached only through a symlink
+  that another then replaced was read again from its start and had two cursors, which requirement 8 of unit 0001 does
+  not except. Nothing was changed for it
 
 ## Amendments
