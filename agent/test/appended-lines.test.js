@@ -90,3 +90,15 @@ test("what is appended during a read is left for the next run", async () => {
   assert.deepEqual([seen.at(-1).line, seen.at(-1).complete], ["half", false]);
   assert.deepEqual((await read(store, path)).map((entry) => entry.line), ["half done", "later"]);
 });
+
+// JSON.stringify writes U+2028 and U+2029 as they are, and they end no line.
+test("only a newline byte ends a line, and offsets count the bytes in the file", async () => {
+  const store = memoryStore();
+  const path = fileWith("a\u2028b\u2029c\r\nd\r\n");
+  assert.deepEqual(await read(store, path), [
+    { line: "a\u2028b\u2029c", offset: 0, complete: true },
+    { line: "d", offset: 11, complete: true },
+  ]);
+  appendFileSync(path, "e\n");
+  assert.deepEqual(await read(store, path), [{ line: "e", offset: 14, complete: true }]);
+});

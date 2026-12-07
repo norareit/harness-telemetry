@@ -704,7 +704,9 @@ function junieRoot(context, session = {}) {
   return root;
 }
 
-const junieContext = (root) => ({ jnEnabled: true, jnRoot: root, jnScan: () => reconcileSessions(root) });
+const junieContext = (root) => ({
+  config: {}, jnEnabled: true, jnRoot: root, jnScan: () => reconcileSessions(root),
+});
 const junieCheck = (root) => check("junie sessions")(junieContext(root));
 
 test("check 'junie sessions': absent when disabled, fails without the directory", async (context) => {
@@ -795,4 +797,38 @@ test("check 'models priced': reads Junie's models with the provider of their nam
   const unknown = await run(["glm-5", "gemini-unknown"]);
   assert.equal(unknown.ok, false);
   assert.match(unknown.detail, /google\/gemini-unknown, null\/glm-5/);
+});
+
+test("check 'junie sessions': a session without a creation time is still reconciled", async (context) => {
+  const summary = junieSummary({ main: junieUsage({ outputTokens: 11 }) });
+  delete summary.createdAt;
+  const result = await junieCheck(junieRoot(context, { summary }));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /2 response events/);
+  assert.match(result.detail, new RegExp(`${JUNIE_ID}: main`));
+});
+
+test("check 'junie sessions': a summary with usage and no events.jsonl fails", async (context) => {
+  const root = junieRoot(context);
+  rmSync(join(root, JUNIE_ID, "events.jsonl"));
+  const result = await junieCheck(root);
+  assert.equal(result.ok, false);
+  assert.match(result.detail, new RegExp(JUNIE_ID));
+});
+
+test("check 'models priced': reads the Junie models of the extra homes", async (context) => {
+  const pricing = await loadPricing({ modelsJsonPath: FIXTURE_MODELS });
+  const home = junieDirectory(context);
+  junieSession(join(home, ".junie", "sessions"), {
+    id: JUNIE_ID,
+    events: [responseLine({ modelUsage: [junieUsage({ model: "glm-5" })] })],
+    summary: junieSummary(),
+  });
+  const result = await check("models priced")({
+    pricing,
+    ...junieContext(join(home, "no-sessions-of-the-device")),
+    config: { homes: [{ home }] },
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /null\/glm-5/);
 });

@@ -155,6 +155,23 @@ test("CC: a partial trailing line is held back until it completes", async () => 
   assert.equal((await collect(extractClaudeCode({ store: s.store, config: s.config, full: false }))).length, 0);
 });
 
+test("CC: a file's cursor is stored only after its events are handed out", async () => {
+  const scratch = ccScratch();
+  scratch.writeLines([assistant()]);
+  for await (const handedOut of extractClaudeCode({ store: scratch.store, config: scratch.config })) {
+    assert.equal(handedOut.message_id, "r1");
+    break;
+  }
+  assert.equal(scratch.store.getFileCursor(scratch.path), null);
+});
+
+test("CC: a record holding U+2028 is read, and counted the same way for a home", async () => {
+  const scratch = ccScratch();
+  scratch.writeLines([assistant({ cwd: "/p\u2028q" })]);
+  assert.equal((await collect(extractClaudeCode({ store: scratch.store, config: scratch.config }))).length, 1);
+  assert.equal(await countHomeEvents(scratch.path), 1);
+});
+
 // Claude Code 2.1.289 to 2.1.303 wrote a subagent request's records while it
 // streamed: partial output and no output_tokens_details, the full usage only on
 // the last record (bug 0004).

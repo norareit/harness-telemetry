@@ -318,3 +318,28 @@ test("enabled and billing of the source apply to the device and to the homes", (
   assert.equal(workspace.run("sync", "--no-ship").code, 0);
   assert.deepEqual(readOutbox(workspace.dataDir).map((event) => event.billing), ["api", "api"]);
 });
+
+test("a file reached from the device's root and from a home is read once, by the device", async () => {
+  const home = mkTmp();
+  const own = join(home, "sessions-kept-elsewhere");
+  junieSession(own, { id: ID, events: [responseLine()], summary: meta });
+  mkdirSync(join(home, ".junie", "sessions"), { recursive: true });
+  symlinkSync(join(own, ID), join(home, ".junie", "sessions", ID));
+  const store = memoryStore();
+  const events = await extract(configFor(own, { homes: [{ home, project: "sandbox" }] }), store);
+  assert.deepEqual(events.map((event) => event.project), ["/work"]);
+  assert.deepEqual([...store.cursors.keys()], [join(own, ID, "events.jsonl")]);
+});
+
+test("a response or an entry without the expected shape gives no event", async () => {
+  const entries = [{}, [], { inputTokens: 5 }, { model: "" }, { model: 5 }];
+  const root = rootWith([
+    responseLine({ modelUsage: entries }),
+    responseLine({ agent: null }),
+    responseLine({ agent: { name: "main" } }),
+    responseLine({ agent: { kind: "MainAgent" } }),
+    responseLine({ modelUsage: [...entries, junieUsage()] }),
+  ]);
+  const events = await extract(configFor(root));
+  assert.deepEqual(events.map((event) => [event.model, event.message_id.split(":")[1]]), [["gpt-6-luna", "5"]]);
+});
