@@ -40,11 +40,12 @@ Junie's `cost` of a response equals the list price exactly when `inputTokens` is
 cache-write tokens (gpt-6-luna: 1310 input, 1015 cache read, 20 cache write, $0.00014365), so the three counters are
 disjoint, as Anthropic reports them.
 
-A response event has no id, and its `time` is `0`. No line of `events.jsonl` carries a timestamp. The task id,
-`task-<YYMMDD>-<HHMMSS>-<suffix>`, holds the local time the task started: the session id `session-261203-170829`
-has `createdAt` 2026-12-03T16:08:29Z on a device at UTC+1. Over the 24 sessions with a `createdAt`, the session id's
-time minus `createdAt` is 60 or 120 minutes on the desktop client, winter and summer time there, and 0 in every
-sandbox home.
+A response event has no id, and the `time` of its `modelUsage` entries is `0`. Every line of `events.jsonl`
+carries a top-level `timestampMs`, the time it was written in epoch milliseconds, which is UTC: all lines of the 32
+files with events on the desktop client and in the sandbox homes, back to August 2026, and all 1,430 response lines,
+none of them before its session's `createdAt`. Within a file the times only go forward. The session id and the task
+id, `task-<YYMMDD>-<HHMMSS>-<suffix>`, hold local times, which differ from UTC by the zone of the device that ran
+the session.
 
 The other session directories hold no response event. 336 of them hold `settings.json` and a `transcript.md` with
 nothing but its heading: sessions closed before a prompt. The rest hold an `events.jsonl` with a few lines of setup
@@ -75,10 +76,9 @@ sessions in the three months seen.
    `gpt-` and for the `o` series, `google` for `gemini-`, and null for any other name, which leaves such an event
    unpriced and visible to `doctor`'s "models priced". Events of `gpt-4.1-2025-04-14` and
    `gpt-4.1-mini-2025-04-14` are priced at the rates of `gpt-4.1` and `gpt-4.1-mini`, and `doctor` passes on them.
-5. `ts` is the start of the line's task. The task id's time is local time; the session's offset from UTC is the
-   session id's time minus `createdAt`, rounded to the nearest 15 minutes, and `ts` is the task id's time minus
-   that offset. When the task id or the session id does not parse, or the result lies more than a minute before
-   `createdAt`, `ts` is the session's `createdAt`. A re-read gives the same `ts`, on any device.
+5. `ts` is the response line's own `timestampMs`. A response line without a finite numeric `timestampMs` lacks the
+   expected shape and is dropped as requirement 11 has it, so the session no longer reconciles in `doctor`. A
+   re-read gives the same `ts`, on any device.
 6. `project` is the session's `projectDir`, resolved to its repository root like the other harnesses' working
    directories. `git_branch` is null. A session's `createdAt` and `projectDir` are read from its `summary.json`, and
    from its entry in `index.jsonl` when it has no `summary.json`.
@@ -86,7 +86,9 @@ sessions in the three months seen.
 8. A run reads only what was added to `events.jsonl` since the previous run, and a line that is not complete yet is
    left for the next run. A file has one resume point however many paths reach it, and the first sync after the
    change reads every session already on disk.
-9. A session directory without `events.jsonl`, or without response events in it, gives no events and no error.
+9. A session directory without `events.jsonl`, or without response events in it, gives no events and no error. A
+   session with response events and no `createdAt` in either its `summary.json` or `index.jsonl` gives no events and
+   no error either, and is left unread, so that a later run reads it in full once it has one.
 10. Junie is a source in the configuration like the others, with `enabled`, the sessions directory, and `billing`
     defaulting to `free`. `enabled` and `billing` apply to the extra homes too.
 11. Extra homes are read for Junie too, under `.junie/sessions`, with the rules every home has: the content is
@@ -97,8 +99,8 @@ sessions in the three months seen.
     of sessions and response events and, per session with a `summary.json`, compares the response events summed per
     agent and model with the summary: the main agent's with `mainAgent.modelUsage`, and each subagent's with its
     entry in `subagents`. A mismatch fails the check and names the session. Sessions with usage and no
-    `summary.json` are counted and do not fail it. A session whose summary has usage
-    and whose `events.jsonl` has no response event fails it too, which is how a change of the format would show.
+    `summary.json`, and those requirement 9 leaves unread, are counted and do not fail it. A session whose summary has
+    usage and whose `events.jsonl` has no response event fails it too, which is how a change of the format would show.
     The "extra homes" check counts Junie events per home.
 13. The README describes the Junie source: where it reads, the key, the token mapping, the timestamp rule and its
     precision, the provider rule, and that a Junie home holds the login in `secure_credentials.json`, so that a
@@ -116,17 +118,18 @@ sessions in the three months seen.
   is stable and is known to the incremental read without counting lines from the start. The alternatives were a
   hash of the line, which collides for two identical responses (identical counts do occur: two gpt-6-luna summaries
   of 1310 input tokens in one session), and the line number, which an incremental read would have to store per
-  file. If Junie ever rewrites the file, the keys shift and the reconciliation in `doctor` shows it.
-* **Task-level time.** No line carries a time, so the event time is the task's start. The dashboards bucket by hour
-  at the finest, and a task is minutes long.
-* **The offset comes from the session, not the device.** The session id holds the local time the session started
-  and `createdAt` the same instant in UTC, so their difference is the time zone of the device that ran it. Reading
-  the task id in the reading device's own zone was rejected: it is wrong by the difference for a home synced from
-  another device or a sandbox with another zone. A bounds check against `updatedAt` was rejected too: `updatedAt`
-  grows while the session runs, so a task could get one `ts` on the first read and another on a later one, and
-  the event would be reported as changed. Only `createdAt`, which does not change, bounds the result. A session
-  that runs across a change to or from daylight saving time has its later tasks an hour off, which an hourly
-  bucket shows and nothing else depends on.
+  file. If Junie ever rewrites the file, the keys shift, which the reconciliation in `doctor` shows only when the
+  totals change as well.
+* **Each response has its own time.** The line's `timestampMs` is in UTC, so it needs no time zone and gives the
+  same `ts` on any device. The approved spec took the task's start from the task id, shifted by the session's
+  offset from UTC, on the reading that no line carries a time; that reading was wrong, and the task's start put
+  every response of a task at one instant, minutes before most of them. It was replaced after the approval, on the
+  human's decision. A fallback to `createdAt` for a line without a time was rejected: every line seen has one, and
+  a line without one is a change of the format, which `doctor` should show rather than hide.
+* **A session without a creation time is left unread.** None was seen. Its `projectDir` comes from the same entry
+  as `createdAt`, so without one its events would have no project. Leaving it unread lets a later run read it in
+  full once Junie writes the entry. Reading it with a null project was rejected, since the events would be stored
+  under no project for good.
 * **Dated model names are filled in `pricing-overrides.json`.** The two names the table lacks are snapshots of
   models it has, and covering a model with no table entry is what the file is for. A general rule that strips a
   date from any name is item 2 of "Beyond the request".
@@ -155,7 +158,8 @@ sessions in the three months seen.
       deleted after a sync has read it loses nothing; one deleted before loses what the sync had not read, which
       with the five-minute timer happens only while the agent is stopped
     * Rewritten files. No `events.jsonl` was seen to be rewritten, and every one reconciles with its summary. If
-      Junie rewrites one, the keys shift and the `doctor` check fails on that session
+      Junie rewrites one, the keys shift. The `doctor` check fails on that session only when the totals change as
+      well; a rewrite that keeps them is not detected, since requirement 12 compares totals and not positions
 
 ## Non-goals
 
@@ -181,7 +185,7 @@ Where this spec answers each item of `docs/harness-checklist.md`:
    stored, as its decision gives
 8. Billing and price: requirements 4 and 10. Events are priced once at ingest from the table, and a model the table
    lacks is filled in `pricing-overrides.json`, as for the other sources
-9. Timestamp: requirement 5 and the decision on the offset
+9. Timestamp: requirement 5 and the decision that each response has its own time
 10. Project: requirement 6, by the rule the other sources use, which covers a missing directory and a worktree. In a
     sandbox `projectDir` is `/work`, and requirement 11 files the events under the home's `project`
 11. Agent and sidechain: requirement 7

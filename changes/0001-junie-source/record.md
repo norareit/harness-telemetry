@@ -95,5 +95,18 @@ timestamp: 2026-12-04T12:32:05Z
   requirement 12 asks for a comparison of totals, which is what was built. Seeing keys that shifted under unchanged
   totals would need `doctor` to compare positions with the stored events, which no requirement asks for. The spec names
   a rewritten file as a known limit; its sentence that the check shows it holds only where the totals change as well
+- 2026-12-07T20:03:13Z [human] decided the proposed decline of `S7`: declined
+- 2026-12-07T20:03:13Z [human] decided that each event takes the time of its own response line, `timestampMs`, instead
+  of the start of its task, and that the spec is corrected to say so
+- 2026-12-07T20:03:13Z [human] confirmed that a session with response events and no creation time in `summary.json` or
+  `index.jsonl` is left unread until it has one
+- 2026-12-07T20:03:13Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, corrected the spec after the approval,
+  on the decisions above. Its context said no line of `events.jsonl` carries a time; every line of the 32 files with
+  events on the desktop client and in the sandbox homes has a UTC `timestampMs`, all 1,430 response lines included.
+  Requirement 5 now takes `ts` from the response line, a line without it is dropped and shows in `doctor`, and the
+  decisions on the task start and the offset are replaced by one on the line time. Requirement 9 and a decision now
+  state that a session without a creation time is left unread, and requirement 12 that `doctor` counts it. The decision
+  on the key and the known limit on rewritten files now say that `doctor` shows a rewrite only when the totals change,
+  as the decline of `S7` has it. The status stays `in-progress`
 
 ## Amendments
