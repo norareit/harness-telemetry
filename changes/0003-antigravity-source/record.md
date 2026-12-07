@@ -73,5 +73,19 @@ timestamp: 2026-12-04T12:32:05Z
 - 2026-12-07T23:38:35Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, took up `S1`, `S2`, `S3`, `P1` and
   `C1` of the review of fa96acf, which it agrees with and which the definition of the orchestrator accepts, and added
   the fixes to the plan. For `P1` it takes the review's first way, saying in the plan what the count is
+- 2026-12-07T23:39:07Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed, as accepted by the
+  definition of the orchestrator, `S1`, `S2` and `S3` in e1119cd, and `P1` and `C1` in 8d01da4. A conversation's
+  watermark is kept under the device and inode of its database, which hard links share. A varint above the safe integers
+  fails only where it is read, which settles the concern noted above for a negative field of a model call. A row whose
+  model name does not decode gives no event, and `antigravity conversations` still names it. The plan says what the
+  count of `extra homes` is, the Antigravity watermark has a `kv` row of its own in the README, and the check's detail
+  has no em dash
+- 2026-12-07T23:39:07Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, saw the regression tests fail
+  without the fixes on ea6b582: 6 of 423 failed, the tests of hard links, of the unused large number, of the model name
+  that does not decode and of the large varint in the decoder, and the two tests that expect a watermark under the
+  file's identity
+- 2026-12-07T23:39:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, on 8d01da4, `npm test` in `agent/`
+  passed 423 of 423 with none skipped, and the same with `HOME` set to an empty directory. No real conversation database
+  was read
 
 ## Amendments
