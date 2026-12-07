@@ -21,6 +21,9 @@ one role file and holds no instructions of its own:
 
 * `.claude/agents/`
 * `.opencode/agents/`
+* `.codex/agents/`
+* `.junie/agents/`
+* `.agents/agents/`
 
 ## Changes in this project
 
