@@ -62,5 +62,17 @@ timestamp: 2026-12-04T12:32:05Z
   deletion could make a run skip the start of a new file, or need more state to rule that out. The human declined the
   same case for Junie in unit 0001. A decline would have the specifier record it as a known limit of the spec and
   qualify requirement 8 by it
+- 2026-12-07T21:05:05Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed, as accepted by the
+  definition of the orchestrator, `S2`, `S3`, `S4` and `S5` in 5eb6944, `P1` with the tests in 04cc20b, and `C1` and
+  `C2` in 31c45e6. A `usage` that is a list gives no event. `codex sessions` fails on a last total without all six
+  counts and on a record's `usage` that is not counts, and names every file that does not reconcile. Records without
+  tokens add no pair to `models priced`. The long line of the plan was broken by hand, as `npx agentrite wrap` left it
+- 2026-12-07T21:05:05Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, saw the regression tests fail
+  without the fixes on 04cc20b: 6 of 380 failed, the two reader tests with a list as `usage`, three of `codex sessions`
+  and one of `models priced`. The stronger CLI test of `P1` passed there, as it pins behavior that already held
+- 2026-12-07T21:05:05Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, on 31c45e6, `npm test` in `agent/`
+  passed 380 of 380 with none skipped, and the same with `HOME` set to an empty directory. A sync of a new copy of the
+  sandbox's Codex `sessions`, set up as before, stored 14 events for 14 records, `codex sessions` passed and a second
+  sync stored nothing. The live installation was not touched
 
 ## Amendments
