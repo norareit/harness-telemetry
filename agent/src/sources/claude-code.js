@@ -23,7 +23,7 @@
 
 import { lstat, readdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
-import { fileInHome, inputsFor, wellFormed } from "../homes.js";
+import { inputsFor, listInput, wellFormed } from "../homes.js";
 import { projectRootOf } from "../project.js";
 import { NO_CURSORS, readAppendedLines } from "./appended-lines.js";
 
@@ -37,7 +37,7 @@ export async function* extractClaudeCode({ store, config, full = false }) {
   const detectRoot = config.project?.detectRoot !== false;
   // plans/018: the device's own projects root, then one per extra home.
   for (const input of inputsFor(HARNESS, config)) {
-    for (const path of await transcriptsOf(input)) {
+    for (const path of await listInput(input, listTranscripts)) {
       if (input.home) {
         yield* readHomeTranscript({ store, path, full, project: input.project });
         continue;
@@ -84,20 +84,6 @@ export async function countHomeEvents(path) {
   return byRequest.size;
 }
 
-// The transcripts to read for one input. A home's content is untrusted
-// (plans/018): only regular files that really are inside the home are read, and
-// a projects root that cannot be listed is skipped rather than failing the sync.
-async function transcriptsOf(input) {
-  if (!input.home) return listTranscripts(input.path);
-  let paths;
-  try {
-    paths = await listTranscripts(input.path);
-  } catch {
-    return [];
-  }
-  return paths.filter((path) => fileInHome(input.home, path));
-}
-
 /**
  * Every transcript path under a Claude Code projects root, in readdir order:
  * each session's <session>.jsonl, and each of its subagents'
@@ -131,7 +117,7 @@ export async function listTranscripts(root) {
 
 // Only <session>/subagents/ is entered: a session directory also holds
 // tool-results/, whose files are output of tools and hold no usage. A session
-// that is a symlink is followed; in a home, transcriptsOf then keeps only the
+// that is a symlink is followed; in a home, listInput then keeps only the
 // files that really lie in the home. Each path comes with whether a symlink
 // below the project directory led to it.
 async function transcriptsOfProject(projectPath) {

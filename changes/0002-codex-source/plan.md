@@ -129,6 +129,11 @@ test builds its rollouts under a temporary directory (R13).
 - [x] Add to `agent/test/homes.test.js` that `inputsFor("codex", config)` gives the configured root, then
   `<home>/.codex/sessions` per home (R9, R10)
 - [x] Commit the tests above (commit point 2)
+- [x] Move into `agent/src/homes.js` the two rules for a home's input that the Codex reader would repeat:
+  `listInput(input, list, pathOf)`, which in a home keeps only files of that home and gives nothing for a root that
+  cannot be listed, taken from `transcriptsOf` of `claude-code.js` and `sessionsOf` of `junie.js`, and
+  `homeEvents(events, project)`, taken from `junie.js`. No change of behavior, the tests of both sources pass
+  unchanged. Commit it alone (R10)
 - [ ] Add `codex` to `LAYOUT` and `OWN_DEFAULT` in `agent/src/homes.js`, `sources.codex` to the defaults in
   `agent/src/config.js`, and the `codex` source to `agent/config.example.json` with an `//enabled` note as Junie's
   has, and `.codex/sessions` named in the `//homes` text (R9, R10)
@@ -227,6 +232,7 @@ test builds its rollouts under a temporary directory (R13).
   `junie.js`, every test passing
 - [x] `feature-0002 Add the tests of the Codex reader`: the helpers, `codex.test.js` and `homes.test.js`, the new
   tests failing
+- [x] `feature-0002 Share the rules for a home's input`: the refactoring of `homes.js` and the sources
 - [ ] `feature-0002 Read Codex rollout files`: the source, its configuration and its place in the sync
 - [ ] `feature-0002 Add the tests of the Codex doctor check`: the new doctor tests failing
 - [ ] `feature-0002 Check Codex in doctor`: the check, extra homes and models priced

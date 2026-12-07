@@ -153,6 +153,40 @@ export function databaseInHome(home, dbPath, { fs = nodeFs } = {}) {
   return true;
 }
 
+/**
+ * What `list` finds under one input of `inputsFor`. In a home only what really
+ * is a file of that home, by the path `pathOf` gives, is kept, and a root that
+ * cannot be listed gives nothing rather than ending the sync.
+ */
+export async function listInput(input, list, pathOf = (path) => path) {
+  if (!input.home) return list(input.path);
+  let found;
+  try {
+    found = await list(input.path);
+  } catch {
+    return [];
+  }
+  return found.filter((item) => fileInHome(input.home, pathOf(item)));
+}
+
+/**
+ * A home's events, filed under its project. Its content is untrusted: an event
+ * that is not well formed is dropped, and a file that cannot be read is given
+ * up on without ending the sync, its cursor not stored. doctor's "extra homes"
+ * check reports such a file.
+ */
+export async function* homeEvents(events, project) {
+  try {
+    for await (const event of events) {
+      if (!wellFormed(event)) continue;
+      event.project = project;
+      yield event;
+    }
+  } catch {
+    // Skipped.
+  }
+}
+
 const TOKEN_FIELDS = [
   "input_tokens",
   "output_tokens",

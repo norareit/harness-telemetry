@@ -18,7 +18,7 @@
 
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileInHome, inputsFor, wellFormed } from "../homes.js";
+import { fileInHome, homeEvents, inputsFor, listInput, wellFormed } from "../homes.js";
 import { projectRootOf } from "../project.js";
 import { NO_CURSORS, readAppendedLines } from "./appended-lines.js";
 import { fileIdentity, firstPerFile, keepUnlinked } from "./file-identity.js";
@@ -243,18 +243,10 @@ async function* sessionEvents({ store, full, session, index, input, detectRoot }
   }
 }
 
-// The sessions with an events.jsonl to read for one input. In a home only files
-// that really are in it are read, and a root that cannot be listed is skipped.
-async function sessionsOf(input) {
-  let sessions;
-  try {
-    sessions = await listSessions(input.path);
-  } catch (err) {
-    if (!input.home) throw err;
-    return [];
-  }
-  const logged = sessions.filter((session) => session.eventsPath);
-  return input.home ? logged.filter((session) => fileInHome(input.home, session.eventsPath)) : logged;
+// The sessions with an events.jsonl to read for one input.
+function sessionsOf(input) {
+  const logged = async (root) => (await listSessions(root)).filter((session) => session.eventsPath);
+  return listInput(input, logged, (session) => session.eventsPath);
 }
 
 // The events of the complete lines added to a session's events.jsonl.
@@ -262,21 +254,6 @@ async function* newEvents({ store, full, session, meta }) {
   for await (const { line, offset, complete } of readAppendedLines({ store, path: session.eventsPath, full })) {
     if (!complete) continue;
     yield* parseResponseLine(line, { sessionId: session.sessionId, offset, ...meta }) ?? [];
-  }
-}
-
-// A home's content is untrusted: an event that is not well formed is dropped,
-// and a file that cannot be read is given up on without ending the sync, its
-// cursor not stored. doctor's "extra homes" check reports such a file.
-async function* homeEvents(events, project) {
-  try {
-    for await (const event of events) {
-      if (!wellFormed(event)) continue;
-      event.project = project;
-      yield event;
-    }
-  } catch {
-    // Skipped.
   }
 }
 

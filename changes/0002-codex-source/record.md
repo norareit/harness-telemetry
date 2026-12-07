@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: approved
+status: in-progress
 timestamp: 2026-12-04T12:32:05Z
 ---
 
@@ -26,5 +26,8 @@ timestamp: 2026-12-04T12:32:05Z
   the request are not planned, as the human did not take them up
 - 2026-12-07T20:54:10Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-07T20:55:59Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added to the plan a refactoring
+  that moves the listing and the event filtering of a home's input into `homes.js`, since the Codex reader would
+  otherwise repeat both
 
 ## Amendments
