@@ -108,5 +108,18 @@ timestamp: 2026-12-04T12:32:05Z
   state that a session without a creation time is left unread, and requirement 12 that `doctor` counts it. The decision
   on the key and the known limit on rewritten files now say that `doctor` shows a rewrite only when the totals change,
   as the decline of `S7` has it. The status stays `in-progress`
+- 2026-12-07T20:08:17Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the spec as corrected in
+  05b3c26, adding the tasks to the plan: in 693cbb4 each event takes its response line's `timestampMs`, a response line
+  without a finite one is dropped, and `junieTs` is gone. Saw the 5 tests of the change fail on ed6b954, before it: 329
+  of 334 tests passed there
+- 2026-12-07T20:08:17Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, undid in 693cbb4 what `S4`,
+  accepted by the definition of the orchestrator, had changed in part: requirement 12 as corrected says that a session
+  left unread does not fail `doctor`, so such a session is no longer compared with its summary. Its response events are
+  still counted
+- 2026-12-07T20:08:17Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, ran the suites on the tree of
+  693cbb4: `npm test` passes 334 of 334, and so does `HOME=$(mktemp -d) npm test`. With HOME set to nothing, 333 pass
+  and the same older `expandHomes` test fails. On a new copy of the sandbox's Junie sessions, 69 events matched
+  `summary.json` per model, each had the time of its own line, from 13:54:19.643Z to 13:57:14.871Z on 2026-12-07,
+  `junie sessions` and `models priced` passed, and a second sync recorded nothing
 
 ## Amendments

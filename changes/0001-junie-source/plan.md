@@ -225,7 +225,7 @@ timestamp rule and of reconciling a session without a creation time:
   `junieTs` (R5)
 - [x] Count a session that is left unread in `doctor` without comparing it with its summary (R9, R12)
 - [x] Describe both in the README (R13)
-- [ ] Repeat the verification on a copy of a Junie home (R14)
+- [x] Repeat the verification on a copy of a Junie home (R14)
 
 ## Verification
 
