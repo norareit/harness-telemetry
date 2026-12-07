@@ -99,5 +99,9 @@ timestamp: 2026-12-04T12:32:05Z
   the Junie source keys its resume point by the listed path too. On 98c9483, a session reached only through a symlink
   that another then replaced was read again from its start and had two cursors, which requirement 8 of unit 0001 does
   not except. Nothing was changed for it
+- 2026-12-07T23:09:02Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `07de002` as a delta review
+  from `f729c1f`. Returned no findings. Blocking findings: none. The findings are in
+  `.reviews/0002-codex-source/review-2026-12-07T230842Z-openai-gpt-6.2-sol.md`. Did not verify real subagent,
+  priority-tier or resumed rollouts; the copied CLI rollout did not include them
 
 ## Amendments
