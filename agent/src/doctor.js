@@ -5,9 +5,10 @@
 // throw becomes { ok: false, detail: err.message } for THAT check only, so one
 // failure can never take the rest down with it (commit 8c4d862).
 //
-// The checks that read a transcript or the OpenCode DB import the sources' own
-// parsers (parseRecord / providerOf / listTranscripts / listModels) rather than
-// re-implementing them — there is one definition of "which model is this", so
+// The checks that read a transcript, the OpenCode DB or Junie's sessions import
+// the sources' own parsers (parseRecord / providerOf / listTranscripts /
+// listModels / listSessions / reconcileSessions) rather than re-implementing
+// them — there is one definition of "which model is this", so
 // doctor and extraction cannot disagree (review finding C7).
 
 import { existsSync, lstatSync, statSync } from "node:fs";
@@ -19,6 +20,14 @@ import { loadPricing, hasTokens } from "./pricing.js";
 import { PostgresSink } from "./sink-postgres.js";
 import { reconcile, listModels, readHomeDatabase, describeDatabase } from "./sources/opencode.js";
 import { parseRecord, providerOf, listTranscripts, countHomeEvents } from "./sources/claude-code.js";
+import {
+  countHomeEvents as countJunieHomeEvents,
+  listSessions,
+  providerFromModel,
+  readIndex,
+  reconcileSessions,
+  sessionMeta,
+} from "./sources/junie.js";
 import { projectRootOf } from "./project.js";
 import { databaseInHome, expandHomes, fileInHome, homeInputPath } from "./homes.js";
 import { backupDir, newestDump } from "./backup.js";
@@ -47,6 +56,7 @@ export const CHECKS = [
   { name: "claude-code dedupe regression", run: checkClaudeCodeDedupe },
   { name: "opencode db", run: checkOpenCodeDb },
   { name: "opencode reconciliation", run: checkOpenCodeReconciliation },
+  { name: "junie sessions", run: checkJunieSessions },
   { name: "extra homes", run: checkExtraHomes },
   { name: "price table", run: checkPriceTable },
   { name: "reasoning tokens billed", run: checkReasoningBilled },
@@ -84,7 +94,7 @@ export async function runDoctor({ only = null } = {}) {
   });
   const store = new LocalStore();
 
-  // Two expensive things are each done at most once, on demand, and shared by
+  // The expensive things are each done at most once, on demand, and shared by
   // whichever checks need them — memoised on the context rather than passed
   // between checks through mutable fields. That side channel (a check stashing
   // state for a later one) made `doctor --only "postgres schema"` a no-op when
@@ -99,6 +109,8 @@ export async function runDoctor({ only = null } = {}) {
     ccRoot: expandHome(config.sources["claude-code"].root),
     ocEnabled: config.sources.opencode?.enabled !== false,
     ocDb: expandHome(config.sources.opencode.db),
+    jnEnabled: config.sources.junie?.enabled !== false,
+    jnRoot: expandHome(config.sources.junie.root),
 
     // One walk of the transcripts, yielding both the dedupe totals and the set
     // of models in use — the dedupe and models-priced checks used to walk and
@@ -106,6 +118,12 @@ export async function runDoctor({ only = null } = {}) {
     ccScan() {
       this._ccScan ??= scanTranscripts(this.ccRoot);
       return this._ccScan;
+    },
+
+    // One read of the Junie sessions, for their check and for models priced.
+    jnScan() {
+      this._jnScan ??= reconcileSessions(this.jnRoot);
+      return this._jnScan;
     },
 
     // One Postgres connection, pinged and schema-checked once; the connection
@@ -237,6 +255,24 @@ function checkOpenCodeReconciliation(ctx) {
   return {
     ok,
     detail: parts.join("; ") + (firstMismatch ? ` — first mismatch: ${JSON.stringify(firstMismatch)}` : ""),
+  };
+}
+
+// The response events summed per agent and model against Junie's own totals
+// (feature 0001). A change of its format shows as a mismatch.
+async function checkJunieSessions(ctx) {
+  if (!ctx.jnEnabled) return null;
+  if (!existsSync(ctx.jnRoot)) return { ok: false, detail: `path not found: ${ctx.jnRoot}` };
+  const { sessions, responses, withoutSummary, withoutCreatedAt, mismatches } = await ctx.jnScan();
+  return {
+    ok: mismatches.length === 0,
+    detail:
+      `${sessions} sessions, ${responses} response events at ${ctx.jnRoot}` +
+      (withoutSummary ? `; ${withoutSummary} with usage and no summary.json, not reconciled` : "") +
+      (withoutCreatedAt ? `; ${withoutCreatedAt} with usage and no creation time, not read` : "") +
+      (mismatches.length
+        ? `; ${mismatches.length} not reconciling with summary.json, first: ${mismatches[0]}`
+        : ""),
   };
 }
 
@@ -415,6 +451,10 @@ async function checkModelsPriced(ctx) {
   }
   if (ctx.ocEnabled && existsSync(ctx.ocDb)) {
     for (const pair of listModels(ctx.ocDb)) seenPairs.push(pair);
+  }
+  if (ctx.jnEnabled && existsSync(ctx.jnRoot)) {
+    const { models } = await ctx.jnScan();
+    for (const m of models) seenPairs.push([providerFromModel(m), m]);
   }
   const unpriced = ctx.pricing.unpricedModels(seenPairs);
   return {
@@ -628,6 +668,12 @@ async function checkExtraHomes(ctx) {
       }
     }
 
+    if (ctx.jnEnabled) {
+      const junie = await readHomeSessions(home);
+      parts.push(`${junie.events} junie events`);
+      problems.push(...junie.problems);
+    }
+
     lines.push(`${tildify(home)} → ${tildify(project)} (${parts.join(", ") || "nothing enabled"})`);
   }
 
@@ -638,6 +684,32 @@ async function checkExtraHomes(ctx) {
       (lines.length ? `: ${lines.join("; ")}` : "") +
       (problems.length ? ` — ${problems.join("; ")}` : ""),
   };
+}
+
+// A home's Junie sessions, each read in full the way the extractor reads it.
+async function readHomeSessions(home) {
+  const root = homeInputPath("junie", home);
+  const problems = [];
+  let events = 0;
+  let sessions = [];
+  try {
+    sessions = await listSessions(root);
+  } catch (err) {
+    problems.push(`cannot list Junie sessions of ${home}: ${err.message}`);
+  }
+  const index = await readIndex(root, home);
+  for (const session of sessions) {
+    if (!fileInHome(home, session.eventsPath)) {
+      problems.push(`skipped, not a file inside its home: ${session.eventsPath}`);
+      continue;
+    }
+    try {
+      events += await countJunieHomeEvents(session, await sessionMeta(session, index, home));
+    } catch (err) {
+      problems.push(`cannot read ${session.eventsPath}: ${err.message}`);
+    }
+  }
+  return { events, problems };
 }
 
 function isDirectory(path) {

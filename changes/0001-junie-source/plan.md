@@ -177,20 +177,20 @@ and every Junie test builds its sessions under a temporary directory (R14).
       names with the bundled overrides
   (R4, R11, R12)
 - [x] Commit the doctor tests (commit point 4)
-- [ ] In `agent/src/doctor.js`, add `jnEnabled` and `jnRoot` to the context, and `reconcileSessions(root)` to
+- [x] In `agent/src/doctor.js`, add `jnEnabled` and `jnRoot` to the context, and `reconcileSessions(root)` to
   `junie.js`, which reads every session from `listSessions` in full with `parseResponseLine` and returns the number of
   sessions, of response events, of sessions with usage and no summary, of sessions without `createdAt`, and the
   mismatches, each naming the session: the response events summed per model for agents of kind `MainAgent` against
   `mainAgent.modelUsage`, and per subagent name and model against the `subagents` entries of that name, on the four
   counters, with a session whose summary has usage and whose file has no response event a mismatch too. Register
   `junie sessions` after `opencode reconciliation`, failing on any mismatch and naming the first (R12)
-- [ ] Extend `checkExtraHomes` with the Junie sessions of each home when the source is enabled: list them with
+- [x] Extend `checkExtraHomes` with the Junie sessions of each home when the source is enabled: list them with
   `listSessions`, name a file that is not inside its home, count events with `countHomeEvents`, name a file that
   cannot be read, and add `<n> junie events` to the home's line (R11, R12)
-- [ ] Add the models of the device's own Junie sessions, with `providerFromModel`, to `checkModelsPriced`, reading
+- [x] Add the models of the device's own Junie sessions, with `providerFromModel`, to `checkModelsPriced`, reading
   them in the same pass as the reconciliation, memoised on the context as `ccScan` is (R4, R12)
-- [ ] Run `npm test` in `agent/`: everything passes
-- [ ] Commit the doctor change (commit point 5)
+- [x] Run `npm test` in `agent/`: everything passes
+- [x] Commit the doctor change (commit point 5)
 - [ ] Update `README.md` (R13):
     - the opening paragraph and the diagram name Junie and `~/.junie/sessions`
     - a section on the Junie source: where it reads (`events.jsonl` per session, `summary.json` and `index.jsonl` for
@@ -224,6 +224,6 @@ and every Junie test builds its sessions under a temporary directory (R14).
   failing
 - [x] `feature-0001 Read Junie sessions`: the source, its configuration and the overrides
 - [x] `feature-0001 Add the tests of the Junie doctor check`: the doctor tests, the new ones failing
-- [ ] `feature-0001 Reconcile Junie sessions in doctor`: the doctor change
+- [x] `feature-0001 Reconcile Junie sessions in doctor`: the doctor change
 - [ ] `feature-0001 Describe the Junie source in the README`
 - [ ] `feature-0001 Record the verification on a copy of a Junie home`: the counts in `record.md`

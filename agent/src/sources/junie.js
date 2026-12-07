@@ -270,3 +270,108 @@ export async function countHomeEvents(session, meta) {
   }
   return count;
 }
+
+// The summary's counters, and the event field each one is.
+const COUNTERS = {
+  inputTokens: "input_tokens",
+  cacheInputTokens: "cache_read_tokens",
+  cacheCreateTokens: "cache_write_5m_tokens",
+  outputTokens: "output_tokens",
+};
+
+/**
+ * Every session under a root read in full, as the extractor reads it, and held
+ * against the totals of its summary.json, per agent and model. For `doctor`.
+ *
+ * `responses` counts response lines, `models` is the set of model names, and
+ * each of `mismatches` names its session. A session with usage but no creation
+ * time gives no events, so it is counted and not compared.
+ */
+export async function reconcileSessions(root) {
+  const sessions = await listSessions(root);
+  const index = await readIndex(root, null);
+  const result = {
+    sessions: sessions.length,
+    responses: 0,
+    withoutSummary: 0,
+    withoutCreatedAt: 0,
+    mismatches: [],
+    models: new Set(),
+  };
+  for (const session of sessions) {
+    const meta = await sessionMeta(session, index, null);
+    const responses = await readResponses(session, meta);
+    const events = responses.flat();
+    for (const { model } of events) if (model) result.models.add(model);
+    if (events.length && meta.createdAt === null) {
+      result.withoutCreatedAt++;
+      continue;
+    }
+    result.responses += responses.length;
+    const summary = await readSummary(session, null);
+    if (!summary) {
+      if (events.length) result.withoutSummary++;
+      continue;
+    }
+    const difference = firstDifference(totalsOfEvents(events), totalsOfSummary(summary));
+    if (difference) result.mismatches.push(`${session.sessionId}: ${difference}`);
+  }
+  return result;
+}
+
+// The events of each response line of a session. Without a creation time the
+// events have no meaningful `ts`, which no caller of this reads.
+async function readResponses(session, meta) {
+  const out = [];
+  const lines = readAppendedLines({ store: NO_CURSORS, path: session.eventsPath, full: true });
+  for await (const { line, offset, complete } of lines) {
+    if (!complete) continue;
+    const context = { sessionId: session.sessionId, offset, ...meta, createdAt: meta.createdAt ?? 0 };
+    const events = parseResponseLine(line, context);
+    if (events?.length) out.push(events);
+  }
+  return out;
+}
+
+// Totals as a map from `<agent> <model> <counter>` to a sum. The main agent is
+// "main" whatever it is called, as the summary keeps it apart from subagents.
+function addTotals(totals, agent, model, counts) {
+  for (const counter of Object.keys(COUNTERS)) {
+    const key = `${agent} ${model} ${counter}`;
+    totals.set(key, (totals.get(key) ?? 0) + (Number(counts[counter]) || 0));
+  }
+}
+
+function totalsOfEvents(events) {
+  const totals = new Map();
+  for (const event of events) {
+    const counts = Object.fromEntries(Object.entries(COUNTERS).map(([counter, field]) => [counter, event[field]]));
+    addTotals(totals, event.is_sidechain ? `subagent ${event.agent}` : "main", event.model, counts);
+  }
+  return totals;
+}
+
+function totalsOfSummary(summary) {
+  const totals = new Map();
+  const agents = [
+    ["main", summary.mainAgent],
+    ...asList(summary.subagents).map((agent) => [`subagent ${agent?.name}`, agent]),
+  ];
+  for (const [label, agent] of agents) {
+    for (const usage of asList(agent?.modelUsage)) addTotals(totals, label, usage?.model ?? null, usage ?? {});
+  }
+  return totals;
+}
+
+function asList(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function firstDifference(fromEvents, fromSummary) {
+  for (const key of new Set([...fromEvents.keys(), ...fromSummary.keys()])) {
+    const events = fromEvents.get(key) ?? 0;
+    const summary = fromSummary.get(key) ?? 0;
+    if (events !== summary) return `${key}: events ${events}, summary ${summary}`;
+  }
+  return null;
+}
