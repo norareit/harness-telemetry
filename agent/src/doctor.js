@@ -12,8 +12,6 @@
 // doctor and extraction cannot disagree (review finding C7).
 
 import { existsSync, lstatSync, statSync } from "node:fs";
-import { createReadStream } from "node:fs";
-import { createInterface } from "node:readline";
 import { loadConfig, expandHome, CONFIG_PATH, DATA_DIR } from "./config.js";
 import { LocalStore } from "./local-store.js";
 import { loadPricing, hasTokens } from "./pricing.js";
@@ -28,6 +26,7 @@ import {
   reconcileSessions,
   sessionMeta,
 } from "./sources/junie.js";
+import { NO_CURSORS, readAppendedLines } from "./sources/appended-lines.js";
 import { projectRootOf } from "./project.js";
 import { databaseInHome, expandHomes, fileInHome, homeInputPath } from "./homes.js";
 import { backupDir, newestDump } from "./backup.js";
@@ -760,11 +759,7 @@ export async function scanTranscripts(root) {
   let usageConflicts = 0;
 
   for (const file of await listTranscripts(root)) {
-    const rl = createInterface({
-      input: createReadStream(file, { encoding: "utf8" }),
-      crlfDelay: Infinity,
-    });
-    for await (const line of rl) {
+    for await (const { line } of readAppendedLines({ store: NO_CURSORS, path: file, full: true })) {
       const rec = parseRecord(line);
       if (!rec) continue;
       models.add(rec.model);

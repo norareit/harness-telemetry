@@ -16,7 +16,7 @@
 // not stored. It routes every model through its own provider, so the provider
 // is the model's vendor, read from the name.
 
-import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
+import { lstat, readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { fileInHome, inputsFor, wellFormed } from "../homes.js";
 import { projectRootOf } from "../project.js";
@@ -56,22 +56,40 @@ function tokensOf(usage) {
  * Never throws, for the reason parseRecord of the Claude Code source does not.
  */
 export function parseResponseLine(line, session) {
+  const record = responseRecord(line);
   try {
-    return responseEvents(JSON.parse(line), session);
+    return record && responseEvents(record, session);
   } catch {
     return null;
   }
 }
 
-function responseEvents(record, { sessionId, offset, projectDir }) {
-  const response = record?.event?.agentEvent;
-  if (record?.kind !== "SessionA2uxEvent" || response?.kind !== "LlmResponseMetadataEvent") return null;
-  const { agent, modelUsage } = response;
-  if (!Array.isArray(modelUsage) || typeof agent?.name !== "string" || typeof agent.kind !== "string") return null;
-  if (!Number.isFinite(record.timestampMs)) return null;
+// A line that is a response, whether or not it has the shape to give events:
+// doctor tells one that lacks it apart from no response.
+function responseRecord(line) {
+  try {
+    const record = JSON.parse(line);
+    const isResponse =
+      record?.kind === "SessionA2uxEvent" && record.event?.agentEvent?.kind === "LlmResponseMetadataEvent";
+    return isResponse ? record : null;
+  } catch {
+    return null;
+  }
+}
 
-  // Throws for a number no date can hold, which drops the line too.
-  const ts = new Date(record.timestampMs).toISOString();
+// The time of a line as an ISO string, or null without a finite `timestampMs`
+// that a date can hold.
+function timeOf({ timestampMs }) {
+  const time = new Date(Number.isFinite(timestampMs) ? timestampMs : NaN);
+  return Number.isNaN(time.getTime()) ? null : time.toISOString();
+}
+
+function responseEvents(record, { sessionId, offset, projectDir }) {
+  const { agent, modelUsage } = record.event.agentEvent;
+  if (!Array.isArray(modelUsage) || typeof agent?.name !== "string" || typeof agent.kind !== "string") return null;
+  const ts = timeOf(record);
+  if (!ts) return null;
+
   return modelUsage.flatMap((usage, index) => {
     // An array or an empty object has no model name either.
     if (typeof usage?.model !== "string" || !usage.model) return [];
@@ -95,12 +113,12 @@ function responseEvents(record, { sessionId, offset, projectDir }) {
 
 /**
  * Every session directory under a sessions root, as `{ sessionId, dir,
- * eventsPath, realEventsPath }` in readdir order, each once however many paths
- * lead to its events.jsonl. Of those paths, one reached without a symlink is
- * kept, so that a file keeps the path its cursor is stored under. Both events
- * paths are null for a session without an events.jsonl, which has nothing to
- * read but may have a summary. A missing root is empty, not an error. Shared
- * with `doctor`.
+ * eventsPath, fileId }` in readdir order, each once however many paths, through
+ * symlinks or hard links, lead to its events.jsonl. Of those paths, one reached
+ * without a symlink is kept, so that a file keeps the path its cursor is stored
+ * under. `fileId` is the device and inode of events.jsonl, and both are null for
+ * a session without one, which has nothing to read but may have a summary. A
+ * missing root is empty, not an error. Shared with `doctor`.
  */
 export async function listSessions(root) {
   let entries;
@@ -111,36 +129,41 @@ export async function listSessions(root) {
     throw err;
   }
 
-  const byRealPath = new Map(); // a Map keeps the first listing's position on replace
+  const byIdentity = new Map(); // a Map keeps the first listing's position on replace
   for (const entry of entries) {
     if (!entry.name.startsWith("session-") || !(entry.isDirectory() || entry.isSymbolicLink())) continue;
     const listed = await listedSession(root, entry);
     if (!listed) continue;
-    const kept = byRealPath.get(listed.realPath);
-    if (!kept || (kept.viaLink && !listed.viaLink)) byRealPath.set(listed.realPath, listed);
+    const kept = byIdentity.get(listed.identity);
+    if (!kept || (kept.viaLink && !listed.viaLink)) byIdentity.set(listed.identity, listed);
   }
-  return [...byRealPath.values()].map((listed) => listed.session);
+  return [...byIdentity.values()].map((listed) => listed.session);
 }
 
 // One entry of a sessions root, with what tells two paths to it apart, or null
 // for a link that leads nowhere.
 async function listedSession(root, entry) {
   const dir = join(root, entry.name);
-  const session = { sessionId: entry.name, dir, eventsPath: null, realEventsPath: null };
+  const session = { sessionId: entry.name, dir, eventsPath: null, fileId: null };
   const log = join(dir, "events.jsonl");
   try {
-    await stat(log);
+    const fileId = await identityOf(log);
     const viaLink = entry.isSymbolicLink() || (await lstat(log)).isSymbolicLink();
-    const realPath = await realpath(log);
-    return { session: { ...session, eventsPath: log, realEventsPath: realPath }, viaLink, realPath };
+    return { session: { ...session, eventsPath: log, fileId }, viaLink, identity: fileId };
   } catch {
     // No events.jsonl, or a directory that cannot be entered.
   }
   try {
-    return { session, viaLink: entry.isSymbolicLink(), realPath: await realpath(dir) };
+    return { session, viaLink: entry.isSymbolicLink(), identity: await identityOf(dir) };
   } catch {
     return null;
   }
+}
+
+// Which file a path leads to. bigint, as an inode need not fit in a number.
+async function identityOf(path) {
+  const { dev, ino } = await stat(path, { bigint: true });
+  return `${dev}:${ino}`;
 }
 
 /**
@@ -208,8 +231,8 @@ async function sessionsToRead(config) {
   }
   const claimed = new Set();
   return found.filter(({ session }) => {
-    if (claimed.has(session.realEventsPath)) return false;
-    claimed.add(session.realEventsPath);
+    if (claimed.has(session.fileId)) return false;
+    claimed.add(session.fileId);
     return true;
   });
 }
@@ -285,9 +308,10 @@ export async function readHomeEvents(session, meta) {
  * against the totals of its summary.json, per agent and model. For `doctor`.
  *
  * `responses` counts response lines, `models` is the set of model names, and
- * each of `mismatches` names its session. A session with usage but no creation
- * time is one the sync leaves unread: it is counted and not compared. A session
- * without events.jsonl has no responses.
+ * each of `mismatches` names its session. A session with responses but no
+ * creation time is one the sync leaves unread: it is counted and not compared.
+ * A response line without a time is a mismatch even when the totals agree. A
+ * session without events.jsonl has no responses.
  */
 export async function reconcileSessions(root) {
   const sessions = await listSessions(root);
@@ -303,34 +327,37 @@ export async function reconcileSessions(root) {
   for (const session of sessions) {
     const meta = await sessionMeta(session, index, null);
     const responses = await readResponses(session, meta);
-    const events = responses.flat();
+    const events = responses.flatMap((response) => response.events);
     for (const { model } of events) if (model) result.models.add(model);
     result.responses += responses.length;
-    if (events.length && meta.createdAt === null) {
+    if (responses.length && meta.createdAt === null) {
       result.withoutCreatedAt++;
       continue;
     }
     const summary = await readSummary(session, null);
     if (!summary) {
-      if (events.length) result.withoutSummary++;
+      if (responses.length) result.withoutSummary++;
       continue;
     }
-    const difference = firstDifference(totalsOfEvents(events), totalsOfSummary(summary));
+    const untimed = responses.filter((response) => !response.timed).length;
+    const difference = untimed
+      ? `${untimed} response lines without a time`
+      : firstDifference(totalsOfEvents(events), totalsOfSummary(summary));
     if (difference) result.mismatches.push(`${session.sessionId}: ${difference}`);
   }
   return result;
 }
 
-// The events of each response line of a session.
+// Each response line of a session: whether it has a time, and its events.
 async function readResponses(session, meta) {
   if (!session.eventsPath) return [];
   const out = [];
   const lines = readAppendedLines({ store: NO_CURSORS, path: session.eventsPath, full: true });
   for await (const { line, offset, complete } of lines) {
-    if (!complete) continue;
-    const context = { sessionId: session.sessionId, offset, ...meta };
-    const events = parseResponseLine(line, context);
-    if (events?.length) out.push(events);
+    const record = complete && responseRecord(line);
+    if (!record) continue;
+    const events = parseResponseLine(line, { sessionId: session.sessionId, offset, ...meta }) ?? [];
+    out.push({ timed: timeOf(record) !== null, events });
   }
   return out;
 }
