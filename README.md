@@ -268,7 +268,8 @@ Always open it `{readOnly: true}` — the timer may be mid-sync, and SQLite read
 | `outbox` | one row per event, `payload` = the canonical JSON, `synced` = shipped yet |
 | `outbox_scenario` | one row per (event, scenario) counterfactual |
 | `cc_cursor` | `(inode, byte offset)` resume points per file: Claude Code transcripts, Junie logs, Codex rollouts |
-| `kv` | the OpenCode `time_updated` watermark, the model and session fields of each Codex rollout file, and a watermark per Antigravity conversation |
+| `kv` | the OpenCode `time_updated` watermark, and the model and session fields of each Codex rollout file |
+| `kv` | also a watermark per Antigravity conversation |
 | `archived` | hash per event deciding whether a JSONL line needs appending |
 
 ---

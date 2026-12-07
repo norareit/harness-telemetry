@@ -11,8 +11,9 @@ Codex did in units 0001 and 0002: `sync.js` iterates it, `homes.js` gives it its
 **Protobuf.** A new module, `agent/src/sources/protobuf.js`, decodes the wire format by hand, with no dependency (R9).
 `decodeFields(bytes)` turns a buffer into a map from field number to the list of its values, in order: a varint
 (wire type 0) as a number, a length-delimited field (wire type 2) as a `Buffer` view, and fixed64 and fixed32 (wire
-types 1 and 5) skipped by their width. It throws on a truncated varint or length, a varint longer than ten bytes or
-above `Number.MAX_SAFE_INTEGER`, a field number of 0, and the group wire types 3 and 4 and the unused 6 and 7. Small
+types 1 and 5) skipped by their width. It throws on a truncated varint or length, a varint longer than ten bytes,
+a field number of 0 or above the format's highest, and the group wire types 3 and 4 and the unused 6 and 7. A varint
+above `Number.MAX_SAFE_INTEGER`, such as a negative int, is kept and throws only in `varintOf`. Small
 accessors take the last value of a field, as protobuf does for a singular field: `varintOf(fields, number)`,
 `messageOf(fields, number)` (decoded) and `textOf(fields, number)` (UTF-8, decoded with a fatal `TextDecoder`, so
 that invalid text throws). Each returns null for an absent field and throws for a value of the wrong wire type. The
@@ -44,7 +45,8 @@ reads every row of both. A row whose `idx` is not an integer or whose `data` or 
 in SQL with `typeof`, as the OpenCode reader skips a home's malformed rows. It returns the events, and the counts
 `doctor` needs: rows with a model call, of those the rows without token counters, and the rows with token counters
 and no model name, no `response_id` or no step time. A row with counters and no model name gives an event with `model`
-and `provider` null (R1, R4). The function throws when the database cannot be opened or lacks the tables. The
+and `provider` null (R1, R4), and one whose model name does not decode gives no event (R9). The function throws when the
+database cannot be opened or lacks the tables. The
 extractor and `doctor` both use it, so they judge a conversation alike (R12).
 
 **Listing.** `listConversations(root)` lists `<root>/conversations/<id>.db`, files and symlinks to files, each once by
@@ -60,8 +62,9 @@ declared `datetime` and its storage format is not documented. `project` is the f
 none or it does not convert. A missing or unreadable summaries database is an empty map, so every conversation is
 then not in it (R6, R8).
 
-**Watermark.** The watermark of a conversation is stored in `kv` under `watermark:antigravity:<realPath>`, so that a
-database has one however many paths reach it, and `backfill` (`resetCursors`) deletes it with the others. A run reads
+**Watermark.** The watermark of a conversation is stored in `kv` under `watermark:antigravity:<fileId>`, the device
+and inode of the database file, so that a database has one however many paths reach it, and `backfill` (`resetCursors`)
+deletes it with the others. A run reads
 a conversation when `full` is set, when it is not in the summaries, or when its `lastModified` differs from the stored
 one. A difference rather than "later" is compared, since the format of the stored time is not known and a stored
 value that is not a time cannot be ordered: a time that is later always differs, and a re-read is idempotent. The
@@ -87,7 +90,8 @@ conversation, on a row with token counters and no model name, no `response_id` o
 it cannot read, and fails when the rows with a model call and no token counters outnumber those with counters over
 all conversations. It is absent when the source is disabled and fails with "path not found" when the root is missing,
 as the Junie and Codex checks do. `extra homes` adds `<n> antigravity events` per home, read as the extractor reads
-it, and names a conversation it would skip (R11, R12).
+it, and names a conversation it would skip (R11, R12). The count is of what each home holds, as for the other sources,
+also where the sync attributes those events to an input it reads before that home.
 
 **Provider.** The spec has the provider follow the Junie unit's rule, shared rather than repeated. `providerFromModel`
 moves from `junie.js` into `agent/src/sources/model-vendor.js` in a refactoring commit of its own (R4).
@@ -150,7 +154,8 @@ builds its databases under a temporary directory, with blobs encoded by the test
 - [x] Write `agent/test/protobuf.test.js`, failing until the decoder exists: varints of one and of several bytes, a
   length-delimited field, a nested message, a repeated field whose last value the accessors take, fixed64 and fixed32
   fields skipped, absent fields as null; and a throw on a truncated varint, a length past the end, a varint above
-  `Number.MAX_SAFE_INTEGER`, field number 0, wire types 3, 4, 6 and 7, text that is not UTF-8, and a varint field read
+  `Number.MAX_SAFE_INTEGER` that is read, field number 0, wire types 3, 4, 6 and 7, text that is not UTF-8, and a varint
+  field read
   as a message (R9)
 - [x] Write `agent/test/antigravity.test.js` with these tests, which fail until the reader exists:
     - a conversation with three generations with usage gives three events with `harness` `antigravity`,
@@ -178,7 +183,7 @@ builds its databases under a temporary directory, with blobs encoded by the test
       changed is read again in full; one not in the summaries, or without a summaries database, is read on every run;
       the first run reads every conversation already on disk; `full` reads every one; a conversation reached through a
       symlink in `conversations` as well as directly is read once, under the direct path, and keeps one watermark
-      key, that of its real path (R8)
+      key, that of its file (R8)
     - a blob that does not decode (truncated, a wire type 3) gives no event and no error, and the other rows of the
       conversation are recorded (R9)
     - `enabled: false` reads neither the device's conversations nor a home's, and `billing` set on the source is the
@@ -267,17 +272,17 @@ builds its databases under a temporary directory, with blobs encoded by the test
 
 ## Review of fa96acf
 
-- [ ] Add the regression tests of `S1`, `S2` and `S3` to `agent/test/antigravity.test.js` and
+- [x] Add the regression tests of `S1`, `S2` and `S3` to `agent/test/antigravity.test.js` and
   `agent/test/protobuf.test.js`, see them fail, and commit them alone
-- [ ] `S1`: keep a conversation's watermark under the identity of its database file, device and inode, so that hard
+- [x] `S1`: keep a conversation's watermark under the identity of its database file, device and inode, so that hard
   links share it, in place of its real path (R8)
-- [ ] `S2`: have `decodeFields` accept a varint above `Number.MAX_SAFE_INTEGER`, and `varintOf` throw on one that is
+- [x] `S2`: have `decodeFields` accept a varint above `Number.MAX_SAFE_INTEGER`, and `varintOf` throw on one that is
   read, so that a field the reader does not use cannot hide a model call (R1, R12)
-- [ ] `S3`: give no event for a row whose model name does not decode, and still count it as a row without a model
+- [x] `S3`: give no event for a row whose model name does not decode, and still count it as a row without a model
   name, so that `doctor` names it (R9, R12)
-- [ ] `P1`: say in the Approach that the count of `extra homes` is of what each home holds, as for the other sources,
+- [x] `P1`: say in the Approach that the count of `extra homes` is of what each home holds, as for the other sources,
   whatever the sync attributes to an input read before it
-- [ ] `C1`: bring the `kv` rows of the README within 120 characters and take the em dash out of the check's detail
+- [x] `C1`: bring the `kv` rows of the README within 120 characters and take the em dash out of the check's detail
 
 ## Verification
 
