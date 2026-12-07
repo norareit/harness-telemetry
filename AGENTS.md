@@ -15,7 +15,7 @@ change to `package.json` and `package-lock.json`. An improvement to it is made i
 
 ## Roles
 
-[`.agentrite/instructions.md`](.agentrite/instructions.md) names the file of each of the four roles that do the work
+[`.agentrite/instructions.md`](.agentrite/instructions.md) names the file of each of the five roles that do the work
 in `changes/`. The harnesses reach them through the role wrappers in these directories. Each wrapper is a pointer to
 one role file and holds no instructions of its own:
 
@@ -67,6 +67,9 @@ touched.
 
 - Maximum line length is **120 characters**, for Markdown (specs, plans, records, README, this file) and code alike.
 - Existing longer lines are grandfathered: wrap a line when you change it, but don't reformat untouched code.
+- In Markdown they last only until the file is next committed on the host: the `pre-commit` hook refuses a commit while
+  a staged Markdown file has a line of prose over the limit. Run `npx agentrite wrap <file>`, which wraps the whole
+  file, and stage it again. The history plans are not edited, so the hook does not check them.
 - The project is public. In units, README and code, name machines by role (**server**, **client**/**device**), not by
   the maintainer's host names or hardware. Site-specific values (hosts, paths, times) are config or examples, never
   defaults.
@@ -79,11 +82,11 @@ Git copies no hooks, and the root install does not install the agent's dependenc
 
 ```sh
 npm ci                  # the kit
-npx agentrite refresh   # the commit-msg hook that refuses the forbidden trailers
+npx agentrite refresh   # the hooks: commit-msg refuses forbidden trailers, pre-commit unwrapped Markdown
 (cd agent && npm ci)    # the agent's dependencies, which `npm test` needs
 ```
 
-The sandbox has the hook of its own image, so in the sandbox only `npm ci` in `agent/` is needed.
+The sandbox has the `commit-msg` hook of its own image, so in the sandbox only `npm ci` in `agent/` is needed.
 
 ### Code
 
