@@ -330,3 +330,13 @@ test("inputsFor: codex reads the configured root, then .codex/sessions of each h
     { path: join(home, ".codex", "sessions"), project: "a", home },
   ]);
 });
+
+test("inputsFor: antigravity reads the configured root, then .gemini/antigravity-cli of each home", () => {
+  const dir = mkTmp();
+  const home = mk(dir, "homes", "a");
+  const config = { sources: { antigravity: { root: join(dir, "own") } }, homes: [{ home }] };
+  assert.deepEqual(inputsFor("antigravity", config), [
+    { path: join(dir, "own"), project: null, home: null },
+    { path: join(home, ".gemini", "antigravity-cli"), project: "a", home },
+  ]);
+});

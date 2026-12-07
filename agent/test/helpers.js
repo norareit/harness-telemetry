@@ -1,6 +1,6 @@
 // Shared test helpers. No test reads the real ~/.cache, ~/.claude, ~/.codex,
-// ~/.junie, ~/.local/share/opencode or the real config. Each is given a synthetic table
-// object or pointed at a fixture through HARNESS_USAGE_CONFIG /
+// ~/.gemini, ~/.junie, ~/.local/share/opencode or the real config. Each is given a
+// synthetic table object or pointed at a fixture through HARNESS_USAGE_CONFIG /
 // HARNESS_USAGE_DATA_DIR.
 
 import { appendFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
@@ -68,6 +68,7 @@ export function scratch() {
   mkdirSync(join(ccRoot, "proj"), { recursive: true });
   const junieRoot = join(dir, "junie");
   const codexRoot = join(dir, "codex");
+  const antigravity = join(dir, "antigravity");
 
   const defaults = {
     device: "testdev",
@@ -77,6 +78,7 @@ export function scratch() {
       opencode: { enabled: false },
       junie: { enabled: true, root: junieRoot, billing: "free" },
       codex: { enabled: true, root: codexRoot, billing: "free" },
+      antigravity: { enabled: true, root: antigravity, billing: "free" },
     },
     // catalogDb null: the CLI must not read the real OpenCode database (plan 025).
     pricing: { modelsJson: FIXTURE_MODELS, catalogDb: null, overrides: null },
@@ -126,6 +128,7 @@ export function scratch() {
     ccRoot,
     junieRoot,
     codexRoot,
+    antigravityRoot: antigravity,
     writeConfig,
     writeOverrides,
     writeTranscript,
@@ -376,6 +379,136 @@ export const codexTokenCount = () =>
     type: "token_count",
     info: { last_token_usage: codexUsage(), total_token_usage: codexUsage() },
   });
+
+// --- protobuf, as far as the Antigravity source reads it ---------------------
+
+function pbNumber(value) {
+  const bytes = [];
+  let rest = BigInt(value);
+  do {
+    const low = Number(rest & 0x7fn);
+    rest >>= 7n;
+    bytes.push(rest ? low | 0x80 : low);
+  } while (rest);
+  return Buffer.from(bytes);
+}
+
+const pbTag = (number, wireType) => pbNumber(number * 8 + wireType);
+
+export const pbVarint = (number, value) => Buffer.concat([pbTag(number, 0), pbNumber(value)]);
+
+export function pbBytes(number, bufferOrString) {
+  const bytes = Buffer.from(bufferOrString);
+  return Buffer.concat([pbTag(number, 2), pbNumber(bytes.length), bytes]);
+}
+
+export const pbMessage = (...fields) => Buffer.concat(fields);
+
+export const pbFixed64 = (number) => Buffer.concat([pbTag(number, 1), Buffer.alloc(8, 0xff)]);
+
+export const pbFixed32 = (number) => Buffer.concat([pbTag(number, 5), Buffer.alloc(4, 0xff)]);
+
+// --- antigravity (feature 0003) ----------------------------------------------
+
+// The field of each counter in `ModelUsageStats`.
+const AGY_COUNTERS = {
+  input_tokens: 2,
+  output_tokens: 3,
+  cache_write_tokens: 4,
+  cache_read_tokens: 5,
+  thinking_output_tokens: 9,
+  response_output_tokens: 10,
+};
+
+/** The counters of one generation; one set to undefined is left out of the message. */
+export const agyUsage = (over = {}) => ({
+  input_tokens: 3511,
+  output_tokens: 900,
+  cache_read_tokens: 83321,
+  thinking_output_tokens: 700,
+  response_output_tokens: 200,
+  ...over,
+});
+
+/**
+ * The `data` blob of a `gen_metadata` row. A part given as null is left out, and
+ * `extra` holds more encoded fields of the model call.
+ */
+export function agyGeneration({
+  usage = agyUsage(), model = "gemini-4-hydrogen", responseId = "resp-1", lastStepIndex = 0, extra = [],
+} = {}) {
+  const optional = (value, encode) => (value === null ? [] : [encode(value)]);
+  const stats = (counters) => {
+    const counts = Object.entries(AGY_COUNTERS)
+      .filter(([name]) => counters[name] !== undefined)
+      .map(([name, number]) => pbVarint(number, counters[name]));
+    const ids = optional(responseId, (id) => pbMessage(pbBytes(7, id), pbBytes(11, id)));
+    return pbBytes(4, pbMessage(pbVarint(1, 1234), ...counts, ...ids));
+  };
+  const stepEntry = (index) => pbBytes(20, pbMessage(pbBytes(1, "last_step_index"), pbBytes(2, String(index))));
+  const call = pbMessage(
+    ...optional(usage, stats),
+    ...optional(model, (name) => pbBytes(19, name)),
+    ...optional(lastStepIndex, stepEntry),
+    ...extra,
+  );
+  return pbBytes(1, call);
+}
+
+/** The `metadata` blob of a step created at `seconds` since the epoch. */
+export const agyStep = (seconds) => pbBytes(1, pbMessage(pbVarint(1, seconds), pbVarint(2, 5000)));
+
+function newDatabase(path, schema, fill) {
+  for (const suffix of ["", "-wal", "-shm"]) rmSync(path + suffix, { force: true });
+  const db = new DatabaseSync(path);
+  try {
+    db.exec(schema);
+    fill(db);
+  } finally {
+    db.close();
+  }
+}
+
+function conversationDb(path, { steps = [], generations = [] }) {
+  const schema = `CREATE TABLE gen_metadata (idx INTEGER, data BLOB, size INTEGER);
+    CREATE TABLE steps (idx INTEGER, metadata BLOB);`;
+  newDatabase(path, schema, (db) => {
+    const step = db.prepare("INSERT INTO steps VALUES (?, ?)");
+    for (const { idx, seconds, metadata } of steps) step.run(idx, metadata === undefined ? agyStep(seconds) : metadata);
+    const generation = db.prepare("INSERT INTO gen_metadata VALUES (?, ?, ?)");
+    generations.forEach((entry, position) => {
+      const row = Buffer.isBuffer(entry) ? { data: entry } : entry;
+      generation.run(row.idx ?? position, row.data, row.data.length);
+    });
+  });
+}
+
+function summariesDb(path, summaries) {
+  const schema = `CREATE TABLE conversation_summaries (conversation_id TEXT, title TEXT, step_count INTEGER,
+    last_modified_time DATETIME, workspace_uris TEXT);`;
+  newDatabase(path, schema, (db) => {
+    const insert = db.prepare("INSERT INTO conversation_summaries VALUES (?, 'a title', 1, ?, ?)");
+    for (const { id, lastModified = "2026-12-07 10:00:00+00:00", workspaceUris = ["file:///work"] } of summaries) {
+      insert.run(id, lastModified, JSON.stringify(workspaceUris));
+    }
+  });
+}
+
+/**
+ * An `antigravity-cli` directory: a database per conversation `{ id, steps: [{
+ * idx, seconds | metadata }], generations: [blob | { idx, data }] }`, and
+ * conversation_summaries.db when `summaries` (`[{ id, lastModified,
+ * workspaceUris }]`) is given. A database already there is written anew.
+ * Returns `root`.
+ */
+export function antigravityRoot(root, { conversations = [], summaries } = {}) {
+  mkdirSync(join(root, "conversations"), { recursive: true });
+  for (const conversation of conversations) {
+    conversationDb(join(root, "conversations", `${conversation.id}.db`), conversation);
+  }
+  if (summaries) summariesDb(join(root, "conversation_summaries.db"), summaries);
+  return root;
+}
 
 function deepMerge(base, over) {
   for (const [k, v] of Object.entries(over || {})) {

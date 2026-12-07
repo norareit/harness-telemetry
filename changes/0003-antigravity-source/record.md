@@ -32,5 +32,8 @@ timestamp: 2026-12-04T12:32:05Z
 - 2026-12-07T23:28:39Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added to the plan the change of
   one import in `junie.test.js`, which took `providerFromModel` from the Junie source, so the plan's refactoring could
   not leave every test file unchanged
+- 2026-12-07T23:31:13Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added tests the plan did not list:
+  of a time held only in the write-ahead log of the summaries, of views in place of the tables, of a linked database
+  inside a home whose own `-wal` leads out of it, and of a file named `.db` and a missing root
 
 ## Amendments

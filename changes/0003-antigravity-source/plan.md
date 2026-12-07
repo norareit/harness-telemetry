@@ -129,7 +129,7 @@ builds its databases under a temporary directory, with blobs encoded by the test
   `agent/src/sources/model-vendor.js`. `junie.js` and `doctor.js` import it from there, and so does
   `agent/test/junie.test.js`, with no other change to a test. The tests pass.
   Commit it alone as `feature-0003 Share the vendor of a model between the sources that read it from the name` (R4)
-- [ ] In `agent/test/helpers.js`:
+- [x] In `agent/test/helpers.js`:
     - set `sources.antigravity` in `scratch()` to `{ enabled: true, root: <scratch>/antigravity, billing: "free" }`
       and return it as `antigravityRoot`, so that no CLI test reads the real `~/.gemini`
     - add protobuf encoders: `pbVarint(number, value)`, `pbBytes(number, bufferOrString)`, `pbMessage(...fields)`
@@ -147,12 +147,12 @@ builds its databases under a temporary directory, with blobs encoded by the test
       `<root>/conversation_summaries.db` with `conversation_summaries(conversation_id, title, step_count,
       last_modified_time, workspace_uris)` from `[{ id, lastModified, workspaceUris }]`
   (R15)
-- [ ] Write `agent/test/protobuf.test.js`, failing until the decoder exists: varints of one and of several bytes, a
+- [x] Write `agent/test/protobuf.test.js`, failing until the decoder exists: varints of one and of several bytes, a
   length-delimited field, a nested message, a repeated field whose last value the accessors take, fixed64 and fixed32
   fields skipped, absent fields as null; and a throw on a truncated varint, a length past the end, a varint above
   `Number.MAX_SAFE_INTEGER`, field number 0, wire types 3, 4, 6 and 7, text that is not UTF-8, and a varint field read
   as a message (R9)
-- [ ] Write `agent/test/antigravity.test.js` with these tests, which fail until the reader exists:
+- [x] Write `agent/test/antigravity.test.js` with these tests, which fail until the reader exists:
     - a conversation with three generations with usage gives three events with `harness` `antigravity`,
       `session_id` the database's name without `.db` and `message_id` the `response_id`; a generation whose field 4
       holds none of the counters, one without field 4, and a `data` without field 1 give no event and no error (R1,
@@ -196,9 +196,13 @@ builds its databases under a temporary directory, with blobs encoded by the test
       R14)
     - the test file sets no `HOME` of its own and reads nothing outside its temporary directories, so it passes with
       `HOME` empty (R15)
-- [ ] Add to `agent/test/homes.test.js` that `inputsFor("antigravity", config)` gives the configured root, then
+    - a time only in the write-ahead log of the summaries is read (R8)
+    - a database of a home whose tables are views is not read, nor one reached by a link inside the home whose own
+      `-wal` leads out of it (R11)
+    - a file named `.db` and a missing root give nothing (R2, R8)
+- [x] Add to `agent/test/homes.test.js` that `inputsFor("antigravity", config)` gives the configured root, then
   `<home>/.gemini/antigravity-cli` per home (R10, R11)
-- [ ] Run `npm test` in `agent/`: only the tests added above fail. Commit them (commit point 2)
+- [x] Run `npm test` in `agent/`: only the tests added above fail. Commit them (commit point 2)
 - [ ] Write `agent/src/sources/protobuf.js` as the Approach gives it, with a header comment on what it decodes and why
   by hand (R9)
 - [ ] Add `antigravity` to `LAYOUT` and `OWN_DEFAULT` in `agent/src/homes.js`, `sources.antigravity` to the defaults
@@ -274,7 +278,7 @@ builds its databases under a temporary directory, with blobs encoded by the test
 
 - [x] `feature-0003 Share the vendor of a model between the sources that read it from the name`: the refactoring,
   which changes no behavior
-- [ ] `feature-0003 Add the tests of the Antigravity source`: the helpers, the protobuf, reader and homes tests,
+- [x] `feature-0003 Add the tests of the Antigravity source`: the helpers, the protobuf, reader and homes tests,
   failing only where they cover the new code
 - [ ] `feature-0003 Read Antigravity CLI usage`: the decoder, the source, its configuration and its place in the sync
 - [ ] `feature-0003 Add the tests of the Antigravity doctor check`: failing only where they cover the new check
