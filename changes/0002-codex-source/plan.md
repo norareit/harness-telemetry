@@ -240,7 +240,7 @@ The review of `f729c1f` added these:
 - [x] Keep the resume point of a rollout, its cursor and context, under its real path: `listRollouts` gives it as
   `realPath` beside the listed `path`, which `doctor` goes on naming (`S6`). Commit
 - [x] Give the tests one all-zero Codex usage in `helpers.js` (`C3`). Commit
-- [ ] Add the known limit of hard-linked rollout files to the README (`P2`). Commit
+- [x] Add the known limit of hard-linked rollout files to the README (`P2`). Commit
 
 ## Verification
 

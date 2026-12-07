@@ -90,6 +90,9 @@ Known limits:
   and one that writes none is not visible to the agent.
 * Whether Codex deletes rollout files is not known. A file deleted before a sync has read it loses what was not read.
 * Only the `default` and `priority` tiers were seen. A turn on another tier is recorded under its base model.
+* Codex was not seen to make hard links. A rollout file reached through hard links under more than one path is read
+  again from its start when a later run reads it by another of them. Nothing is counted twice, though its events may
+  move to the project of the other path.
 * Sessions that Codex has archived out of `sessions` are not read, and `CODEX_HOME` is not honoured: set
   `sources.codex.root` instead.
 
