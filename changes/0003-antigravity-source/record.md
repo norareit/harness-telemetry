@@ -41,5 +41,9 @@ timestamp: 2026-12-04T12:32:05Z
 - 2026-12-07T23:32:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, had a home's database,
   conversation or summaries, checked at its real path, since SQLite follows a link and opens the `-wal` and `-shm`
   beside the target, which a check at the link's path does not see
+- 2026-12-07T23:32:47Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, changed the plan of the `doctor`
+  work: added a refactoring that shares the wording of a home's skipped file, and left out the memoised `agScan()` and
+  the check's read of the summaries, since one check uses the scan and the summaries give only a project, which no count
+  depends on
 
 ## Amendments

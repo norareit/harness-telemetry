@@ -16,7 +16,7 @@ import { reconcileRollouts } from "../src/sources/codex.js";
 import {
   table, event, openCodeDb, ocData1, ocData2, junieSession, junieUsage, responseLine, FIXTURE_MODELS,
   codexRollout, codexSessionMeta, codexThreadSettings, codexTokenCount, codexTurnContext, codexUsage, codexUsageRecord,
-  codexNoUsage,
+  codexNoUsage, agyGeneration, antigravityRoot,
 } from "./helpers.js";
 
 // The registry's payoff: a single check runs against a hand-built context, with
@@ -176,10 +176,11 @@ test("dedupe regression: a changed cache-creation total with the same TTL counte
 
 // --- checks as a registry (plan 006 Move 3) --------------------------------
 
-test("CHECK_NAMES lists the 24 checks in order", () => {
-  assert.equal(CHECK_NAMES.length, 24);
+test("CHECK_NAMES lists the 25 checks in order", () => {
+  assert.equal(CHECK_NAMES.length, 25);
   assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("opencode reconciliation") + 1], "junie sessions");
   assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("junie sessions") + 1], "codex sessions");
+  assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("codex sessions") + 1], "antigravity conversations");
   assert.equal(CHECK_NAMES[0], "config file");
   assert.equal(CHECK_NAMES.at(-1), "projects are repo roots");
   assert.equal(CHECK_NAMES.at(-5), "postgres schema");
@@ -1058,4 +1059,108 @@ test("check 'models priced': leaves out Codex records without tokens", async (co
   const pricing = new Pricing(table({}), {});
   const result = await check("models priced")({ pricing, ...codexContext(root), config: { homes: [{ home }] } });
   assert.equal(result.ok, true, result.detail);
+});
+
+// --- antigravity (feature 0003) --------------------------------------------
+
+function antigravityDirectory(context) {
+  const root = mkdtempSync(join(tmpdir(), "harness-usage-doctor-antigravity-"));
+  context.after(() => rmSync(root, { recursive: true, force: true }));
+  return root;
+}
+
+const agyConversation = (id, generations, steps = [{ idx: 0, seconds: 1796637600 }]) => ({ id, steps, generations });
+const agyUnfinished = () => agyGeneration({ usage: null, model: null, responseId: null });
+const antigravityCheck = (root) => check("antigravity conversations")({ agEnabled: true, agRoot: root });
+
+test("check 'antigravity conversations': absent when disabled, fails without the directory", async (context) => {
+  assert.equal(await check("antigravity conversations")({ agEnabled: false }), null);
+  const result = await antigravityCheck(join(antigravityDirectory(context), "missing"));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /path not found/);
+});
+
+test("check 'antigravity conversations': counts conversations, model calls and events", async (context) => {
+  const root = antigravityRoot(antigravityDirectory(context), {
+    conversations: [
+      agyConversation("conv-a", [agyGeneration(), agyGeneration({ responseId: "resp-2" }), agyUnfinished()]),
+      agyConversation("conv-b", [agyGeneration({ responseId: "resp-3" })]),
+    ],
+  });
+  const result = await antigravityCheck(root);
+  assert.equal(result.ok, true, result.detail);
+  assert.match(result.detail, /^2 conversations, 4 rows with a model call, 3 events, 1 without token counters at /);
+});
+
+test("check 'antigravity conversations': fails, naming it, on a row that lacks what a row has", async (context) => {
+  const broken = {
+    "no model name": agyConversation("broken", [agyGeneration({ model: null })]),
+    "no response_id": agyConversation("broken", [agyGeneration({ responseId: null })]),
+    "no step time": agyConversation("broken", [agyGeneration()], []),
+  };
+  for (const [problem, conversation] of Object.entries(broken)) {
+    const root = antigravityRoot(antigravityDirectory(context), { conversations: [conversation] });
+    const result = await antigravityCheck(root);
+    assert.equal(result.ok, false, problem);
+    assert.ok(result.detail.includes(`broken: ${problem}`), result.detail);
+  }
+});
+
+test("check 'antigravity conversations': a database it cannot read fails and is named", async (context) => {
+  const root = antigravityRoot(antigravityDirectory(context), {
+    conversations: [agyConversation("conv-a", [agyGeneration()])],
+  });
+  writeFileSync(join(root, "conversations", "damaged.db"), "not a database ".repeat(60));
+  const result = await antigravityCheck(root);
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /damaged: cannot read/);
+});
+
+test("check 'antigravity conversations': fails when most model calls have no token counters", async (context) => {
+  const withUnfinished = async (first, second) => {
+    const calls = (id, count) => [
+      agyGeneration({ responseId: id }),
+      ...Array.from({ length: count }, agyUnfinished),
+    ];
+    const root = antigravityRoot(antigravityDirectory(context), {
+      conversations: [agyConversation("conv-a", calls("a", first)), agyConversation("conv-b", calls("b", second))],
+    });
+    return antigravityCheck(root);
+  };
+  const few = await withUnfinished(1, 0);
+  assert.equal(few.ok, true, few.detail);
+  const most = await withUnfinished(2, 1);
+  assert.equal(most.ok, false, most.detail);
+});
+
+function antigravityHome(context) {
+  const home = antigravityDirectory(context);
+  const root = antigravityRoot(join(home, ".gemini", "antigravity-cli"), {
+    conversations: [agyConversation("conv-a", [agyGeneration(), agyGeneration({ responseId: "resp-2" })])],
+  });
+  const run = () => check("extra homes")({ config: { homes: [{ home }] }, agEnabled: true });
+  return { path: join(root, "conversations", "conv-a.db"), run };
+}
+
+test("check 'extra homes': counts a home's Antigravity events", async (context) => {
+  const result = await antigravityHome(context).run();
+  assert.equal(result.ok, true, result.detail);
+  assert.match(result.detail, /\(2 antigravity events\)$/);
+});
+
+test("check 'extra homes': an Antigravity database outside its home or unreadable fails", async (context) => {
+  const linked = antigravityHome(context);
+  const outside = join(antigravityDirectory(context), "outside.db");
+  writeFileSync(outside, "");
+  rmSync(linked.path);
+  symlinkSync(outside, linked.path);
+  const refused = await linked.run();
+  assert.equal(refused.ok, false);
+  assert.ok(refused.detail.includes(`not a file inside its home: ${linked.path}`), refused.detail);
+
+  const damaged = antigravityHome(context);
+  writeFileSync(damaged.path, "not a database ".repeat(60));
+  const unreadable = await damaged.run();
+  assert.equal(unreadable.ok, false);
+  assert.ok(unreadable.detail.includes(`cannot read ${damaged.path}`), unreadable.detail);
 });

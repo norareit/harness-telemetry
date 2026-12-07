@@ -82,7 +82,7 @@ skipped without stopping the sync, its watermark not stored, in the device's own
 damaged database does not stop every source. `doctor`'s check names it (R7, R11).
 
 **`doctor`.** A check `antigravity conversations`, after `codex sessions`, reads the device's own root with
-`listConversations`, `readSummaries` and `readConversation` and reports the counts R12 names. It fails, naming the
+`listConversations` and `readConversation` and reports the counts R12 names. It fails, naming the
 conversation, on a row with token counters and no model name, no `response_id` or no step time, and on a conversation
 it cannot read, and fails when the rows with a model call and no token counters outnumber those with counters over
 all conversations. It is absent when the source is disabled and fails with "path not found" when the root is missing,
@@ -113,8 +113,8 @@ builds its databases under a temporary directory, with blobs encoded by the test
 - `agent/config.example.json`: the `antigravity` source, and `.gemini/antigravity-cli` in the `//homes` text
 - `agent/src/sync.js`: `antigravity: extractAntigravity` in `SOURCES`
 - `agent/src/record.js`: what `message_id` is for Antigravity, in the header comment
-- `agent/src/doctor.js`: the `antigravity conversations` check, Antigravity in `extra homes`, `agEnabled`, `agRoot`
-  and `agScan()` on the context, and `providerFromModel` imported from `model-vendor.js`
+- `agent/src/doctor.js`: the `antigravity conversations` check, Antigravity in `extra homes`, `agEnabled` and
+  `agRoot` on the context, and `providerFromModel` imported from `model-vendor.js`
 - `agent/test/helpers.js`: `scratch()` gives the Antigravity source a root of its own; protobuf encoders and a
   builder of an Antigravity root
 - `agent/test/protobuf.test.js` (new): the decoder
@@ -225,7 +225,7 @@ builds its databases under a temporary directory, with blobs encoded by the test
 - [x] Add `antigravity: extractAntigravity` to `SOURCES` in `agent/src/sync.js` after `codex`, and say what
   `session_id` and `message_id` are for Antigravity in the header comment of `agent/src/record.js` (R1, R2, R10)
 - [x] Run `npm test` in `agent/`: everything passes. Commit the source (commit point 3)
-- [ ] Add to `agent/test/doctor.test.js`, failing until the check exists:
+- [x] Add to `agent/test/doctor.test.js`, failing until the check exists:
     - `CHECK_NAMES` holds 25 checks, with `antigravity conversations` directly after `codex sessions`
     - `antigravity conversations` is null when the source is disabled, fails with "path not found" when the root is
       missing, and passes on two conversations with usage, its detail giving the number of conversations, of rows
@@ -237,8 +237,11 @@ builds its databases under a temporary directory, with blobs encoded by the test
     - `extra homes` gives the Antigravity event count of a home, and fails naming the database when a home's
       conversation is not a file inside its home or cannot be read
   (R12)
-- [ ] Run `npm test` in `agent/`: only the tests added above fail. Commit them (commit point 4)
-- [ ] In `agent/src/doctor.js`, add `agEnabled`, `agRoot` and a memoised `agScan()` to the context, register
+- [x] Run `npm test` in `agent/`: only the tests added above fail. Commit them (commit point 4)
+- [ ] In `agent/src/doctor.js`, extract the two messages on a home's skipped file, `not a file inside its home` and
+  `cannot read`, so that the Antigravity count words them as the other sources do. Commit the refactoring alone, as
+  `feature-0003 Share the wording of a home's skipped file`
+- [ ] In `agent/src/doctor.js`, add `agEnabled` and `agRoot` to the context, register
   `antigravity conversations` after `codex sessions` as the Approach gives it, and extend `checkExtraHomes` with the
   Antigravity count of each home from `summarizeHome`, memoised with `oncePerHome`, its skipped conversations added
   to the problems. Update the header comment's list of shared functions (R11, R12)
@@ -281,6 +284,6 @@ builds its databases under a temporary directory, with blobs encoded by the test
 - [x] `feature-0003 Add the tests of the Antigravity source`: the helpers, the protobuf, reader and homes tests,
   failing only where they cover the new code
 - [x] `feature-0003 Read Antigravity CLI usage`: the decoder, the source, its configuration and its place in the sync
-- [ ] `feature-0003 Add the tests of the Antigravity doctor check`: failing only where they cover the new check
+- [x] `feature-0003 Add the tests of the Antigravity doctor check`: failing only where they cover the new check
 - [ ] `feature-0003 Check Antigravity conversations in doctor`: the check and the extra homes count
 - [ ] `feature-0003 Describe the Antigravity source`: the README
