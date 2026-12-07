@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-04T12:32:05Z
 ---
 
@@ -153,5 +153,6 @@ timestamp: 2026-12-04T12:32:05Z
   review from `d816475`. Returned no findings. Blocking findings: none. The findings are in
   `.reviews/0001-junie-source/review-2026-12-07T204358Z-llamacpp-inkling-2-mini.md`. Did not verify reconciliation on a
   real subagent session, concurrent writing by Junie, or Postgres shipping.
+- 2026-12-07T20:46:08Z [human] set the unit to implemented, on the review at `4c5824b`. The status is `implemented`
 
 ## Amendments
