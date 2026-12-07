@@ -405,8 +405,7 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 * **junie sessions**: the number of sessions and response events, and per session with a `summary.json` the response
   events summed per agent and model against its totals: the main agent's and each subagent's. A mismatch fails and
   names the session, as does a summary with usage and no response in `events.jsonl`, or no such file, which is how a
-  change of
-  Junie's format would show. Sessions with usage and no `summary.json`, or no creation time anywhere, are
+  change of Junie's format would show. Sessions with usage and no `summary.json`, or no creation time anywhere, are
   counted, which alone does not fail it. Fails when the sessions directory is missing; absent when the source is
   disabled
 * **extra homes**: each directory the `homes` entries resolve to, with its project, transcript count, OpenCode
