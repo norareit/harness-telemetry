@@ -78,5 +78,9 @@ timestamp: 2026-12-04T12:32:05Z
 - 2026-12-07T22:29:36Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, recorded hard-linked rollout files as
   a known limit of the spec, on the human's decline of `S1` of the review of a8ffea7, and qualified requirement 8's one
   resume point per file by it. The status stays `in-progress`
+- 2026-12-07T22:32:49Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `f729c1f` as a delta review
+  from `a8ffea7`. Returned `S6`, `P2` and `C3`. Blocking findings: `S6`, `C3`. The findings are in
+  `.reviews/0002-codex-source/review-2026-12-07T223215Z-openai-gpt-6.2-sol.md`. Did not verify real subagent,
+  priority-tier or resumed rollouts; the copied CLI rollout did not include them
 
 ## Amendments
