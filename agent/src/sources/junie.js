@@ -16,11 +16,12 @@
 // not stored. It routes every model through its own provider, so the provider
 // is the model's vendor, read from the name.
 
-import { lstat, readdir, readFile, stat } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileInHome, inputsFor, wellFormed } from "../homes.js";
 import { projectRootOf } from "../project.js";
 import { NO_CURSORS, readAppendedLines } from "./appended-lines.js";
+import { fileIdentity, firstPerFile, keepUnlinked } from "./file-identity.js";
 
 const HARNESS = "junie";
 
@@ -133,9 +134,7 @@ export async function listSessions(root) {
   for (const entry of entries) {
     if (!entry.name.startsWith("session-") || !(entry.isDirectory() || entry.isSymbolicLink())) continue;
     const listed = await listedSession(root, entry);
-    if (!listed) continue;
-    const kept = byIdentity.get(listed.identity);
-    if (!kept || (kept.viaLink && !listed.viaLink)) byIdentity.set(listed.identity, listed);
+    if (listed) keepUnlinked(byIdentity, listed.identity, listed);
   }
   return [...byIdentity.values()].map((listed) => listed.session);
 }
@@ -147,23 +146,17 @@ async function listedSession(root, entry) {
   const session = { sessionId: entry.name, dir, eventsPath: null, fileId: null };
   const log = join(dir, "events.jsonl");
   try {
-    const fileId = await identityOf(log);
+    const fileId = await fileIdentity(log);
     const viaLink = entry.isSymbolicLink() || (await lstat(log)).isSymbolicLink();
     return { session: { ...session, eventsPath: log, fileId }, viaLink, identity: fileId };
   } catch {
     // No events.jsonl, or a directory that cannot be entered.
   }
   try {
-    return { session, viaLink: entry.isSymbolicLink(), identity: await identityOf(dir) };
+    return { session, viaLink: entry.isSymbolicLink(), identity: await fileIdentity(dir) };
   } catch {
     return null;
   }
-}
-
-// Which file a path leads to. bigint, as an inode need not fit in a number.
-async function identityOf(path) {
-  const { dev, ino } = await stat(path, { bigint: true });
-  return `${dev}:${ino}`;
 }
 
 /**
@@ -229,12 +222,8 @@ async function sessionsToRead(config) {
     const sessions = await sessionsOf(input);
     found.push(...sessions.map((session) => ({ session, index, input })));
   }
-  const claimed = new Set();
-  return found.filter(({ session }) => {
-    if (claimed.has(session.fileId)) return false;
-    claimed.add(session.fileId);
-    return true;
-  });
+  const isFirst = firstPerFile();
+  return found.filter(({ session }) => isFirst(session));
 }
 
 async function* sessionEvents({ store, full, session, index, input, detectRoot }) {
