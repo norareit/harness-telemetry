@@ -74,3 +74,19 @@ test("no cursor is stored for a read that is not run to the end", async () => {
   }
   assert.equal(store.getFileCursor(path), null);
 });
+
+// A harness writes while the sync reads. Enough lines that the reader has not
+// reached the end of the file when it hands out the first one.
+test("what is appended during a read is left for the next run", async () => {
+  const store = memoryStore();
+  const lines = Array.from({ length: 50_000 }, (_, index) => `line ${index}`);
+  const path = fileWith(lines.join("\n") + "\nhalf");
+  const seen = [];
+  for await (const entry of readAppendedLines({ store, path, full: false })) {
+    if (!seen.length) appendFileSync(path, " done\nlater\n");
+    seen.push(entry);
+  }
+  assert.equal(seen.length, lines.length + 1);
+  assert.deepEqual([seen.at(-1).line, seen.at(-1).complete], ["half", false]);
+  assert.deepEqual((await read(store, path)).map((entry) => entry.line), ["half done", "later"]);
+});

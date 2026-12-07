@@ -28,5 +28,9 @@ timestamp: 2026-12-04T12:32:05Z
   The status stays `approved`
 - 2026-12-07T17:22:04Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-07T17:22:16Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added a task to the plan: the
+  shared line reader is to read no further than the size it saw at the start. As extracted, a file that grows while it
+  is read can leave the cursor inside a line, which the Junie keys, being byte offsets, cannot take. This changes the
+  Claude Code source too: lines appended during a read are now read by the next run rather than by both
 
 ## Amendments

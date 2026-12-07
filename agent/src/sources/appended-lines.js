@@ -9,7 +9,8 @@ import { createInterface } from "node:readline";
  * Each new line of `path`, as `{ line, offset, complete }`: `offset` is the byte
  * offset of the line's first byte, and `complete` is false only for a last line
  * that the file, as `stat` saw it, does not end in a newline. `full` ignores the
- * stored cursor.
+ * stored cursor. The file is read no further than the size `stat` saw: what a
+ * harness appends meanwhile is the next run's.
  *
  * The cursor is stored once the generator has run to the end, and never advances
  * past such an unterminated line, so the next run reads it again.
@@ -25,7 +26,7 @@ export async function* readAppendedLines({ store, path, full }) {
   if (startOffset === st.size) return; // nothing new
 
   const endsWithNewline = await fileEndsWithNewline(path, st.size);
-  const stream = createReadStream(path, { start: startOffset, encoding: "utf8" });
+  const stream = createReadStream(path, { start: startOffset, end: st.size - 1, encoding: "utf8" });
   const rl = createInterface({ input: stream, crlfDelay: Infinity });
 
   // A line is held back until the next one is read: only then is it known not to
@@ -43,11 +44,12 @@ export async function* readAppendedLines({ store, path, full }) {
 
   // If the file does not end in a newline, the last "line" may be a partial
   // record still being written. Roll the cursor back to before it.
-  const finalOffset = held && !endsWithNewline ? held.offset : consumed;
+  // `consumed` counts a newline the last line may not have had.
+  const finalOffset = held && !endsWithNewline ? held.offset : Math.min(consumed, st.size);
 
   store.setFileCursor(path, {
     inode: st.ino,
-    offset: Math.min(finalOffset, st.size),
+    offset: finalOffset,
     size: st.size,
   });
 }

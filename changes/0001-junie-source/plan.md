@@ -82,6 +82,10 @@ and every Junie test builds its sessions under a temporary directory (R14).
 - [x] Add `agent/test/appended-lines.test.js`: offsets of the lines from the start and from a cursor, an unterminated
   last line yielded with `complete: false` and the cursor left before it, a changed inode re-read from 0, and `full`
   ignoring the cursor (R8)
+- [x] Make `readAppendedLines` read no further than the size `stat` saw, with a test in
+  `agent/test/appended-lines.test.js` that appends to the file during a read. Without it, a file that grows during a
+  read can leave the cursor inside a line, and the byte offsets of a later read can then differ from those of a full
+  read (R2, R8). Commit it as `feature-0001 Read no further than the file's size at the start`
 - [ ] In `agent/test/helpers.js`, set `sources.junie` in `scratch()` to `{ enabled: true, root: <scratch>/junie,
   billing: "free" }`, so that no CLI test reads the real `~/.junie`, and add `junieSession(root, { id, events,
   summary, index })`, which writes `<root>/<id>/events.jsonl` from a list of lines, `summary.json` when given, and
