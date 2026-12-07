@@ -63,5 +63,11 @@ timestamp: 2026-12-04T12:32:05Z
   Junie was writing a session, where a summary that lags behind the events would show as a mismatch. Since the
   extraction of the line reader, the Claude Code source stores a file's cursor before it hands out that file's events
   instead of after; `sync` commits both in one transaction
+- 2026-12-07T18:26:34Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `3291fb7` as a full review.
+  Returned `S1`, `S2`, `S3`, `S4`, `S5`, `S6`, `S7`, `P1`, `C1`, `C2`, `C3`, and `C4`. Blocking findings: `S1`, `S2`,
+  `S3`, `S4`, `S5`, `S6`, `P1`, `C1`, `C2`, `C3`, `C4`. The findings are in
+  `.reviews/0001-junie-source/review-2026-12-07T182634Z-openai-gpt-6.2-sol.md`. Verified the suites and the
+  copied-session sync and doctor checks. Did not verify reconciliation on a real subagent session, a live write, or
+  Postgres shipping.
 
 ## Amendments
