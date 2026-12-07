@@ -26,5 +26,7 @@ timestamp: 2026-12-04T12:32:05Z
   summary.json or index.jsonl gives; none was seen, and the plan reads it as giving no events and no error, as
   requirement 9 has it, with the doctor check counting it without failing. The human may want to confirm that reading.
   The status stays `approved`
+- 2026-12-07T17:22:04Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments
