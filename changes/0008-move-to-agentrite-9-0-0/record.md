@@ -99,5 +99,8 @@ timestamp: 2026-12-07T01:03:26Z
   `.reviews/0008-move-to-agentrite-9-0-0/review-2026-12-07T135610Z-google-gemini-4-neon.md`. Did not verify the
   untracked pre-commit hook on the host, the second refresh run on the host, the Debian 13 sandbox image build, harness
   logins, or runs of the harnesses or review-merger
+- 2026-12-07T14:00:18Z [Codex, openai/gpt-6] as the reviewer, reviewed the unit at `370b702` for merging as a full
+  review. Returned `C1`. The findings are in `.reviews/0008-move-to-agentrite-9-0-0/review-2026-12-07T140018Z-gpt-6.md`.
+  Did not verify host hook installation, sandbox startup, harness launches and logins, or model-server reachability.
 
 ## Amendments
