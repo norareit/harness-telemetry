@@ -126,5 +126,18 @@ timestamp: 2026-12-04T12:32:05Z
   `.reviews/0001-junie-source/review-2026-12-07T201131Z-openai-gpt-6.2-sol.md`. Verified the suites and the
   copied-session sync and doctor checks. Did not verify reconciliation on a real subagent session, concurrent writing by
   Junie, or Postgres shipping.
+- 2026-12-07T20:13:12Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed `S1`, `S8` and `C5` of the
+  review of a03f4eb in 870ad5f and `C6` in 07ada8e, each accepted by the definition of the orchestrator. Files are told
+  apart by device and inode; `doctor` fails a compared session that has a response line without a time, counts a session
+  without a creation time as unread also when its lines have no time, and scans Claude Code transcripts with the shared
+  line reader; and a home's Junie sessions are summarized to a count and model names, once for both checks. This
+  replaces the earlier note that the dedupe scan still read with `node:readline`
+- 2026-12-07T20:13:12Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, saw the 5 tests of those findings
+  fail on 2bbc8f9, before the fixes: 334 of 339 tests passed there
+- 2026-12-07T20:13:12Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, ran the suites on the tree of
+  07ada8e: `npm test` passes 339 of 339, and so does `HOME=$(mktemp -d) npm test`. With HOME set to nothing, 338 pass
+  and the same older `expandHomes` test fails. On a new copy of the sandbox's Junie sessions, 69 events matched
+  `summary.json` per model and had the time of their line, `junie sessions` and `models priced` passed, and a second
+  sync recorded nothing
 
 ## Amendments

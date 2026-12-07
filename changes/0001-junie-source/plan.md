@@ -238,7 +238,7 @@ Tasks added from the review of a03f4eb, for the findings accepted by the definit
 - [x] Read the transcripts of the dedupe check with the shared line reader (`C5`)
 - [x] Summarize a home's Junie sessions to a count and the model names while reading, once for both checks that
   use them (`C6`)
-- [ ] Repeat the suites and the verification on a copy of a Junie home (R14)
+- [x] Repeat the suites and the verification on a copy of a Junie home (R14)
 
 ## Verification
 
