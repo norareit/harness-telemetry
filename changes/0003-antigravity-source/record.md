@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: approved
+status: in-progress
 timestamp: 2026-12-04T12:32:05Z
 ---
 
@@ -27,5 +27,7 @@ timestamp: 2026-12-04T12:32:05Z
   are read as the string map `custom_metadata` that the descriptors in the `agy` binary declare, and the watermark
   re-reads a conversation when its `last_modified_time` differs from the stored one, since the column's format is not
   documented. The status stays `approved`
+- 2026-12-07T23:28:22Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments
