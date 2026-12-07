@@ -205,6 +205,23 @@ and every Junie test builds its sessions under a temporary directory (R14).
     - under "Data model": what `message_id` is for Junie
 - [x] Run `npx agentrite wrap README.md` and commit (commit point 6)
 
+Tasks added from the review of 3291fb7, for the findings accepted by the definition of the orchestrator:
+
+- [x] Keep one mapping of Junie's counters for the parser and the reconciliation, and give the reading of one session
+  a function of its own, changing no behavior (`C1`, `C2`)
+- [ ] Rename the one-character variables and replace the em dashes and long lines the unit added (`C3`, `C4`)
+- [ ] Add the tests of the fixes below, failing (commit point)
+- [ ] One resume point per file across sessions roots: the first input to reach a file reads it (`S1`)
+- [ ] Split lines on the newline byte alone and count the bytes read, in `appended-lines.js`, and count a Claude Code
+  home's events through that reader (`S2`)
+- [ ] Take a response only with an agent that has a name and a kind, and an entry only when it is an object with a
+  model name (`S3`)
+- [ ] Count and reconcile the responses of a session without a creation time (`S4`)
+- [ ] `listSessions` lists a session directory without `events.jsonl` too, so that the reconciliation holds its
+  summary against no responses (`S5`)
+- [ ] `models priced` reads the Junie sessions of the extra homes as well, and the README says so (`S6`)
+- [ ] Store a Claude Code file's cursor after its events are handed out, as before the extraction (`P1`)
+
 ## Verification
 
 - [x] `npm test` in `agent/` passes, also run as `HOME=$(mktemp -d) npm test` (R14)

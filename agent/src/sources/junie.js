@@ -69,6 +69,18 @@ function wallClock(kind, id) {
   return new Date(time).toISOString().startsWith(written) ? time : null;
 }
 
+// Junie's counters, in a response and in a summary, and the field of each.
+const COUNTERS = {
+  inputTokens: "input_tokens",
+  cacheInputTokens: "cache_read_tokens",
+  cacheCreateTokens: "cache_write_5m_tokens",
+  outputTokens: "output_tokens",
+};
+
+function tokensOf(usage) {
+  return Object.fromEntries(Object.entries(COUNTERS).map(([counter, field]) => [field, usage?.[counter] ?? 0]));
+}
+
 /**
  * The events of one line of events.jsonl, one per `modelUsage` entry, or null
  * for a line that is not a response. `project` is the raw projectDir. Shared
@@ -103,11 +115,8 @@ function responseEvents(record, { sessionId, offset, createdAt, projectDir }) {
       project: projectDir,
       git_branch: null,
       is_sidechain: response.agent?.kind !== "MainAgent",
-      input_tokens: usage.inputTokens ?? 0,
-      output_tokens: usage.outputTokens ?? 0,
+      ...tokensOf(usage),
       reasoning_tokens: 0,
-      cache_read_tokens: usage.cacheInputTokens ?? 0,
-      cache_write_5m_tokens: usage.cacheCreateTokens ?? 0,
       cache_write_1h_tokens: 0,
     };
   });
@@ -203,20 +212,24 @@ export async function* extractJunie({ store, config, full = false }) {
   for (const input of inputsFor(HARNESS, config)) {
     const index = await readIndex(input.path, input.home);
     for (const session of await sessionsOf(input)) {
-      const meta = await sessionMeta(session, index, input.home);
-      // No event has a time without createdAt. The file is left unread, so that
-      // its cursor does not pass responses of a session not yet named anywhere.
-      if (meta.createdAt === null) continue;
-      const events = newEvents({ store, full, session, meta });
-      if (input.home) {
-        yield* homeEvents(events, input.project);
-        continue;
-      }
-      for await (const event of events) {
-        if (detectRoot) event.project = projectRootOf(event.project);
-        yield event;
-      }
+      yield* sessionEvents({ store, full, session, index, input, detectRoot });
     }
+  }
+}
+
+async function* sessionEvents({ store, full, session, index, input, detectRoot }) {
+  const meta = await sessionMeta(session, index, input.home);
+  // No event has a time without createdAt. The file is left unread, so that its
+  // cursor does not pass responses of a session not yet named anywhere.
+  if (meta.createdAt === null) return;
+  const events = newEvents({ store, full, session, meta });
+  if (input.home) {
+    yield* homeEvents(events, input.project);
+    return;
+  }
+  for await (const event of events) {
+    if (detectRoot) event.project = projectRootOf(event.project);
+    yield event;
   }
 }
 
@@ -270,14 +283,6 @@ export async function countHomeEvents(session, meta) {
   }
   return count;
 }
-
-// The summary's counters, and the event field each one is.
-const COUNTERS = {
-  inputTokens: "input_tokens",
-  cacheInputTokens: "cache_read_tokens",
-  cacheCreateTokens: "cache_write_5m_tokens",
-  outputTokens: "output_tokens",
-};
 
 /**
  * Every session under a root read in full, as the extractor reads it, and held
@@ -335,18 +340,17 @@ async function readResponses(session, meta) {
 
 // Totals as a map from `<agent> <model> <counter>` to a sum. The main agent is
 // "main" whatever it is called, as the summary keeps it apart from subagents.
-function addTotals(totals, agent, model, counts) {
-  for (const counter of Object.keys(COUNTERS)) {
-    const key = `${agent} ${model} ${counter}`;
-    totals.set(key, (totals.get(key) ?? 0) + (Number(counts[counter]) || 0));
+function addTotals(totals, agent, model, tokens) {
+  for (const field of Object.values(COUNTERS)) {
+    const key = `${agent} ${model} ${field}`;
+    totals.set(key, (totals.get(key) ?? 0) + (Number(tokens[field]) || 0));
   }
 }
 
 function totalsOfEvents(events) {
   const totals = new Map();
   for (const event of events) {
-    const counts = Object.fromEntries(Object.entries(COUNTERS).map(([counter, field]) => [counter, event[field]]));
-    addTotals(totals, event.is_sidechain ? `subagent ${event.agent}` : "main", event.model, counts);
+    addTotals(totals, event.is_sidechain ? `subagent ${event.agent}` : "main", event.model, event);
   }
   return totals;
 }
@@ -358,7 +362,7 @@ function totalsOfSummary(summary) {
     ...asList(summary.subagents).map((agent) => [`subagent ${agent?.name}`, agent]),
   ];
   for (const [label, agent] of agents) {
-    for (const usage of asList(agent?.modelUsage)) addTotals(totals, label, usage?.model ?? null, usage ?? {});
+    for (const usage of asList(agent?.modelUsage)) addTotals(totals, label, usage?.model ?? null, tokensOf(usage));
   }
   return totals;
 }
