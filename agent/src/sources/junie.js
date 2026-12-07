@@ -20,7 +20,7 @@ import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { fileInHome, inputsFor, wellFormed } from "../homes.js";
 import { projectRootOf } from "../project.js";
-import { readAppendedLines } from "./appended-lines.js";
+import { NO_CURSORS, readAppendedLines } from "./appended-lines.js";
 
 const HARNESS = "junie";
 
@@ -99,22 +99,24 @@ export function parseResponseLine(line, session) {
 function responseEvents(record, { sessionId, offset, createdAt, projectDir }) {
   const response = record?.event?.agentEvent;
   if (record?.kind !== "SessionA2uxEvent" || response?.kind !== "LlmResponseMetadataEvent") return null;
-  if (!Array.isArray(response.modelUsage)) return null;
+  const { agent, modelUsage } = response;
+  if (!Array.isArray(modelUsage) || typeof agent?.name !== "string" || typeof agent.kind !== "string") return null;
 
   const ts = junieTs({ taskId: record.taskId, sessionId, createdAt });
-  return response.modelUsage.flatMap((usage, index) => {
-    if (!usage || typeof usage !== "object") return [];
+  return modelUsage.flatMap((usage, index) => {
+    // An array or an empty object has no model name either.
+    if (typeof usage?.model !== "string" || !usage.model) return [];
     return {
       harness: HARNESS,
       session_id: sessionId,
       message_id: `${offset}:${index}`,
       ts,
       provider: providerFromModel(usage.model),
-      model: usage.model ?? null,
-      agent: response.agent?.name ?? null,
+      model: usage.model,
+      agent: agent.name,
       project: projectDir,
       git_branch: null,
-      is_sidechain: response.agent?.kind !== "MainAgent",
+      is_sidechain: agent.kind !== "MainAgent",
       ...tokensOf(usage),
       reasoning_tokens: 0,
       cache_write_1h_tokens: 0,
@@ -123,11 +125,13 @@ function responseEvents(record, { sessionId, offset, createdAt, projectDir }) {
 }
 
 /**
- * Every session under a sessions root that has an events.jsonl, as
- * `{ sessionId, dir, eventsPath }` in readdir order, each file once however many
- * paths lead to it. Of those paths, one reached without a symlink is kept, so
- * that a file keeps the path its cursor is stored under. A missing root is
- * empty, not an error. Shared with `doctor`.
+ * Every session directory under a sessions root, as `{ sessionId, dir,
+ * eventsPath, realEventsPath }` in readdir order, each once however many paths
+ * lead to its events.jsonl. Of those paths, one reached without a symlink is
+ * kept, so that a file keeps the path its cursor is stored under. Both events
+ * paths are null for a session without an events.jsonl, which has nothing to
+ * read but may have a summary. A missing root is empty, not an error. Shared
+ * with `doctor`.
  */
 export async function listSessions(root) {
   let entries;
@@ -140,24 +144,34 @@ export async function listSessions(root) {
 
   const byRealPath = new Map(); // a Map keeps the first listing's position on replace
   for (const entry of entries) {
-    if (!entry.name.startsWith("session-")) continue;
-    const dir = join(root, entry.name);
-    const eventsPath = join(dir, "events.jsonl");
-    let viaLink;
-    let real;
-    try {
-      await stat(eventsPath);
-      viaLink = entry.isSymbolicLink() || (await lstat(eventsPath)).isSymbolicLink();
-      real = await realpath(eventsPath);
-    } catch {
-      continue; // no events.jsonl, or a directory that cannot be entered
-    }
-    const kept = byRealPath.get(real);
-    if (!kept || (kept.viaLink && !viaLink)) {
-      byRealPath.set(real, { sessionId: entry.name, dir, eventsPath, viaLink });
-    }
+    if (!entry.name.startsWith("session-") || !(entry.isDirectory() || entry.isSymbolicLink())) continue;
+    const listed = await listedSession(root, entry);
+    if (!listed) continue;
+    const kept = byRealPath.get(listed.realPath);
+    if (!kept || (kept.viaLink && !listed.viaLink)) byRealPath.set(listed.realPath, listed);
   }
-  return [...byRealPath.values()].map(({ viaLink, ...session }) => session);
+  return [...byRealPath.values()].map((listed) => listed.session);
+}
+
+// One entry of a sessions root, with what tells two paths to it apart, or null
+// for a link that leads nowhere.
+async function listedSession(root, entry) {
+  const dir = join(root, entry.name);
+  const session = { sessionId: entry.name, dir, eventsPath: null, realEventsPath: null };
+  const log = join(dir, "events.jsonl");
+  try {
+    await stat(log);
+    const viaLink = entry.isSymbolicLink() || (await lstat(log)).isSymbolicLink();
+    const realPath = await realpath(log);
+    return { session: { ...session, eventsPath: log, realEventsPath: realPath }, viaLink, realPath };
+  } catch {
+    // No events.jsonl, or a directory that cannot be entered.
+  }
+  try {
+    return { session, viaLink: entry.isSymbolicLink(), realPath: await realpath(dir) };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -209,12 +223,26 @@ export async function sessionMeta(session, index, home) {
 
 export async function* extractJunie({ store, config, full = false }) {
   const detectRoot = config.project?.detectRoot !== false;
+  for (const { session, index, input } of await sessionsToRead(config)) {
+    yield* sessionEvents({ store, full, session, index, input, detectRoot });
+  }
+}
+
+// Every events.jsonl to read, with the input it belongs to. A file has one
+// resume point across inputs too: the first input to reach it keeps it.
+async function sessionsToRead(config) {
+  const found = [];
   for (const input of inputsFor(HARNESS, config)) {
     const index = await readIndex(input.path, input.home);
-    for (const session of await sessionsOf(input)) {
-      yield* sessionEvents({ store, full, session, index, input, detectRoot });
-    }
+    const sessions = await sessionsOf(input);
+    found.push(...sessions.map((session) => ({ session, index, input })));
   }
+  const claimed = new Set();
+  return found.filter(({ session }) => {
+    if (claimed.has(session.realEventsPath)) return false;
+    claimed.add(session.realEventsPath);
+    return true;
+  });
 }
 
 async function* sessionEvents({ store, full, session, index, input, detectRoot }) {
@@ -233,17 +261,18 @@ async function* sessionEvents({ store, full, session, index, input, detectRoot }
   }
 }
 
-// The sessions to read for one input. In a home only files that really are in it
-// are read, and a root that cannot be listed is skipped.
+// The sessions with an events.jsonl to read for one input. In a home only files
+// that really are in it are read, and a root that cannot be listed is skipped.
 async function sessionsOf(input) {
-  if (!input.home) return listSessions(input.path);
   let sessions;
   try {
     sessions = await listSessions(input.path);
-  } catch {
+  } catch (err) {
+    if (!input.home) throw err;
     return [];
   }
-  return sessions.filter((session) => fileInHome(input.home, session.eventsPath));
+  const logged = sessions.filter((session) => session.eventsPath);
+  return input.home ? logged.filter((session) => fileInHome(input.home, session.eventsPath)) : logged;
 }
 
 // The events of the complete lines added to a session's events.jsonl.
@@ -269,19 +298,16 @@ async function* homeEvents(events, project) {
   }
 }
 
-// Reading in full without touching any stored cursor, for doctor.
-const NO_CURSORS = { getFileCursor: () => null, setFileCursor: () => {} };
-
 /**
- * How many events a home's session gives, read in full the way the extractor
- * reads it. Rejects when events.jsonl cannot be read. For `doctor`.
+ * The events a home's session gives, read in full the way the extractor reads
+ * it. Rejects when events.jsonl cannot be read. For `doctor`.
  */
-export async function countHomeEvents(session, meta) {
-  let count = 0;
+export async function readHomeEvents(session, meta) {
+  const events = [];
   for await (const event of newEvents({ store: NO_CURSORS, full: true, session, meta })) {
-    if (meta.createdAt !== null && wellFormed(event)) count++;
+    if (meta.createdAt !== null && wellFormed(event)) events.push(event);
   }
-  return count;
+  return events;
 }
 
 /**
@@ -290,7 +316,8 @@ export async function countHomeEvents(session, meta) {
  *
  * `responses` counts response lines, `models` is the set of model names, and
  * each of `mismatches` names its session. A session with usage but no creation
- * time gives no events, so it is counted and not compared.
+ * time is compared like any other, and counted too, as the sync leaves it
+ * unread. A session without events.jsonl has no responses.
  */
 export async function reconcileSessions(root) {
   const sessions = await listSessions(root);
@@ -308,10 +335,7 @@ export async function reconcileSessions(root) {
     const responses = await readResponses(session, meta);
     const events = responses.flat();
     for (const { model } of events) if (model) result.models.add(model);
-    if (events.length && meta.createdAt === null) {
-      result.withoutCreatedAt++;
-      continue;
-    }
+    if (events.length && meta.createdAt === null) result.withoutCreatedAt++;
     result.responses += responses.length;
     const summary = await readSummary(session, null);
     if (!summary) {
@@ -327,6 +351,7 @@ export async function reconcileSessions(root) {
 // The events of each response line of a session. Without a creation time the
 // events have no meaningful `ts`, which no caller of this reads.
 async function readResponses(session, meta) {
+  if (!session.eventsPath) return [];
   const out = [];
   const lines = readAppendedLines({ store: NO_CURSORS, path: session.eventsPath, full: true });
   for await (const { line, offset, complete } of lines) {

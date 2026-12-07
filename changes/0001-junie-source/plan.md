@@ -52,7 +52,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
   `claude-code.js`
 - `agent/src/sources/claude-code.js`: uses the shared reader, no change of behavior
 - `agent/src/sources/junie.js` (new): `extractJunie`, `listSessions`, `parseResponseLine`, `junieTs`,
-  `providerFromModel`, `readIndex`, `readSummary`, `sessionMeta`, `countHomeEvents` and `reconcileSessions`
+  `providerFromModel`, `readIndex`, `readSummary`, `sessionMeta`, `readHomeEvents` and `reconcileSessions`
 - `agent/src/homes.js`: `junie` in `LAYOUT` (`.junie/sessions`) and `OWN_DEFAULT` (`src.root || "~/.junie/sessions"`)
 - `agent/src/config.js`: `sources.junie` default `{ enabled: true, root: "~/.junie/sessions", billing: "free" }`
 - `agent/config.example.json`: the `junie` source, and `.junie/sessions` in the `//homes` text
@@ -211,16 +211,16 @@ Tasks added from the review of 3291fb7, for the findings accepted by the definit
   a function of its own, changing no behavior (`C1`, `C2`)
 - [x] Rename the one-character variables and replace the em dashes and long lines the unit added (`C3`, `C4`)
 - [x] Add the tests of the fixes below, failing (commit point)
-- [ ] One resume point per file across sessions roots: the first input to reach a file reads it (`S1`)
-- [ ] Split lines on the newline byte alone and count the bytes read, in `appended-lines.js`, and count a Claude Code
+- [x] One resume point per file across sessions roots: the first input to reach a file reads it (`S1`)
+- [x] Split lines on the newline byte alone and count the bytes read, in `appended-lines.js`, and count a Claude Code
   home's events through that reader (`S2`)
-- [ ] Take a response only with an agent that has a name and a kind, and an entry only when it is an object with a
+- [x] Take a response only with an agent that has a name and a kind, and an entry only when it is an object with a
   model name (`S3`)
-- [ ] Count and reconcile the responses of a session without a creation time (`S4`)
-- [ ] `listSessions` lists a session directory without `events.jsonl` too, so that the reconciliation holds its
+- [x] Count and reconcile the responses of a session without a creation time (`S4`)
+- [x] `listSessions` lists a session directory without `events.jsonl` too, so that the reconciliation holds its
   summary against no responses (`S5`)
-- [ ] `models priced` reads the Junie sessions of the extra homes as well, and the README says so (`S6`)
-- [ ] Store a Claude Code file's cursor after its events are handed out, as before the extraction (`P1`)
+- [x] `models priced` reads the Junie sessions of the extra homes as well, and the README says so (`S6`)
+- [x] Store a Claude Code file's cursor after its events are handed out, as before the extraction (`P1`)
 
 ## Verification
 

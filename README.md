@@ -410,8 +410,9 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 * **extra homes**: each directory the `homes` entries resolve to, with its project, transcript count, OpenCode
   event count and Junie event count. Fails when an entry without `*` does not exist, when a transcript, database or
   Junie event log is there and cannot be read the way the extractor reads it, or when one was skipped because it is not
-  a file inside its home (the
-  file is named). Absent without `homes`. The checks above and "models priced" keep reading the device's own home only.
+  a file inside its home (the file is named). Absent without `homes`. The checks above and "models priced" keep reading
+  the device's own home only,
+  except that "models priced" reads the Junie sessions of the extra homes too.
 * **price table** — loads, model count, and which source won (`models.json` or OpenCode 2's catalogue). A source that is
   there but unusable (no usable rate card, or a catalogue without a valid `updatedAt`) is named and never wins on
   freshness; with no usable source the check fails
@@ -424,7 +425,7 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 * **override drift** — each pin vs the live table, reporting pins the table can no longer confirm rather than passing
   them silently
 * **no unpriced billable events** — every non-local event carries a rate card
-* **models priced**: every provider/model pair in use resolves, Junie's included
+* **models priced**: every provider/model pair in use resolves, Junie's included, those of the extra homes too
 * **postgres connection / postgres schema** — the DSN connects; `usage_event` and `usage_scenario` exist with no missing
   columns
 * **last sync / last ship** — how long since the agent last ran extraction to the end, and last shipped with nothing

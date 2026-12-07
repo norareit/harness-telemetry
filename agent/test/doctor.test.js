@@ -738,7 +738,7 @@ test("check 'junie sessions': no summary and no createdAt are counted, not faile
   junieSession(root, { id: "session-261203-180000-none", events: [responseLine()] });
   const result = await junieCheck(root);
   assert.equal(result.ok, true, result.detail);
-  assert.match(result.detail, /1 with usage and no summary\.json/);
+  assert.match(result.detail, /2 with usage and no summary\.json/); // both of them
   assert.match(result.detail, /1 with usage and no creation time/);
 });
 

@@ -3,7 +3,11 @@
 
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import { createInterface } from "node:readline";
+
+const NEWLINE = 0x0a;
+
+/** For reading a file in full without touching any stored cursor. */
+export const NO_CURSORS = { getFileCursor: () => null, setFileCursor: () => {} };
 
 /**
  * Each new line of `path`, as `{ line, offset, complete }`: `offset` is the byte
@@ -19,48 +23,32 @@ export async function* readAppendedLines({ store, path, full }) {
   const st = await stat(path);
   const cursor = full ? null : store.getFileCursor(path);
 
-  let startOffset = 0;
+  let offset = 0;
   if (cursor && cursor.inode === st.ino && cursor.offset <= st.size) {
-    startOffset = cursor.offset;
+    offset = cursor.offset;
   }
-  if (startOffset === st.size) return; // nothing new
+  if (offset === st.size) return; // nothing new
 
-  const endsWithNewline = await fileEndsWithNewline(path, st.size);
-  const stream = createReadStream(path, { start: startOffset, end: st.size - 1, encoding: "utf8" });
-  const rl = createInterface({ input: stream, crlfDelay: Infinity });
-
-  // A line is held back until the next one is read: only then is it known not to
-  // be the last, which is the only one that can be incomplete.
-  let consumed = startOffset;
-  let held = null;
-
-  for await (const line of rl) {
-    if (held) yield { ...held, complete: true };
-    held = { line, offset: consumed };
-    // +1 for the newline that readline stripped.
-    consumed += Buffer.byteLength(line, "utf8") + 1;
+  // Split on the bytes, so that offsets are those in the file. node:readline
+  // would also end a line at U+2028 and U+2029, which JSON may hold unescaped.
+  let pieces = []; // of the line being read
+  for await (const chunk of createReadStream(path, { start: offset, end: st.size - 1 })) {
+    let start = 0;
+    for (let end = chunk.indexOf(NEWLINE); end !== -1; end = chunk.indexOf(NEWLINE, start)) {
+      const bytes = Buffer.concat([...pieces, chunk.subarray(start, end)]);
+      yield { line: textOf(bytes), offset, complete: true };
+      offset += bytes.length + 1;
+      pieces = [];
+      start = end + 1;
+    }
+    pieces.push(chunk.subarray(start));
   }
-  if (held) yield { ...held, complete: endsWithNewline };
+  const unterminated = Buffer.concat(pieces);
+  if (unterminated.length) yield { line: textOf(unterminated), offset, complete: false };
 
-  // If the file does not end in a newline, the last "line" may be a partial
-  // record still being written. Roll the cursor back to before it.
-  // `consumed` counts a newline the last line may not have had.
-  const finalOffset = held && !endsWithNewline ? held.offset : Math.min(consumed, st.size);
-
-  store.setFileCursor(path, {
-    inode: st.ino,
-    offset: finalOffset,
-    size: st.size,
-  });
+  store.setFileCursor(path, { inode: st.ino, offset, size: st.size });
 }
 
-async function fileEndsWithNewline(path, size) {
-  if (size === 0) return true;
-  return new Promise((resolve, reject) => {
-    const s = createReadStream(path, { start: size - 1, end: size - 1 });
-    let byte = null;
-    s.on("data", (c) => (byte = c[0]));
-    s.on("end", () => resolve(byte === 0x0a));
-    s.on("error", reject);
-  });
+function textOf(bytes) {
+  return bytes.toString("utf8").replace(/\r$/, "");
 }

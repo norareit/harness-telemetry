@@ -21,9 +21,9 @@ import { PostgresSink } from "./sink-postgres.js";
 import { reconcile, listModels, readHomeDatabase, describeDatabase } from "./sources/opencode.js";
 import { parseRecord, providerOf, listTranscripts, countHomeEvents } from "./sources/claude-code.js";
 import {
-  countHomeEvents as countJunieHomeEvents,
   listSessions,
   providerFromModel,
+  readHomeEvents,
   readIndex,
   reconcileSessions,
   sessionMeta,
@@ -269,7 +269,7 @@ async function checkJunieSessions(ctx) {
     detail:
       `${sessions} sessions, ${responses} response events at ${ctx.jnRoot}` +
       (withoutSummary ? `; ${withoutSummary} with usage and no summary.json, not reconciled` : "") +
-      (withoutCreatedAt ? `; ${withoutCreatedAt} with usage and no creation time, not read` : "") +
+      (withoutCreatedAt ? `; ${withoutCreatedAt} with usage and no creation time, left unread by the sync` : "") +
       (mismatches.length
         ? `; ${mismatches.length} not reconciling with summary.json, first: ${mismatches[0]}`
         : ""),
@@ -452,9 +452,8 @@ async function checkModelsPriced(ctx) {
   if (ctx.ocEnabled && existsSync(ctx.ocDb)) {
     for (const pair of listModels(ctx.ocDb)) seenPairs.push(pair);
   }
-  if (ctx.jnEnabled && existsSync(ctx.jnRoot)) {
-    const { models } = await ctx.jnScan();
-    for (const model of models) seenPairs.push([providerFromModel(model), model]);
+  if (ctx.jnEnabled) {
+    for (const model of await junieModels(ctx)) seenPairs.push([providerFromModel(model), model]);
   }
   const unpriced = ctx.pricing.unpricedModels(seenPairs);
   return {
@@ -463,6 +462,17 @@ async function checkModelsPriced(ctx) {
       ? `no price entry for: ${unpriced.join(", ")} — add to pricing-overrides.json`
       : `all ${seenPairs.length} provider/model pairs in use resolve to a rate card`,
   };
+}
+
+// The models of the device's Junie sessions and of those of the extra homes,
+// where Junie mostly runs in a sandbox.
+async function junieModels(ctx) {
+  const models = new Set(existsSync(ctx.jnRoot) ? (await ctx.jnScan()).models : []);
+  for (const { home } of expandHomes(ctx.config.homes)) {
+    const { events } = await readHomeSessions(home);
+    for (const { model } of events) models.add(model);
+  }
+  return models;
 }
 
 async function checkPostgresConnection(ctx) {
@@ -670,7 +680,7 @@ async function checkExtraHomes(ctx) {
 
     if (ctx.jnEnabled) {
       const junie = await readHomeSessions(home);
-      parts.push(`${junie.events} junie events`);
+      parts.push(`${junie.events.length} junie events`);
       problems.push(...junie.problems);
     }
 
@@ -690,7 +700,7 @@ async function checkExtraHomes(ctx) {
 async function readHomeSessions(home) {
   const root = homeInputPath("junie", home);
   const problems = [];
-  let events = 0;
+  const events = [];
   let sessions = [];
   try {
     sessions = await listSessions(root);
@@ -698,13 +708,14 @@ async function readHomeSessions(home) {
     problems.push(`cannot list Junie sessions of ${home}: ${err.message}`);
   }
   const index = await readIndex(root, home);
-  for (const session of sessions) {
+  for (const session of sessions.filter(({ eventsPath }) => eventsPath)) {
     if (!fileInHome(home, session.eventsPath)) {
       problems.push(`skipped, not a file inside its home: ${session.eventsPath}`);
       continue;
     }
     try {
-      events += await countJunieHomeEvents(session, await sessionMeta(session, index, home));
+      const read = await readHomeEvents(session, await sessionMeta(session, index, home));
+      for (const event of read) events.push(event);
     } catch (err) {
       problems.push(`cannot read ${session.eventsPath}: ${err.message}`);
     }

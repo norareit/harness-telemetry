@@ -21,13 +21,11 @@
 // `model === "<synthetic>"` records (Claude Code's internal pseudo-model, e.g.
 // for quota messages) are dropped — they have no price and are not real usage.
 
-import { createReadStream } from "node:fs";
 import { lstat, readdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { fileInHome, inputsFor, wellFormed } from "../homes.js";
 import { projectRootOf } from "../project.js";
-import { readAppendedLines } from "./appended-lines.js";
+import { NO_CURSORS, readAppendedLines } from "./appended-lines.js";
 
 const HARNESS = "claude-code";
 
@@ -79,12 +77,10 @@ async function* readHomeTranscript({ store, path, full, project }) {
  * transcript the extractor gives up on is reported rather than counted.
  */
 export async function countHomeEvents(path) {
-  const rl = createInterface({
-    input: createReadStream(path, { encoding: "utf8" }),
-    crlfDelay: Infinity,
-  });
   const byRequest = new Map();
-  for await (const line of rl) keepFullest(byRequest, parseRecord(line), wellFormed);
+  for await (const { line } of readAppendedLines({ store: NO_CURSORS, path, full: true })) {
+    keepFullest(byRequest, parseRecord(line), wellFormed);
+  }
   return byRequest.size;
 }
 
@@ -172,10 +168,18 @@ async function* readFileIncremental({ store, path, full, accept = acceptAll }) {
   // on a later run updates the stored event. An unterminated last line is parsed
   // too: it gives an event only when it already is a whole record.
   const byRequest = new Map();
-  for await (const { line } of readAppendedLines({ store, path, full })) {
+  // The cursor is held until the events are handed out: a caller that stops
+  // before the last one leaves the file to be read again.
+  let storeCursor = () => {};
+  const heldStore = {
+    getFileCursor: (file) => store.getFileCursor(file),
+    setFileCursor: (file, cursor) => (storeCursor = () => store.setFileCursor(file, cursor)),
+  };
+  for await (const { line } of readAppendedLines({ store: heldStore, path, full })) {
     keepFullest(byRequest, parseRecord(line), accept);
   }
   for (const rec of byRequest.values()) yield rec.event;
+  storeCursor();
 }
 
 // Dedupe within a batch, keeping per request the accepted record with the most
