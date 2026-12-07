@@ -71,8 +71,8 @@ rejected and no compaction was seen, and one turn was aborted.
    `session_id`.
 8. A run reads only what was added to a rollout file since the previous run, and a line that is not complete yet is
    left for the next run. Model and session fields needed by a record further on in the file are known to a run that
-   starts there. A file has one resume point however many paths reach it, and the first sync after the change reads
-   every rollout file already on disk.
+   starts there. A file has one resume point however many paths reach it, hard links excepted as the known limits give,
+   and the first sync after the change reads every rollout file already on disk.
 9. Codex is a source in the configuration like the others, with `enabled`, the sessions directory, and `billing`
    defaulting to `free`. `enabled` and `billing` apply to the extra homes too.
 10. Extra homes are read for Codex too, under `.codex/sessions`, with the rules every home has: the content is
@@ -134,6 +134,12 @@ rejected and no compaction was seen, and one turn was aborted.
       nothing; one deleted before loses what the sync had not read, which with the five-minute timer happens only
       while the agent is stopped
     * Other tiers. Only `default` and `priority` were seen. A turn on another tier is recorded under its base model
+    * Hard-linked rollout files. Codex was not seen to make hard links. When one rollout file is reached through hard
+      links under more than one path, and a later run reads it by another path than an earlier one, the file gets a
+      second resume point and is read again from its start; its records keep their keys, so nothing is counted
+      twice, though its events may move to the project of the other path. Supporting them would key the resume point
+      by file identity, where an inode reused after a deletion could make a run skip the start of a new file. Declined
+      after the first review, as for Junie in unit 0001
 
 ## Non-goals
 

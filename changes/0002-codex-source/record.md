@@ -74,5 +74,9 @@ timestamp: 2026-12-04T12:32:05Z
   passed 380 of 380 with none skipped, and the same with `HOME` set to an empty directory. A sync of a new copy of the
   sandbox's Codex `sessions`, set up as before, stored 14 events for 14 records, `codex sessions` passed and a second
   sync stored nothing. The live installation was not touched
+- 2026-12-07T22:29:36Z [human] decided the proposed decline of `S1`: declined
+- 2026-12-07T22:29:36Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, recorded hard-linked rollout files as
+  a known limit of the spec, on the human's decline of `S1` of the review of a8ffea7, and qualified requirement 8's one
+  resume point per file by it. The status stays `in-progress`
 
 ## Amendments
