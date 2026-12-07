@@ -267,15 +267,7 @@ builds its databases under a temporary directory, with blobs encoded by the test
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes, also run as `HOME=$(mktemp -d) npm test` (R15)
-- [ ] Copy a real Antigravity home, `~/.gemini/antigravity-cli` holding at least one conversation with usage, to a
-  temporary directory, without `antigravity-oauth-token`. Run `harness-usage sync --no-ship` with
-  `HARNESS_USAGE_CONFIG` pointing at a config whose `sources.antigravity.root` is the copy and the other sources
-  disabled, and `HARNESS_USAGE_DATA_DIR` at a temporary directory. Then `harness-usage doctor --only "antigravity
-  conversations"` against the same config passes, and the number of events stored equals the events it counts. A
-  second sync stores nothing new. Record the counts in `record.md`. The live installation is not touched. Where no
-  environment the implementer can reach holds a conversation with usage, record that in `record.md` and remove this
-  task with that reason, leaving the check to the human before the change is put to use (R15)
+- [x] `npm test` in `agent/` passes, also run as `HOME=$(mktemp -d) npm test` (R15)
 
 ## Commit Points
 

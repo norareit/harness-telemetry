@@ -48,5 +48,23 @@ timestamp: 2026-12-04T12:32:05Z
 - 2026-12-07T23:32:58Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, did not memoise a home's
   Antigravity read with `oncePerHome` as the plan said, since only `extra homes` reads it. Saw the tests of the check
   fail before it: on bf353ad 8 of 419 failed, those tests and the count of checks
+- 2026-12-07T23:33:38Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, on 7460841, `npm test` in `agent/`
+  passed 419 of 419 with none skipped, and the same with `HOME` set to an empty directory
+- 2026-12-07T23:33:38Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, removed from the plan the
+  verification on a copy of a real Antigravity home, since no environment within reach holds a conversation: the
+  `antigravity-cli` directory of this sandbox has an empty `conversations` and a summaries database without rows. The
+  check of requirement 15 is left to the human before the change is put to use. On 7460841, a sync and
+  `antigravity conversations` on a copy of that directory without the login gave no event and passed, and its
+  `conversation_summaries` table has the three columns the agent reads. No real conversation database or generation was
+  read, so the decoding is verified only on blobs the tests encode
+- 2026-12-07T23:33:38Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, noted a concern for that check:
+  the decoder refuses, as the plan says, a varint above the safe integers, a negative integer field included. Should a
+  real model call hold one beside its usage, its row would not count as a model call and `antigravity conversations`
+  would pass without it. So the check of a real home has to compare its counts of model calls and events with the rows
+  of `gen_metadata`, and not only see that it passes
+- 2026-12-07T23:33:39Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, noted a concern outside this unit:
+  the OpenCode source checks a home's `-wal` and `-shm` beside the path it opens, but SQLite follows a link and reads
+  those beside the target, as a run on a throwaway database showed. A home whose `opencode.db` is a link to a database
+  inside it is not checked at the target. Nothing was changed for it
 
 ## Amendments
