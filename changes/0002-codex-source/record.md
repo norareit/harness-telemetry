@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-04T12:32:05Z
 ---
 
@@ -103,5 +103,6 @@ timestamp: 2026-12-04T12:32:05Z
   from `f729c1f`. Returned no findings. Blocking findings: none. The findings are in
   `.reviews/0002-codex-source/review-2026-12-07T230842Z-openai-gpt-6.2-sol.md`. Did not verify real subagent,
   priority-tier or resumed rollouts; the copied CLI rollout did not include them
+- 2026-12-07T23:20:07Z [human] set the unit to implemented, on the review at `07de002`. The status is `implemented`
 
 ## Amendments
