@@ -1,5 +1,5 @@
-// Shared test helpers. No test reads the real ~/.cache, ~/.claude, ~/.junie,
-// ~/.local/share/opencode or the real config — each is given a synthetic table
+// Shared test helpers. No test reads the real ~/.cache, ~/.claude, ~/.codex,
+// ~/.junie, ~/.local/share/opencode or the real config — each is given a synthetic table
 // object or pointed at a fixture through HARNESS_USAGE_CONFIG /
 // HARNESS_USAGE_DATA_DIR.
 
@@ -67,6 +67,7 @@ export function scratch() {
   const ccRoot = join(dir, "cc");
   mkdirSync(join(ccRoot, "proj"), { recursive: true });
   const junieRoot = join(dir, "junie");
+  const codexRoot = join(dir, "codex");
 
   const defaults = {
     device: "testdev",
@@ -75,6 +76,7 @@ export function scratch() {
       "claude-code": { enabled: true, root: ccRoot, billing: "free" },
       opencode: { enabled: false },
       junie: { enabled: true, root: junieRoot, billing: "free" },
+      codex: { enabled: true, root: codexRoot, billing: "free" },
     },
     // catalogDb null: the CLI must not read the real OpenCode database (plan 025).
     pricing: { modelsJson: FIXTURE_MODELS, catalogDb: null, overrides: null },
@@ -123,6 +125,7 @@ export function scratch() {
     configPath,
     ccRoot,
     junieRoot,
+    codexRoot,
     writeConfig,
     writeOverrides,
     writeTranscript,
@@ -300,6 +303,76 @@ export function responseLine({ agent = JUNIE_MAIN, modelUsage, timestampMs = JUN
   const event = { state: "IN_PROGRESS", agentEvent };
   return { kind: "SessionA2uxEvent", event, taskId: "task-261203-171500-abcd", timestampMs };
 }
+
+export const CODEX_SESSION = "01a250c8-0000-7000-8000-000000000001";
+export const CODEX_TIME = "2026-12-07T13:54:09.448Z";
+
+/**
+ * A rollout file <root>/<YYYY>/<MM>/<DD>/<name> from `lines` (each an object, or
+ * a string written as it is). Returns its path.
+ */
+export function codexRollout(root, { date = "2026-12-07", name = "rollout-2026-12-07T13-53-49-a.jsonl", lines = [] }) {
+  const dir = join(root, ...date.split("-"));
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, name);
+  const asText = (line) => (typeof line === "string" ? line : JSON.stringify(line));
+  writeFileSync(path, lines.map((line) => `${asText(line)}\n`).join(""));
+  return path;
+}
+
+const codexLine = (type, payload, timestamp = CODEX_TIME) => ({ timestamp, ordinal: 0, type, payload });
+
+/** The `session_meta` line of a rollout; `over` overrides its payload. */
+export const codexSessionMeta = (over = {}) =>
+  codexLine("session_meta", {
+    id: CODEX_SESSION,
+    cwd: "/work",
+    git: { branch: "main" },
+    model_provider: "openai",
+    source: "cli",
+    ...over,
+  });
+
+export const codexTurnContext = (model = "gpt-6.1-sol") => codexLine("turn_context", { model, cwd: "/work" });
+
+export const codexThreadSettings = (serviceTier) =>
+  codexLine("event_msg", { type: "thread_settings_applied", thread_settings: { service_tier: serviceTier } });
+
+/** The six counters of one response, as Codex reports them. */
+export const codexUsage = (over = {}) => ({
+  input_tokens: 1000,
+  cached_input_tokens: 600,
+  cache_write_input_tokens: 0,
+  output_tokens: 300,
+  reasoning_output_tokens: 120,
+  total_tokens: 1300,
+  ...over,
+});
+
+/**
+ * One `token_usage_record` line. `over` overrides its payload (a key set to
+ * undefined is left out of the file), `timestamp` the line's time.
+ */
+export const codexUsageRecord = (over = {}, { timestamp } = {}) => {
+  const usage = "usage" in over ? over.usage : codexUsage();
+  const payload = {
+    session_id: CODEX_SESSION,
+    thread_id: CODEX_SESSION,
+    turn_id: "turn-1",
+    response_id: "resp_1",
+    usage,
+    turn_token_usage: usage,
+    thread_token_usage: usage,
+    ...over,
+  };
+  return codexLine("token_usage_record", payload, timestamp);
+};
+
+export const codexTokenCount = () =>
+  codexLine("event_msg", {
+    type: "token_count",
+    info: { last_token_usage: codexUsage(), total_token_usage: codexUsage() },
+  });
 
 function deepMerge(base, over) {
   for (const [k, v] of Object.entries(over || {})) {

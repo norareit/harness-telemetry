@@ -73,14 +73,14 @@ test builds its rollouts under a temporary directory (R13).
 
 ## Tasks
 
-- [ ] Move `identityOf` from `agent/src/sources/junie.js` into the new `agent/src/sources/file-identity.js` as
+- [x] Move `identityOf` from `agent/src/sources/junie.js` into the new `agent/src/sources/file-identity.js` as
   `fileIdentity(path)` (device and inode of `stat` with `bigint`, as `"<dev>:<ino>"`), together with the two choices
   `junie.js` makes with it: `keepUnlinked(byIdentity, identity, listed)`, which sets `listed` (an object with
   `viaLink`) in the map when the identity is absent or the kept entry was reached through a link and `listed` was not,
   and `firstPerFile()`, which returns a filter that passes an entry only the first time its `fileId` is seen.
   `listSessions` and `sessionsToRead` of `junie.js` use them. The Junie tests pass unchanged. Commit it alone as
   `feature-0002 Share the identity of a file between the sources that list files` (R8, R10)
-- [ ] In `agent/test/helpers.js`, set `sources.codex` in `scratch()` to `{ enabled: true, root: <scratch>/codex,
+- [x] In `agent/test/helpers.js`, set `sources.codex` in `scratch()` to `{ enabled: true, root: <scratch>/codex,
   billing: "free" }` and return it as `codexRoot`, so that no CLI test reads the real `~/.codex`; add
   `codexRollout(root, { date, name, lines })`, which writes `<root>/<YYYY>/<MM>/<DD>/<name>` from a list of objects,
   and line builders in Codex's shape: `codexSessionMeta(over)` (`id`, `cwd`, `git.branch`, `model_provider` `openai`,
@@ -88,7 +88,7 @@ test builds its rollouts under a temporary directory (R13).
   `thread_settings_applied`), `codexUsageRecord(over)` (with `session_id`, `thread_id`, `turn_id`, `response_id`,
   `usage`, `turn_token_usage`, `thread_token_usage`) and `codexTokenCount()`, each line with a `timestamp` and an
   `ordinal` (R13)
-- [ ] Write `agent/test/codex.test.js` with these tests, which fail until the reader exists:
+- [x] Write `agent/test/codex.test.js` with these tests, which fail until the reader exists:
     - a file with `session_meta`, `turn_context`, three `token_usage_record` and two `token_count` lines gives three
       events with `harness` `codex`, `session_id` the record's `session_id` and `message_id` its `response_id`, and
       no event for a `token_count` line (R1, R2)
@@ -126,9 +126,9 @@ test builds its rollouts under a temporary directory (R13).
       files read, its cursor not stored; a home that is also reached through a second entry is read once (R10)
     - the test file sets no `HOME` of its own and reads nothing outside its temporary directories, so it passes with
       `HOME` empty (R13)
-- [ ] Add to `agent/test/homes.test.js` that `inputsFor("codex", config)` gives the configured root, then
+- [x] Add to `agent/test/homes.test.js` that `inputsFor("codex", config)` gives the configured root, then
   `<home>/.codex/sessions` per home (R9, R10)
-- [ ] Commit the tests above (commit point 2)
+- [x] Commit the tests above (commit point 2)
 - [ ] Add `codex` to `LAYOUT` and `OWN_DEFAULT` in `agent/src/homes.js`, `sources.codex` to the defaults in
   `agent/src/config.js`, and the `codex` source to `agent/config.example.json` with an `//enabled` note as Junie's
   has, and `.codex/sessions` named in the `//homes` text (R9, R10)
@@ -223,9 +223,9 @@ test builds its rollouts under a temporary directory (R13).
 
 ## Commit Points
 
-- [ ] `feature-0002 Share the identity of a file between the sources that list files`: the refactoring of
+- [x] `feature-0002 Share the identity of a file between the sources that list files`: the refactoring of
   `junie.js`, every test passing
-- [ ] `feature-0002 Add the tests of the Codex reader`: the helpers, `codex.test.js` and `homes.test.js`, the new
+- [x] `feature-0002 Add the tests of the Codex reader`: the helpers, `codex.test.js` and `homes.test.js`, the new
   tests failing
 - [ ] `feature-0002 Read Codex rollout files`: the source, its configuration and its place in the sync
 - [ ] `feature-0002 Add the tests of the Codex doctor check`: the new doctor tests failing

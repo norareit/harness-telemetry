@@ -320,3 +320,13 @@ test("inputsFor: junie reads the configured root, then .junie/sessions of each h
     { path: join(home, ".junie", "sessions"), project: "a", home },
   ]);
 });
+
+test("inputsFor: codex reads the configured root, then .codex/sessions of each home", () => {
+  const dir = mkTmp();
+  const home = mk(dir, "homes", "a");
+  const config = { sources: { codex: { root: join(dir, "own") } }, homes: [{ home }] };
+  assert.deepEqual(inputsFor("codex", config), [
+    { path: join(dir, "own"), project: null, home: null },
+    { path: join(home, ".codex", "sessions"), project: "a", home },
+  ]);
+});
