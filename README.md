@@ -1,7 +1,7 @@
 # harness-telemetry
 
-Per-session token usage and (potential) cost for **Claude Code** and **OpenCode**, across every device, on one Grafana
-dashboard — while keeping a readable, parseable copy of the data on each device.
+Per-session token usage and (potential) cost for **Claude Code**, **OpenCode** and **Junie CLI**, across every device,
+on one Grafana dashboard — while keeping a readable, parseable copy of the data on each device.
 
 Local-first: a short-lived per-device agent reads each harness's own on-disk state, normalizes it, writes a local JSONL
 archive, and upserts to Postgres on a server over Tailscale. Grafana queries Postgres. Extraction and shipping are
@@ -11,22 +11,51 @@ independent — the archive is written even with no network, and a backlog drain
                  ┌────────────── each device ───────────────┐
   ~/.claude/projects/**/*.jsonl ─┐                             │
   ~/.local/share/opencode.db  ───┤─▶ harness-usage (agent) ────┼─▶ ~/.local/share/harness-usage/
-  ~/.cache/opencode/models.json ─┘         │  every 5 min      │       events/YYYY-MM-DD.jsonl
-                                           │                   │       state.sqlite (cursors + outbox)
+  ~/.junie/sessions/*/ ──────────┤         │  every 5 min      │       events/YYYY-MM-DD.jsonl
+  ~/.cache/opencode/models.json ─┘         │                   │       state.sqlite (cursors + outbox)
                                            ▼                   │
                               Postgres 17 on the server   ◀────┘   (Tailscale, idempotent upsert)
                                            ▼
                                    Grafana dashboard
 ```
 
-The two harness paths are those of the user who runs the agent. The same two are read under every directory listed in
-`homes` ([extra homes](#extra-homes)), for harnesses that run with another home, such as one in a container.
+The three harness paths are those of the user who runs the agent. The same three are read under every directory listed
+in `homes` ([extra homes](#extra-homes)), for harnesses that run with another home, such as one in a container.
 
 OpenCode 1 and OpenCode 2 use the same database path with different tables, and the agent reads both (plan 025): the
 1.x tables, the 2.x tables, or both in a 1.x database that OpenCode 2 has converted, without counting a converted
 message twice. OpenCode 2 no longer writes `models.json`: it keeps the price catalogue in its database, and the agent
 uses whichever of the two is fresher. OpenCode 2 also keeps its logins in that database, so a copy of an OpenCode 2
 home holds credentials: keep such a copy private.
+
+## The Junie source
+
+The agent reads Junie CLI's sessions in `~/.junie/sessions` (`sources.junie.root`), which is also where the Junie that
+JetBrains Air starts from IntelliJ writes. `enabled` and `billing` (default `free`) are set under `sources.junie`. On a
+device without Junie, set `enabled` to `false`, or `doctor` fails on the missing directory.
+
+* **Where.** `<session>/events.jsonl`, one event per entry of the `modelUsage` of each LLM response in it. The
+  session's creation time and project directory come from its `summary.json`, and from `index.jsonl` when it has none.
+  A session that has neither yet is left for a later run. Only what was added since the last run is read, and a line
+  still being written is left for the next.
+* **Key.** `session_id` is the session directory's name, and `message_id` is `<byte offset of the line>:<index of the
+  entry>`, as a response has no id of its own.
+* **Tokens.** `inputTokens` → `input_tokens`, `cacheInputTokens` → `cache_read_tokens`, `cacheCreateTokens` →
+  `cache_write_5m_tokens` (Junie reports no TTL), `outputTokens` → `output_tokens`. `reasoning_tokens` and
+  `cache_write_1h_tokens` are 0, and a missing counter is 0.
+* **Time.** The start of the response's task, not of the response. The task id holds local time, and the session's
+  offset from UTC is the session id's time minus its creation time, rounded to 15 minutes. A task id or session id
+  that does not parse, or a result more than a minute before the session was created, gives the creation time. A
+  session that runs across a change to or from daylight saving time has its later tasks an hour off.
+* **Provider.** Junie routes every model through its own provider, so the provider comes from the model name: `claude-`
+  → `anthropic`, `gpt-` and the `o` series → `openai`, `gemini-` → `google`. Any other name has none, stays unpriced
+  and fails `doctor`'s "models priced". `gpt-4.1-2025-04-14` and `gpt-4.1-mini-2025-04-14` are priced through
+  `pricing-overrides.json` at the rates of the undated names.
+* **Other fields.** `project` is the repository root of the session's project directory, `git_branch` is empty, `agent`
+  is the agent's name and `is_sidechain` is true for every agent but the main one. Junie's own cost figure is not
+  stored.
+
+A Junie home holds the login in `.junie/secure_credentials.json`, so keep a copy of one private.
 
 ## Layout
 
@@ -43,7 +72,7 @@ home holds credentials: keep such a copy private.
 
 ## How it works
 
-The agent is a **normalizer**. Each harness records usage in its own shape; `harness-usage` converts both into one
+The agent is a **normalizer**. Each harness records usage in its own shape; `harness-usage` converts each into one
 canonical row, prices it, and stores it in three places: a JSONL archive, a local SQLite outbox, and Postgres.
 
 ### Raw → canonical: three transformations
@@ -88,7 +117,8 @@ string, and `COLUMNS = FIELD_ORDER`, so every field is a column in the same orde
 
 ```
 cli.js ──▶ sync.js ──┬──▶ sources/claude-code.js ─┐
-                     │    sources/opencode.js  ───┴──▶ raw events
+                     │    sources/opencode.js  ───┤
+                     │    sources/junie.js  ──────┴──▶ raw events
                      ├──▶ pricing.js        cost is computed HERE
                      ├──▶ valuation.js      freeze/reprice policy (what a row's cost SHOULD be)
                      ├──▶ record.js         canonical shape (FIELD_ORDER)
@@ -147,7 +177,7 @@ Always open it `{readOnly: true}` — the timer may be mid-sync, and SQLite read
 |---|---|
 | `outbox` | one row per event, `payload` = the canonical JSON, `synced` = shipped yet |
 | `outbox_scenario` | one row per (event, scenario) counterfactual |
-| `cc_cursor` | per-transcript `(inode, byte offset)` resume points |
+| `cc_cursor` | per-file `(inode, byte offset)` resume points, of Claude Code transcripts and Junie event logs |
 | `kv` | the OpenCode `time_updated` watermark |
 | `archived` | hash per event deciding whether a JSONL line needs appending |
 
@@ -276,8 +306,9 @@ aborts to it via an `EXIT` trap, so a launch failure shows as `Failed`, not the 
 
 ### Extra homes
 
-The agent reads the Claude Code transcripts and the OpenCode database of the user who runs it (`sources`). A harness
-that runs with another home is invisible to it: one in a container whose home is mounted from the host, one under a
+The agent reads the Claude Code transcripts, the OpenCode database and the Junie sessions of the user who runs it
+(`sources`). A harness that runs with another home is invisible to it: one in a container whose home is mounted from the
+host, one under a
 second `CLAUDE_CONFIG_DIR`, a home directory synced from another machine. List such directories under `homes` in
 `config.json`:
 
@@ -290,7 +321,9 @@ second `CLAUDE_CONFIG_DIR`, a home directory synced from another machine. List s
 
 * `home` is a directory laid out like a user's home. `~` is expanded, and a path segment that is exactly `*` matches
   every directory at that level (a symlink to a directory is not matched). There is no other wildcard syntax.
-* Under each one the agent reads `.claude/projects` and `.local/share/opencode/opencode.db`. A missing one is skipped.
+* Under each one the agent reads `.claude/projects`, `.local/share/opencode/opencode.db` and `.junie/sessions`. A
+  missing one is skipped. A Junie home holds the login in `.junie/secure_credentials.json`, so keep a copy of one
+  private.
 * Every event from a home is filed under `project`: the working directory recorded in such a home is a path inside a
   container (`/work`, say) and means nothing on this device. `~` is expanded, so `project` can be the real path of the
   project here, which makes the rows identical to those of sessions run on the host. Without it, the home directory's
@@ -332,7 +365,8 @@ The first run is 2 minutes after login (`OnStartupSec`, not `OnBootSec`, which c
 fires if login is later than that; plan 012), then every 5 minutes. After updating the repo, re-copy the timer,
 `daemon-reload` and `systemctl --user restart harness-usage.timer`. User timers only run while the user has a login
 session (`Linger=no`). That is fine: new data only appears while someone is logged in using the harnesses, and
-anything missed self-heals on the next run. Run `sudo loginctl enable-linger $USER` only if headless operation is ever wanted.
+anything missed self-heals on the next run. Run `sudo loginctl enable-linger $USER` only if headless operation is ever
+wanted.
 
 **macOS — launchd LaunchAgent:**
 
@@ -368,9 +402,15 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
   converted it, the conversion phase; per-message token sums match the rollup columns: `session` for 1.x, and
   `session_v2` for every 2.x session, summing its 1.x messages (which alone still hold a converted session's compaction
   calls' tokens) and its messages that exist only in 2.x
-* **extra homes** — each directory the `homes` entries resolve to, with its project, transcript count and OpenCode
-  event count. Fails when an entry without `*` does not exist, when a transcript or database is there and cannot
-  be read the way the extractor reads it, or when one was skipped because it is not a file inside its home (the
+* **junie sessions** — the number of sessions and response events, and per session with a `summary.json` the response
+  events summed per agent and model against its totals: the main agent's and each subagent's. A mismatch fails and
+  names the session, as does a summary with usage beside an `events.jsonl` without a response, which is how a change of
+  Junie's format would show. Sessions with usage and no `summary.json`, or no creation time anywhere, are counted and
+  do not fail it. Fails when the sessions directory is missing; absent when the source is disabled
+* **extra homes** — each directory the `homes` entries resolve to, with its project, transcript count, OpenCode
+  event count and Junie event count. Fails when an entry without `*` does not exist, when a transcript, database or
+  Junie event log is there and cannot be read the way the extractor reads it, or when one was skipped because it is not
+  a file inside its home (the
   file is named). Absent without `homes`. The checks above and "models priced" keep reading the device's own home only.
 * **price table** — loads, model count, and which source won (`models.json` or OpenCode 2's catalogue). A source that is
   there but unusable (no usable rate card, or a catalogue without a valid `updatedAt`) is named and never wins on
@@ -384,7 +424,7 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 * **override drift** — each pin vs the live table, reporting pins the table can no longer confirm rather than passing
   them silently
 * **no unpriced billable events** — every non-local event carries a rate card
-* **models priced** — every provider/model pair in use resolves
+* **models priced** — every provider/model pair in use resolves, Junie's included
 * **postgres connection / postgres schema** — the DSN connects; `usage_event` and `usage_scenario` exist with no missing
   columns
 * **last sync / last ship** — how long since the agent last ran extraction to the end, and last shipped with nothing
@@ -630,7 +670,8 @@ device's outbox. A fix that should last belongs in the outbox, the way `agent/sc
 One fact row per LLM API response, PK `(harness, session_id, message_id)` — so re-syncing and overlapping runs are
 idempotent. For Claude Code `message_id` is the API `requestId` (the dedupe key: Claude Code repeats `message.usage` on
 every content-block record; summing naively overcounts output ~127% and cache-creation ~121%). For OpenCode it is the
-message row id (no dedupe needed).
+message row id (no dedupe needed). For Junie it is the byte offset of the response's line in `events.jsonl` and the
+index of its `modelUsage` entry (see [The Junie source](#the-junie-source)).
 
 ```
 harness device session_id message_id ts

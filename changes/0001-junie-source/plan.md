@@ -191,7 +191,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
   them in the same pass as the reconciliation, memoised on the context as `ccScan` is (R4, R12)
 - [x] Run `npm test` in `agent/`: everything passes
 - [x] Commit the doctor change (commit point 5)
-- [ ] Update `README.md` (R13):
+- [x] Update `README.md` (R13):
     - the opening paragraph and the diagram name Junie and `~/.junie/sessions`
     - a section on the Junie source: where it reads (`events.jsonl` per session, `summary.json` and `index.jsonl` for
       the creation time and project), the key (session directory, byte offset and entry index), the token mapping,
@@ -203,7 +203,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
     - under "doctor checks": `junie sessions`, the Junie count of `extra homes`, and that `models priced` reads Junie
       too
     - under "Data model": what `message_id` is for Junie
-- [ ] Run `npx agentrite wrap README.md` and commit (commit point 6)
+- [x] Run `npx agentrite wrap README.md` and commit (commit point 6)
 
 ## Verification
 
@@ -225,5 +225,5 @@ and every Junie test builds its sessions under a temporary directory (R14).
 - [x] `feature-0001 Read Junie sessions`: the source, its configuration and the overrides
 - [x] `feature-0001 Add the tests of the Junie doctor check`: the doctor tests, the new ones failing
 - [x] `feature-0001 Reconcile Junie sessions in doctor`: the doctor change
-- [ ] `feature-0001 Describe the Junie source in the README`
+- [x] `feature-0001 Describe the Junie source in the README`
 - [ ] `feature-0001 Record the verification on a copy of a Junie home`: the counts in `record.md`
