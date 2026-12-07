@@ -21,10 +21,10 @@ import { parseRecord, providerOf, listTranscripts, countHomeEvents } from "./sou
 import {
   listSessions,
   providerFromModel,
-  readHomeEvents,
   readIndex,
   reconcileSessions,
   sessionMeta,
+  summarizeHomeSession,
 } from "./sources/junie.js";
 import { NO_CURSORS, readAppendedLines } from "./sources/appended-lines.js";
 import { projectRootOf } from "./project.js";
@@ -468,8 +468,7 @@ async function checkModelsPriced(ctx) {
 async function junieModels(ctx) {
   const models = new Set(existsSync(ctx.jnRoot) ? (await ctx.jnScan()).models : []);
   for (const { home } of expandHomes(ctx.config.homes)) {
-    const { events } = await readHomeSessions(home);
-    for (const { model } of events) models.add(model);
+    for (const model of (await junieHome(ctx, home)).models) models.add(model);
   }
   return models;
 }
@@ -678,8 +677,8 @@ async function checkExtraHomes(ctx) {
     }
 
     if (ctx.jnEnabled) {
-      const junie = await readHomeSessions(home);
-      parts.push(`${junie.events.length} junie events`);
+      const junie = await junieHome(ctx, home);
+      parts.push(`${junie.events} junie events`);
       problems.push(...junie.problems);
     }
 
@@ -695,11 +694,20 @@ async function checkExtraHomes(ctx) {
   };
 }
 
+// One read of a home's Junie sessions, memoised on the context for "extra
+// homes" and "models priced".
+function junieHome(ctx, home) {
+  ctx.junieHomes ??= new Map();
+  if (!ctx.junieHomes.has(home)) ctx.junieHomes.set(home, summarizeHome(home));
+  return ctx.junieHomes.get(home);
+}
+
 // A home's Junie sessions, each read in full the way the extractor reads it.
-async function readHomeSessions(home) {
+async function summarizeHome(home) {
   const root = homeInputPath("junie", home);
   const problems = [];
-  const events = [];
+  const models = new Set();
+  let events = 0;
   let sessions = [];
   try {
     sessions = await listSessions(root);
@@ -713,13 +721,14 @@ async function readHomeSessions(home) {
       continue;
     }
     try {
-      const read = await readHomeEvents(session, await sessionMeta(session, index, home));
-      for (const event of read) events.push(event);
+      const summary = await summarizeHomeSession(session, await sessionMeta(session, index, home));
+      events += summary.events;
+      for (const model of summary.models) models.add(model);
     } catch (err) {
       problems.push(`cannot read ${session.eventsPath}: ${err.message}`);
     }
   }
-  return { events, problems };
+  return { events, models, problems };
 }
 
 function isDirectory(path) {

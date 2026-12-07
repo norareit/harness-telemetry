@@ -46,7 +46,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
   `claude-code.js`
 - `agent/src/sources/claude-code.js`: uses the shared reader, no change of behavior
 - `agent/src/sources/junie.js` (new): `extractJunie`, `listSessions`, `parseResponseLine`,
-  `providerFromModel`, `readIndex`, `readSummary`, `sessionMeta`, `readHomeEvents` and `reconcileSessions`
+  `providerFromModel`, `readIndex`, `readSummary`, `sessionMeta`, `summarizeHomeSession` and `reconcileSessions`
 - `agent/src/homes.js`: `junie` in `LAYOUT` (`.junie/sessions`) and `OWN_DEFAULT` (`src.root || "~/.junie/sessions"`)
 - `agent/src/config.js`: `sources.junie` default `{ enabled: true, root: "~/.junie/sessions", billing: "free" }`
 - `agent/config.example.json`: the `junie` source, and `.junie/sessions` in the `//homes` text
@@ -147,7 +147,8 @@ and every Junie test builds its sessions under a temporary directory (R14).
       complete lines of `readAppendedLines`; the device's own events get `projectRootOf(projectDir)` unless
       `detectRoot` is off, a home's events the home's `project` and pass `wellFormed`, and a home's file that cannot
       be read is skipped without stopping the sync, its cursor left unstored (R6, R8, R11)
-    - `readHomeEvents(session, meta)` (`countHomeEvents` before the review): the events a home's file gives read in
+    - `summarizeHomeSession(session, meta)` (`countHomeEvents` before the reviews): the events a home's file gives read
+      in
       full, rejecting when it cannot be
       read, for `doctor` (R11, R12)
 - [x] Add `junie: extractJunie` to `SOURCES` in `agent/src/sync.js` (R10)
@@ -235,7 +236,7 @@ Tasks added from the review of a03f4eb, for the findings accepted by the definit
 - [x] Have `doctor` see a response line without a time apart from no response: it fails a session with a summary
   also when the totals agree, and such a line still makes a session without a creation time one left unread (`S8`)
 - [x] Read the transcripts of the dedupe check with the shared line reader (`C5`)
-- [ ] Summarize a home's Junie sessions to a count and the model names while reading, once for both checks that
+- [x] Summarize a home's Junie sessions to a count and the model names while reading, once for both checks that
   use them (`C6`)
 - [ ] Repeat the suites and the verification on a copy of a Junie home (R14)
 

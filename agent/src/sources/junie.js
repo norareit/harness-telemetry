@@ -292,15 +292,18 @@ async function* homeEvents(events, project) {
 }
 
 /**
- * The events a home's session gives, read in full the way the extractor reads
- * it. Rejects when events.jsonl cannot be read. For `doctor`.
+ * How many events a home's session gives, and their model names, read in full
+ * the way the extractor reads it. Rejects when events.jsonl cannot be read. For
+ * `doctor`.
  */
-export async function readHomeEvents(session, meta) {
-  const events = [];
+export async function summarizeHomeSession(session, meta) {
+  const summary = { events: 0, models: new Set() };
   for await (const event of newEvents({ store: NO_CURSORS, full: true, session, meta })) {
-    if (meta.createdAt !== null && wellFormed(event)) events.push(event);
+    if (meta.createdAt === null || !wellFormed(event)) continue;
+    summary.events++;
+    summary.models.add(event.model);
   }
-  return events;
+  return summary;
 }
 
 /**
