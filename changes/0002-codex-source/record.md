@@ -24,5 +24,7 @@ timestamp: 2026-12-04T12:32:05Z
   unit's branch. A resumed run takes the session and model fields of a rollout file from a context stored beside its
   cursor, and the identity of a file is shared with the Junie source in a refactoring commit. The two items of Beyond
   the request are not planned, as the human did not take them up
+- 2026-12-07T20:54:10Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments
