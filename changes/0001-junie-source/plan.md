@@ -227,6 +227,18 @@ timestamp rule and of reconciling a session without a creation time:
 - [x] Describe both in the README (R13)
 - [x] Repeat the verification on a copy of a Junie home (R14)
 
+Tasks added from the review of a03f4eb, for the findings accepted by the definition of the orchestrator:
+
+- [x] Add the tests of the four findings, failing (commit point)
+- [ ] Tell files apart by device and inode instead of by resolved path, so that hard links have one resume point
+  (`S1`)
+- [ ] Have `doctor` see a response line without a time apart from no response: it fails a session with a summary
+  also when the totals agree, and such a line still makes a session without a creation time one left unread (`S8`)
+- [ ] Read the transcripts of the dedupe check with the shared line reader (`C5`)
+- [ ] Summarize a home's Junie sessions to a count and the model names while reading, once for both checks that
+  use them (`C6`)
+- [ ] Repeat the suites and the verification on a copy of a Junie home (R14)
+
 ## Verification
 
 - [x] `npm test` in `agent/` passes, also run as `HOME=$(mktemp -d) npm test` (R14)

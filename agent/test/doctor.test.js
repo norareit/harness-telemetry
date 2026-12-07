@@ -839,3 +839,46 @@ test("check 'models priced': reads the Junie models of the extra homes", async (
   assert.equal(result.ok, false);
   assert.match(result.detail, /null\/glm-5/);
 });
+
+test("check 'junie sessions': a response line without a time fails when the totals agree too", async (context) => {
+  const none = { inputTokens: 0, cacheInputTokens: 0, cacheCreateTokens: 0, outputTokens: 0 };
+  const events = [responseLine({ modelUsage: [junieUsage(none)], timestampMs: null })];
+  const summary = { ...junieSummary({ main: junieUsage(none) }), subagents: [] };
+  const result = await junieCheck(junieRoot(context, { events, summary }));
+  assert.equal(result.ok, false, result.detail);
+  assert.match(result.detail, new RegExp(`${JUNIE_ID}: 1 response lines without a time`));
+});
+
+test("check 'junie sessions': an untimed response without a creation time is left unread", async (context) => {
+  const summary = junieSummary();
+  delete summary.createdAt;
+  const result = await junieCheck(junieRoot(context, { events: [responseLine({ timestampMs: null })], summary }));
+  assert.equal(result.ok, true, result.detail);
+  assert.match(result.detail, /1 with usage and no creation time/);
+});
+
+test("the dedupe scan ends a line where the extractor does", async (context) => {
+  const root = junieDirectory(context);
+  mkdirSync(join(root, "proj"));
+  const record = {
+    type: "assistant", requestId: "r1", cwd: "/p\u2028q",
+    message: { model: "claude-sonnet-5", usage: { input_tokens: 1, output_tokens: 2 } },
+  };
+  writeFileSync(join(root, "proj", "s.jsonl"), `${JSON.stringify(record)}\n`);
+  const { totals } = await scanTranscripts(root);
+  assert.equal(totals.uniqueRequests, 1);
+});
+
+test("'extra homes' and 'models priced' share one read of a home's Junie sessions", async (context) => {
+  const pricing = await loadPricing({ modelsJsonPath: FIXTURE_MODELS });
+  const home = junieDirectory(context);
+  const eventsPath = junieSession(join(home, ".junie", "sessions"), {
+    id: JUNIE_ID,
+    events: [responseLine({ modelUsage: [junieUsage({ model: "glm-5" })] })],
+    summary: junieSummary(),
+  });
+  const shared = { pricing, ...junieContext(join(home, "none")), config: { homes: [{ home }] } };
+  assert.match((await check("extra homes")(shared)).detail, /1 junie events/);
+  rmSync(eventsPath);
+  assert.match((await check("models priced")(shared)).detail, /null\/glm-5/);
+});

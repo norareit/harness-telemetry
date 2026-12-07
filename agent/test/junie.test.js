@@ -4,7 +4,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import {
-  appendFileSync, chmodSync, mkdtempSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync,
+  appendFileSync, chmodSync, linkSync, mkdtempSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -327,4 +327,16 @@ test("a response or an entry without the expected shape gives no event", async (
   ]);
   const events = await extract(configFor(root));
   assert.deepEqual(events.map((event) => [event.model, event.message_id.split(":")[1]]), [["gpt-6-luna", "5"]]);
+});
+
+test("hard links to one file have one resume point, the first input's", async () => {
+  const own = rootWith([responseLine()]);
+  const { home, root } = homeWithSessions();
+  mkdirSync(join(root, ID));
+  writeFileSync(join(root, ID, "summary.json"), JSON.stringify(meta));
+  linkSync(join(own, ID, "events.jsonl"), join(root, ID, "events.jsonl"));
+  const store = memoryStore();
+  const events = await extract(configFor(own, { homes: [{ home, project: "sandbox" }] }), store);
+  assert.deepEqual(events.map((event) => event.project), ["/work"]);
+  assert.deepEqual([...store.cursors.keys()], [join(own, ID, "events.jsonl")]);
 });
