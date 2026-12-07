@@ -20,5 +20,11 @@ timestamp: 2026-12-04T12:32:05Z
   agent, since the summary keeps a subagent's totals apart, and sessions without a summary take their creation time and
   project from the index. Retention and a rewritten file are known limits. The status stays `draft`
 - 2026-12-07T17:15:38Z [human] approved the spec. The status is `approved`
+- 2026-12-07T17:19:39Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote the plan. It first extracts the
+  incremental line reader from the Claude Code source in a refactoring commit, then adds the Junie source, its doctor
+  check and the README section. The spec does not say what a session with response events and no creation time in either
+  summary.json or index.jsonl gives; none was seen, and the plan reads it as giving no events and no error, as
+  requirement 9 has it, with the doctor check counting it without failing. The human may want to confirm that reading.
+  The status stays `approved`
 
 ## Amendments
