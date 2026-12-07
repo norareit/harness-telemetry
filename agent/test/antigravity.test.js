@@ -262,6 +262,11 @@ test("a large or negative number in a field that is not read leaves the generati
   assert.equal(readConversation(dbPath(root, "conv-a"), { conversationId: "conv-a" }).modelCalls, 1);
 });
 
+test("a number above 64 bits, in a field that is not read too, makes a blob that does not decode", async () => {
+  const root = rootOf([generation("above", { extra: [pbVarint(13, 2n ** 64n)] }), generation("a")]);
+  assert.deepEqual(ids(await extract(configFor(root))), ["a"]);
+});
+
 test("a model name that does not decode gives no event, and counts as a row without one", async () => {
   const garbled = pbBytes(19, Buffer.from([0xff, 0xfe]));
   const root = rootOf([generation("garbled", { model: null, extra: [garbled] }), generation("a")]);

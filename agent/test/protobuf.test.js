@@ -46,6 +46,7 @@ test("what is not the wire format throws", () => {
     "a truncated fixed64": bytes(0x09, 0x01),
     "a truncated fixed32": bytes(0x0d, 0x01),
     "a varint longer than ten bytes": bytes(0x08, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00),
+    "a varint above 64 bits": pbVarint(1, 2n ** 64n),
     "field number 0": bytes(0x00, 0x01),
     "wire type 3": bytes(0x0b),
     "wire type 4": bytes(0x0c),
