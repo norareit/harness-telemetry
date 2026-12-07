@@ -84,8 +84,8 @@ sessions in the three months seen.
    from its entry in `index.jsonl` when it has no `summary.json`.
 7. `agent` is the response's agent name. `is_sidechain` is true when the agent's kind is not `MainAgent`.
 8. A run reads only what was added to `events.jsonl` since the previous run, and a line that is not complete yet is
-   left for the next run. A file has one resume point however many paths reach it, and the first sync after the
-   change reads every session already on disk.
+   left for the next run. A file has one resume point however many paths reach it, hard links excepted as the known
+   limits give, and the first sync after the change reads every session already on disk.
 9. A session directory without `events.jsonl`, or without response events in it, gives no events and no error. A
    session with response events and no `createdAt` in either its `summary.json` or `index.jsonl` gives no events and
    no error either, and is left unread, so that a later run reads it in full once it has one.
@@ -160,6 +160,14 @@ sessions in the three months seen.
     * Rewritten files. No `events.jsonl` was seen to be rewritten, and every one reconciles with its summary. If
       Junie rewrites one, the keys shift. The `doctor` check fails on that session only when the totals change as
       well; a rewrite that keeps them is not detected, since requirement 12 compares totals and not positions
+    * Hard-linked session files. Junie makes no hard links, and none was seen. When one `events.jsonl` is reached
+      through hard links under more than one path, and a later sync prefers another path than an earlier one, the
+      file gets a second resume point and is read again from its start; its events keep their keys, so they replace
+      themselves rather than add up, though they may move to the project of the other path. In an extra home, when
+      two paths to hard links of one file lie one inside the home and one outside, the file may be left unread.
+      Nothing outside a home is read either way. Supporting them would key the resume point of the line reader the
+      Claude Code source shares by file identity instead of by path, which changes that source's stored cursors, and
+      was declined after the third review
 
 ## Non-goals
 

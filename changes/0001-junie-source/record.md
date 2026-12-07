@@ -144,5 +144,10 @@ timestamp: 2026-12-04T12:32:05Z
   `.reviews/0001-junie-source/review-2026-12-07T201527Z-openai-gpt-6.2-sol.md`. Verified the suites and the
   copied-session sync and doctor checks. Did not verify reconciliation on a real subagent session, concurrent writing by
   Junie, or Postgres shipping.
+- 2026-12-07T20:26:55Z [human] decided the proposed decline of `S1`: declined
+- 2026-12-07T20:26:55Z [human] decided the proposed decline of `S9`: declined
+- 2026-12-07T20:26:55Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, recorded hard-linked session files as
+  a known limit of the spec, on the human's decline of `S1` and `S9` of the review of d816475, and qualified requirement
+  8's one resume point per file by it. The status stays `in-progress`
 
 ## Amendments
