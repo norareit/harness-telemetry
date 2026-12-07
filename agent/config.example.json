@@ -33,13 +33,19 @@
       "enabled": true,
       "root": "~/.codex/sessions",
       "billing": "free"
+    },
+    "antigravity": {
+      "//enabled": "Set to false on a device without Antigravity CLI: doctor fails on a missing directory.",
+      "enabled": true,
+      "root": "~/.gemini/antigravity-cli",
+      "billing": "free"
     }
   },
 
   "//homes": [
     "Extra homes: directories laid out like a user's home, read in addition to `sources`.",
-    "Under each, <home>/.claude/projects, <home>/.local/share/opencode/opencode.db, <home>/.junie/sessions",
-    "and <home>/.codex/sessions are read when present.",
+    "Under each, <home>/.claude/projects, <home>/.local/share/opencode/opencode.db, <home>/.junie/sessions,",
+    "<home>/.codex/sessions and <home>/.gemini/antigravity-cli are read when present.",
     "A path segment that is exactly * matches every directory at that level. Every event from a home is filed",
     "under `project`, or under the home directory's own name without it. Examples:",
     "  { \"home\": \"~/.local/share/agentrite/*\" }",

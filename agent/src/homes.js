@@ -23,6 +23,7 @@ const LAYOUT = {
   opencode: [".local", "share", "opencode", "opencode.db"],
   junie: [".junie", "sessions"],
   codex: [".codex", "sessions"],
+  antigravity: [".gemini", "antigravity-cli"],
 };
 
 const OWN_DEFAULT = {
@@ -30,6 +31,7 @@ const OWN_DEFAULT = {
   opencode: (src) => src.db || "~/.local/share/opencode/opencode.db",
   junie: (src) => src.root || "~/.junie/sessions",
   codex: (src) => src.root || "~/.codex/sessions",
+  antigravity: (src) => src.root || "~/.gemini/antigravity-cli",
 };
 
 /** The path of one harness's input (a directory or a database) under a home. */

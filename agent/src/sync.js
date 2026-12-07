@@ -16,6 +16,7 @@ import { extractClaudeCode } from "./sources/claude-code.js";
 import { extractOpenCode } from "./sources/opencode.js";
 import { extractJunie } from "./sources/junie.js";
 import { extractCodex } from "./sources/codex.js";
+import { extractAntigravity } from "./sources/antigravity.js";
 import { scenarioRows } from "./counterfactual.js";
 import { valueAtIngest } from "./valuation.js";
 import { eventKey } from "./record.js";
@@ -25,6 +26,7 @@ const SOURCES = {
   opencode: extractOpenCode,
   junie: extractJunie,
   codex: extractCodex,
+  antigravity: extractAntigravity,
 };
 
 // Epoch seconds as a number, stored as a string by setKV like the OpenCode

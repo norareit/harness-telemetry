@@ -45,6 +45,11 @@ const DEFAULTS = {
       root: "~/.codex/sessions",
       billing: "free",
     },
+    antigravity: {
+      enabled: true,
+      root: "~/.gemini/antigravity-cli",
+      billing: "free",
+    },
   },
   pricing: {
     modelsJson: "~/.cache/opencode/models.json",

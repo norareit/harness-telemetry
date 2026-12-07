@@ -203,12 +203,12 @@ builds its databases under a temporary directory, with blobs encoded by the test
 - [x] Add to `agent/test/homes.test.js` that `inputsFor("antigravity", config)` gives the configured root, then
   `<home>/.gemini/antigravity-cli` per home (R10, R11)
 - [x] Run `npm test` in `agent/`: only the tests added above fail. Commit them (commit point 2)
-- [ ] Write `agent/src/sources/protobuf.js` as the Approach gives it, with a header comment on what it decodes and why
+- [x] Write `agent/src/sources/protobuf.js` as the Approach gives it, with a header comment on what it decodes and why
   by hand (R9)
-- [ ] Add `antigravity` to `LAYOUT` and `OWN_DEFAULT` in `agent/src/homes.js`, `sources.antigravity` to the defaults
+- [x] Add `antigravity` to `LAYOUT` and `OWN_DEFAULT` in `agent/src/homes.js`, `sources.antigravity` to the defaults
   in `agent/src/config.js`, and the `antigravity` source to `agent/config.example.json` with an `//enabled` note as
   Junie's has, and `.gemini/antigravity-cli` named in the `//homes` text (R10, R11)
-- [ ] Write `agent/src/sources/antigravity.js`, with a header comment on the format, the field numbers and where they
+- [x] Write `agent/src/sources/antigravity.js`, with a header comment on the format, the field numbers and where they
   were read, and the decisions of the spec it implements:
     - `parseGeneration(data)`: `{ modelCall, counters, event, lastStepIndex, problems }` for one blob as the Approach
       gives it, where `event` lacks `session_id`, `ts` and `project`, which the conversation supplies, and
@@ -222,9 +222,9 @@ builds its databases under a temporary directory, with blobs encoded by the test
     - `summarizeHome(home)`: per home, the events of every conversation `databaseInHome` accepts, read in full as the
       extractor reads it, counted after `wellFormed`, and the conversations it would skip with the reason. For `doctor`
       (R11, R12)
-- [ ] Add `antigravity: extractAntigravity` to `SOURCES` in `agent/src/sync.js` after `codex`, and say what
+- [x] Add `antigravity: extractAntigravity` to `SOURCES` in `agent/src/sync.js` after `codex`, and say what
   `session_id` and `message_id` are for Antigravity in the header comment of `agent/src/record.js` (R1, R2, R10)
-- [ ] Run `npm test` in `agent/`: everything passes. Commit the source (commit point 3)
+- [x] Run `npm test` in `agent/`: everything passes. Commit the source (commit point 3)
 - [ ] Add to `agent/test/doctor.test.js`, failing until the check exists:
     - `CHECK_NAMES` holds 25 checks, with `antigravity conversations` directly after `codex sessions`
     - `antigravity conversations` is null when the source is disabled, fails with "path not found" when the root is
@@ -280,7 +280,7 @@ builds its databases under a temporary directory, with blobs encoded by the test
   which changes no behavior
 - [x] `feature-0003 Add the tests of the Antigravity source`: the helpers, the protobuf, reader and homes tests,
   failing only where they cover the new code
-- [ ] `feature-0003 Read Antigravity CLI usage`: the decoder, the source, its configuration and its place in the sync
+- [x] `feature-0003 Read Antigravity CLI usage`: the decoder, the source, its configuration and its place in the sync
 - [ ] `feature-0003 Add the tests of the Antigravity doctor check`: failing only where they cover the new check
 - [ ] `feature-0003 Check Antigravity conversations in doctor`: the check and the extra homes count
 - [ ] `feature-0003 Describe the Antigravity source`: the README

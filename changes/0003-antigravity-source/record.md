@@ -35,5 +35,11 @@ timestamp: 2026-12-04T12:32:05Z
 - 2026-12-07T23:31:13Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added tests the plan did not list:
   of a time held only in the write-ahead log of the summaries, of views in place of the tables, of a linked database
   inside a home whose own `-wal` leads out of it, and of a file named `.db` and a missing root
+- 2026-12-07T23:32:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, saw the new tests fail before
+  their code: on 1ff7f32 `antigravity.test.js` and `protobuf.test.js` did not load and the `inputsFor` test of
+  Antigravity failed, with the other 381 passing
+- 2026-12-07T23:32:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, had a home's database,
+  conversation or summaries, checked at its real path, since SQLite follows a link and opens the `-wal` and `-shm`
+  beside the target, which a check at the link's path does not see
 
 ## Amendments
