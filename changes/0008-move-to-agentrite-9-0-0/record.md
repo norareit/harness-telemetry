@@ -65,5 +65,18 @@ timestamp: 2026-12-07T01:03:26Z
       or Antigravity CLI
   Not checked: whether the host's firewall lets the networks Compose makes reach port 11434, and a run of Codex, Junie
   or Antigravity CLI, on the host or in the sandbox. Status left at `draft` for the human's approval
+- 2026-12-07T12:38:33Z [human] asked for the review-merger to be added to the project's roles as part of this move,
+  since the update does not add it to an existing project by itself
+- 2026-12-07T12:38:33Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, widened the work to the request. The
+  work gains:
+    - `roles` in `agentrite.json` gains `"review-merger": "node_modules/agentrite/roles/review-merger.md"` after the
+      four, as "Updating a project to a newer kit" of the kit's `SETUP.md` gives it. `roles` holds only the kit's four
+      now
+    - The refresh, after that line, writes the review-merger's wrapper for each of the five harnesses, in
+      `.claude/agents/`, `.opencode/agents/`, `.codex/agents/`, `.junie/agents/` and `.agents/agents/`, committed with
+      the move
+  The review-merger merges the reviews of several reviewers into one. No command requires it, and `AGENTS.md` holds no
+  list of roles, so nothing else changes. Not checked: a run of the review-merger. Status left at `draft` for the
+  human's approval
 
 ## Amendments
