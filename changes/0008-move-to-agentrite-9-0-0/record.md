@@ -1,6 +1,6 @@
 ---
 kind: task
-status: in-progress
+status: implemented
 timestamp: 2026-12-07T01:03:26Z
 ---
 
@@ -118,5 +118,6 @@ timestamp: 2026-12-07T01:03:26Z
   from `370b702`. Verified the correction of `C1` and returned no findings. Blocking findings: none. The findings are in
   `.reviews/0008-move-to-agentrite-9-0-0/review-2026-12-07T140717Z-openai-gpt-6.2-sol.md`. Did not independently verify
   sandbox startup, harness launches and logins, or model-server reachability.
+- 2026-12-07T14:09:10Z [human] set the unit to implemented, on the review at `bee8972`. The status is `implemented`
 
 ## Amendments
