@@ -1012,3 +1012,50 @@ test("check 'models priced': includes the Codex pairs of the device and of the h
   assert.equal(result.ok, false);
   assert.match(result.detail, /openai\/gpt-6\.1-sol-fast, openai\/gpt-6\.2-sol-fast/);
 });
+
+test("check 'codex sessions': thread totals that are not the six counts fail", async (context) => {
+  const nothing = Object.fromEntries(Object.keys(codexUsage()).map((counter) => [counter, 0]));
+  const { total_tokens, ...five } = nothing;
+  const asText = { ...nothing, input_tokens: "0" };
+  for (const totals of [true, [], {}, five, asText]) {
+    const root = codexDirectory(context);
+    const path = codexRollout(root, { lines: [codexUsageRecord({ usage: nothing, thread_token_usage: totals })] });
+    const result = await codexCheck(root);
+    assert.equal(result.ok, false, JSON.stringify(totals));
+    assert.ok(result.detail.includes(path), result.detail);
+  }
+});
+
+test("check 'codex sessions': a record's usage that is not counts fails, equal as a number or not", async (context) => {
+  const asText = [codexUsageRecord({ usage: codexUsage({ input_tokens: "1000" }), thread_token_usage: codexUsage() })];
+  // The list adds nothing, so the totals of the first record alone still agree.
+  const list = [codexUsageRecord(), codexUsageRecord({ usage: [], thread_token_usage: codexUsage() })];
+  for (const lines of [asText, list]) {
+    const root = codexDirectory(context);
+    const path = codexRollout(root, { lines });
+    const result = await codexCheck(root);
+    assert.equal(result.ok, false, result.detail);
+    assert.ok(result.detail.includes(`${path}: a record's usage`), result.detail);
+  }
+});
+
+test("check 'codex sessions': every file that does not reconcile is named", async (context) => {
+  const root = codexDirectory(context);
+  const lines = codexLines({ threadTotal: { input_tokens: 1 } });
+  const paths = ["rollout-a.jsonl", "rollout-b.jsonl"].map((name) => codexRollout(root, { name, lines }));
+  const result = await codexCheck(root);
+  assert.equal(result.ok, false);
+  for (const path of paths) assert.ok(result.detail.includes(path), result.detail);
+});
+
+test("check 'models priced': leaves out Codex records without tokens", async (context) => {
+  const nothing = Object.fromEntries(Object.keys(codexUsage()).map((counter) => [counter, 0]));
+  const lines = (model) => [codexSessionMeta(), codexTurnContext(model), codexUsageRecord({ usage: nothing })];
+  const root = codexDirectory(context);
+  codexRollout(root, { lines: lines("unknown-of-the-device") });
+  const home = codexDirectory(context);
+  codexRollout(join(home, ".codex", "sessions"), { lines: lines("unknown-of-a-home") });
+  const pricing = new Pricing(table({}), {});
+  const result = await check("models priced")({ pricing, ...codexContext(root), config: { homes: [{ home }] } });
+  assert.equal(result.ok, true, result.detail);
+});

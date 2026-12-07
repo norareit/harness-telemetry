@@ -221,6 +221,18 @@ test builds its rollouts under a temporary directory (R13).
       and `kv` holds their contexts
 - [x] Run `npx agentrite wrap README.md` and the Markdown files of the unit, and commit (commit point 6)
 
+The review of `a8ffea7` added these:
+
+- [x] Add tests that fail until the fixes: a `usage` that is an array gives no event (`S2`); `codex sessions` fails on
+  a `thread_token_usage` that is not an object holding the six counts, and on a record's `usage` that is not one of
+  counts (`S3`); it names every file that does not reconcile (`S4`); `models priced` leaves out records without tokens,
+  of the device and of a home (`S5`). Assert in the CLI test of the context what the second sync stored, before the
+  `backfill` (`P1`). Commit them
+- [ ] Fix `S2`, `S3`, `S4` and `S5` in `codex.js` and `doctor.js`. `codex sessions` names every mismatch, not only the
+  first as the task above had it. Commit
+- [ ] Rename the one-character variable in `doctor.js` (`C2`), and remove the em dash of the header comment of
+  `helpers.js` and wrap the over-long line of this plan (`C1`). Commit
+
 ## Verification
 
 - [x] `npm test` in `agent/` passes, also run as `HOME=$(mktemp -d) npm test` (R13)

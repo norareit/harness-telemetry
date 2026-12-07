@@ -53,5 +53,14 @@ timestamp: 2026-12-04T12:32:05Z
   Returned `S1`, `S2`, `S3`, `S4`, `S5`, `P1`, `C1` and `C2`. Blocking findings: `S1`, `S2`, `S3`, `S4`, `S5`, `C1`,
   `C2`. The findings are in `.reviews/0002-codex-source/review-2026-12-07T210205Z-openai-gpt-6.2-sol.md`. Did not verify
   real subagent, priority-tier or resumed rollouts; the copied CLI rollout did not include them
+- 2026-12-07T21:04:14Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, took up `S2`, `S3`, `S4`, `S5`,
+  `P1`, `C1` and `C2` of the review of a8ffea7, which it agrees with and which the definition of the orchestrator
+  accepts from round 2, and added the fixes to the plan
+- 2026-12-07T21:04:14Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, proposed to decline `S1`: it needs
+  a rollout file reached through hard links, which Codex was not seen to make, and nothing is counted twice, since the
+  keys are those of the records. Meeting it would key the resume point by file identity, where an inode reused after a
+  deletion could make a run skip the start of a new file, or need more state to rule that out. The human declined the
+  same case for Junie in unit 0001. A decline would have the specifier record it as a known limit of the spec and
+  qualify requirement 8 by it
 
 ## Amendments

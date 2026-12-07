@@ -309,6 +309,7 @@ test("a line or a record without the expected shape gives no event and no error"
     record("fraction", { usage: codexUsage({ output_tokens: 1.5 }) }),
     record("null-counter", { usage: codexUsage({ cached_input_tokens: null }) }),
     record("no-usage", { usage: undefined }),
+    record("list-usage", { usage: [] }),
     record("good"),
   ];
   assert.deepEqual(ids(await extract(configFor(rootWith(lines)))), ["good"]);
@@ -356,6 +357,7 @@ test("a home's event out of bounds is dropped, the rest of the file kept", async
     record("huge", { usage: codexUsage({ input_tokens: 2e12 }) }),
     record("x".repeat(500)),
     record("nul\u0000"),
+    record("list-usage", { usage: [] }),
     record("good"),
   ];
   codexRollout(root, { lines });
@@ -408,10 +410,16 @@ test("the context survives between runs of the CLI, and a backfill reads from th
   const path = codexRollout(workspace.codexRoot, { lines: [...header(), record("a")] });
   assert.equal(workspace.run("sync", "--no-ship").code, 0);
   appendFileSync(path, asLines([record("b")]));
-  assert.equal(workspace.run("sync", "--no-ship").code, 0);
-  assert.equal(workspace.run("backfill", "--no-ship").code, 0);
-  assert.deepEqual(
-    readOutbox(workspace.dataDir).map((event) => [event.message_id, event.model]).sort(),
-    [["a", "gpt-6.1-sol"], ["b", "gpt-6.1-sol"]],
-  );
+  const stored = () => readOutbox(workspace.dataDir).map((event) => [event.message_id, event.model]).sort();
+  const both = [["a", "gpt-6.1-sol"], ["b", "gpt-6.1-sol"]];
+
+  const second = workspace.run("sync", "--no-ship");
+  assert.equal(second.code, 0);
+  assert.match(second.stdout, /codex=1 /);
+  assert.deepEqual(stored(), both);
+
+  const backfill = workspace.run("backfill", "--no-ship");
+  assert.equal(backfill.code, 0);
+  assert.match(backfill.stdout, /codex=2 /);
+  assert.deepEqual(stored(), both);
 });
