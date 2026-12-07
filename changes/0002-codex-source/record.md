@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-04T12:32:05Z
 ---
 
@@ -19,5 +19,6 @@ timestamp: 2026-12-04T12:32:05Z
   by its first session line and its agent is its role, and a turn on the priority tier is recorded as the model with
   `-fast`, as OpenCode names it. Cache writes, rejected requests, compaction, retention and other tiers are known
   limits. The status stays `draft`
+- 2026-12-07T17:18:21Z [human] approved the spec. The status is `approved`
 
 ## Amendments
