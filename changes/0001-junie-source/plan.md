@@ -52,7 +52,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
   `claude-code.js`
 - `agent/src/sources/claude-code.js`: uses the shared reader, no change of behavior
 - `agent/src/sources/junie.js` (new): `extractJunie`, `listSessions`, `parseResponseLine`, `junieTs`,
-  `providerFromModel`, `sessionMeta`, `countHomeEvents` and `reconcileSessions`
+  `providerFromModel`, `readIndex`, `readSummary`, `sessionMeta`, `countHomeEvents` and `reconcileSessions`
 - `agent/src/homes.js`: `junie` in `LAYOUT` (`.junie/sessions`) and `OWN_DEFAULT` (`src.root || "~/.junie/sessions"`)
 - `agent/src/config.js`: `sources.junie` default `{ enabled: true, root: "~/.junie/sessions", billing: "free" }`
 - `agent/config.example.json`: the `junie` source, and `.junie/sessions` in the `//homes` text
@@ -153,7 +153,7 @@ and every Junie test builds its sessions under a temporary directory (R14).
       complete lines of `readAppendedLines`; the device's own events get `projectRootOf(projectDir)` unless
       `detectRoot` is off, a home's events the home's `project` and pass `wellFormed`, and a home's file that cannot
       be read is skipped without stopping the sync, its cursor left unstored (R6, R8, R11)
-    - `countHomeEvents(eventsPath, meta)`: the events a home's file gives read in full, rejecting when it cannot be
+    - `countHomeEvents(session, meta)`: the events a home's file gives read in full, rejecting when it cannot be
       read, for `doctor` (R11, R12)
 - [x] Add `junie: extractJunie` to `SOURCES` in `agent/src/sync.js` (R10)
 - [x] Add to `agent/pricing-overrides.json` `openai/gpt-4.1-2025-04-14` with `input` 2, `output` 8, `cache_read` 0.5,
@@ -207,14 +207,14 @@ and every Junie test builds its sessions under a temporary directory (R14).
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes, also run as `HOME= npm test` (R14)
-- [ ] Copy a real Junie home (`~/.junie` of the sandbox the implementer runs in, holding at least one session with
+- [x] `npm test` in `agent/` passes, also run as `HOME=$(mktemp -d) npm test` (R14)
+- [x] Copy a real Junie home (`~/.junie` of the sandbox the implementer runs in, holding at least one session with
   usage) to a temporary directory, run `harness-usage sync --no-ship` with `HARNESS_USAGE_CONFIG` pointing at a config
   whose `sources.junie.root` is the copy's `sessions` and the other sources disabled, and `HARNESS_USAGE_DATA_DIR` at a
   temporary directory; then `harness-usage doctor --only "junie sessions"` against the same config passes, and the
   events stored, summed per session and model, equal the session's `summary.json` totals. Record the counts in
   `record.md`. The live installation and its data are not touched (R14)
-- [ ] A second `sync --no-ship` on the same copy records nothing new (R2, R8)
+- [x] A second `sync --no-ship` on the same copy records nothing new (R2, R8)
 
 ## Commit Points
 
@@ -226,4 +226,4 @@ and every Junie test builds its sessions under a temporary directory (R14).
 - [x] `feature-0001 Add the tests of the Junie doctor check`: the doctor tests, the new ones failing
 - [x] `feature-0001 Reconcile Junie sessions in doctor`: the doctor change
 - [x] `feature-0001 Describe the Junie source in the README`
-- [ ] `feature-0001 Record the verification on a copy of a Junie home`: the counts in `record.md`
+- [x] `feature-0001 Record the verification on a copy of a Junie home`: the counts in `record.md`
