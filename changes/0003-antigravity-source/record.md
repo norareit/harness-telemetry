@@ -104,5 +104,14 @@ timestamp: 2026-12-04T12:32:05Z
   from `b2d5da9`. Returned no findings. Blocking findings: none. The findings are in
   `.reviews/0003-antigravity-source/review-2026-12-07T234118Z-openai-gpt-6.2-sol.md`. Did not verify R15 against a copy
   of a real conversation.
+- 2026-12-08T00:41:08Z [Claude Code, anthropic/claude-opus-5-5] verified requirement 15 on the desktop client, at the
+  human's request, on 8744672 in a worktree apart from the project: copies of the conversations directory and the
+  summaries database of the desktop client's Antigravity home and of three sandbox homes, the logins left out, synced
+  with `sync --no-ship` into a throwaway config and data directory. It stored 101 events of 7 conversations, all
+  `google/gemini-4-hydrogen`, priced from the table, with unique keys and no negative counter; 92 read from the cache,
+  91 of them more than their input. `antigravity conversations` passed on each copy, counting 8 conversations, 105 rows
+  with a model call, 101 events and 4 rows without token counters over the four, as the spec gives; `extra homes`
+  passed, and a second sync stored nothing. The copies and the worktree were removed, and the live installation was not
+  touched
 
 ## Amendments
