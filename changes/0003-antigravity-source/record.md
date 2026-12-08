@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-04T12:32:05Z
 ---
 
@@ -113,5 +113,6 @@ timestamp: 2026-12-04T12:32:05Z
   with a model call, 101 events and 4 rows without token counters over the four, as the spec gives; `extra homes`
   passed, and a second sync stored nothing. The copies and the worktree were removed, and the live installation was not
   touched
+- 2026-12-08T00:43:07Z [human] set the unit to implemented, on the review at `8744672`. The status is `implemented`
 
 ## Amendments
