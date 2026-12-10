@@ -25,3 +25,8 @@ timestamp: 2026-12-10T12:44:13Z
   AgentRite's unit 0150, revised `spec.md`: the first call and the whole run follow a harness over time and do not
   compare harnesses, which the README and the dashboard say; a main session of Codex or Antigravity that AgentRite
   starts in a role has no role, as a recorded limitation. The status stays `draft`
+- 2026-12-10T21:42:12Z [OpenCode, openai/gpt-6.2-sol] as the spec-reviewer, Reviewed `spec.md` and `record.md` at
+  `03e2ff4` as a full review. Returned `F1` through `F13` in
+  `.reviews/0012-record-what-a-run-reads/spec-review-2026-12-10T214047Z-openai-gpt-6.2-sol.md`. Did not independently
+  check copied or live harness payloads, OpenCode 2.x read parts or conversion, the transcript volume or retention, or
+  the original discussion beyond the unit records.
