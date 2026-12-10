@@ -1,0 +1,52 @@
+---
+kind: task
+status: draft
+timestamp: 2026-12-10T13:10:10Z
+---
+
+# 0013 A spec-reviewer role
+
+## Task
+
+Install the spec-reviewer role of the AgentRite repository in this project, as a role of the project's own. The kit's
+package does not ship it: it is one of the AgentRite repository's own roles, and the kit's `SETUP.md`, in "Adding a
+role", gives every step of adding such a role. The role reviews the spec of a `draft` unit, or the record of a `draft`
+task, before the human approves it, sets no status and blocks nothing.
+
+The work:
+
+* `extra-roles/spec-reviewer.md` is a verbatim copy of `extra-roles/spec-reviewer.md` of the AgentRite repository at
+  commit `83852077`, the last change to it that release `v9.1.0` holds. It lives in a directory of the same name as in
+  that repository, so that its links to `../node_modules/agentrite/process.md` resolve unchanged. From then on the file
+  is this project's, and does not follow later changes to the original
+* `agentrite.json` names it in `roles` as `"spec-reviewer": "extra-roles/spec-reviewer.md"`, after `review-merger`
+* `npx agentrite refresh` writes its wrappers in the five harness directories `AGENTS.md` lists, and its line in
+  `.agentrite/instructions.md`
+* `AGENTS.md`, which counts five roles in "Roles", counts six
+* `npm test` in `agent/` and `npm run check-changes` pass
+
+## Decisions
+
+* The copy is taken at `83852077`, and not from the head of the AgentRite repository. The head holds a later revision,
+  from feature-0148, that is not in any release and that goes with a change to the specifier's role file that is not
+  in `v9.1.0`, the kit this project installs: it reports a spec of a feature or a bug that does not state the usage it
+  supports as a missing decision, which the installed specifier is not told to write. Taking the head would have the
+  spec reviewer judge specs by a rule their writer never had. The revision at `83852077` matches the installed kit.
+  Moving to the later revision is a unit of its own, together with the kit release that carries its specifier change
+* The kit does not run the role at its moment: the human dispatches it, in a session or with
+  `npx agentrite run spec-reviewer <harness> <unit>`. The orchestrator stays on the kit's definition, which has no
+  step for it
+
+## Beyond the request
+
+1. An entry for `extra-roles/` in the table of "Project structure" in `README.md`, saying that it holds the project's
+   own roles, which are not in the kit. It costs one line. Without it, a reader of the README does not learn of the
+   directory from there, and finds it in `agentrite.json` and `AGENTS.md`
+
+## Log
+
+- 2026-12-10T13:10:22Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, wrote this record. A task: the kit's
+  "Adding a role" gives every step, and the one choice, the revision of the role file to copy, is recorded under
+  Decisions. Not checked: a run of the role in any harness. The status is left at `draft` for the human's approval
+
+## Amendments
