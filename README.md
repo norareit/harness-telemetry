@@ -345,12 +345,14 @@ that work entirely.
 Do this **on each device** that contributes usage (for example, both a desktop and a laptop):
 
 1. Edit `~/.config/harness-usage/config.json` and change the `scenarios` array. Each entry is an exact catalogue key.
-   The current Fable, Gemini and Kimi targets are:
+   The current Fable, Sol 6.2, Gemini and Kimi targets are:
 
    ```json
    "openrouter/anthropic/claude-fable-5.2",
+   "openrouter/openai/gpt-6.2-sol",
    "openrouter/google/gemini-4-hydrogen",
    "openrouter/google/gemini-4-carbon",
+   "openrouter/google/gemini-4-neon",
    "openrouter/moonshotai/kimi-k3.1-pro"
    ```
 
