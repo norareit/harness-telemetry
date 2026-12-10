@@ -23,6 +23,8 @@ The work:
 * `npx agentrite refresh` writes its wrappers in the five harness directories `AGENTS.md` lists, and its line in
   `.agentrite/instructions.md`
 * `AGENTS.md`, which counts five roles in "Roles", counts six
+* The table of "Project structure" in `README.md` gains an entry for `extra-roles/`, saying that it holds the
+  project's own roles, which are not in the kit (was BTR1)
 * `npm test` in `agent/` and `npm run check-changes` pass
 
 ## Decisions
@@ -39,9 +41,7 @@ The work:
 
 ## Beyond the request
 
-1. An entry for `extra-roles/` in the table of "Project structure" in `README.md`, saying that it holds the project's
-   own roles, which are not in the kit. It costs one line. Without it, a reader of the README does not learn of the
-   directory from there, and finds it in `agentrite.json` and `AGENTS.md`
+1. BTR1: taken, now in the work above
 
 ## Log
 
@@ -49,5 +49,8 @@ The work:
   "Adding a role" gives every step, and the one choice, the revision of the role file to copy, is recorded under
   Decisions. Not checked: a run of the role in any harness. The status is left at `draft` for the human's approval
 - 2026-12-10T13:11:08Z [human] approved the record. The status is `approved`
+- 2026-12-10T13:12:17Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on the human's decision after the
+  approval, took BTR1 into the work: the table of "Project structure" in `README.md` gains an entry for `extra-roles/`.
+  The status stays `approved`
 
 ## Amendments
