@@ -25,3 +25,8 @@ timestamp: 2026-12-10T12:44:13Z
   `7a0e6ea` as a full spec review. Returned `F1` through `F10` in
   `.reviews/0012-record-what-a-run-reads/spec-review-2026-12-10T132754Z-openai-gpt-6.2-sol.md`. Did not independently
   check the live harness formats, retention or transcript counts, or the original AgentRite conversation
+- 2026-12-10T13:46:47Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on the human's decisions in
+  AgentRite's unit 0150, revised `spec.md`: the first call and the whole run follow a harness over time and do not
+  compare harnesses, which the README and the dashboard say; a main session of Codex or Antigravity that AgentRite
+  starts in a role has no role, as a recorded limitation. The findings of the spec review are not yet decided. The
+  status stays `draft`
