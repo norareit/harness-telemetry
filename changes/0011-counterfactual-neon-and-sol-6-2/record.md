@@ -1,0 +1,23 @@
+---
+kind: task
+status: draft
+timestamp: 2026-12-10T10:45:30Z
+---
+
+# 0011 Add Gemini 4 Neon and GPT-6.2 Sol to the counterfactual scenarios
+
+## Log
+
+- 2026-12-10T10:45:36Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, wrote this record at the human's
+  request to add Gemini 4 Neon and Sol 6.2 to the counterfactual pricing. A task: two catalogue keys join the scenario
+  list and none leaves it. Checked against this client's OpenCode price table, they are
+  `openrouter/google/gemini-4-neon` ($3 / $15, cache read $0.15) and `openrouter/openai/gpt-6.2-sol` ($2 / $10, cache
+  read $0.1, cache write $2.5, with the 272k context tier). Both keys are added to the default `scenarios` in
+  `agent/src/config.js` and to `agent/config.example.json`, each next to its family, and to the README's list of current
+  targets under changing the dashboard models, and `npm test` runs in `agent/`. After the review and the human's
+  decision on its findings, both keys are added to this client's `~/.config/harness-usage/config.json`, keeping its
+  other settings, and `harness-usage doctor --only "scenarios resolve"` and `harness-usage sync` are run. Sync prices
+  the new scenarios for every stored event at today's rates and leaves existing valuations frozen. Nothing is retired,
+  so no Postgres rows are removed. The human updates another client with the README procedure. The status is `draft`
+
+## Amendments
