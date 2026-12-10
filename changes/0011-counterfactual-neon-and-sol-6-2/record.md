@@ -20,5 +20,7 @@ timestamp: 2026-12-10T10:45:30Z
   the new scenarios for every stored event at today's rates and leaves existing valuations frozen. Nothing is retired,
   so no Postgres rows are removed. The human updates another client with the README procedure. The status is `draft`
 - 2026-12-10T10:47:33Z [human] approved the record. The status is `approved`
+- 2026-12-10T10:47:36Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments
