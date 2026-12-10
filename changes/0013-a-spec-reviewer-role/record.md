@@ -61,5 +61,7 @@ The work:
   `AGENTS.md` counts six roles, and "Project structure" in `README.md` has a row for `extra-roles/`. On 803dc44,
   `npm test` in `agent/` passed 424 of 424 and `npm run check-changes` exited 0. Not checked: a run of the role in any
   harness. The status stays `in-progress` until the review
+- 2026-12-10T13:16:28Z [human] reviewed the work on 803dc44 in place of the reviewer role and found nothing to change.
+  Decided that the reviewer role does not review this unit
 
 ## Amendments
