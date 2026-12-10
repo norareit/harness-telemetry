@@ -154,7 +154,6 @@ A sandbox home holds the login in `.gemini/antigravity-cli/antigravity-oauth-tok
 | `server/` | `docker compose` stack for the server: Postgres + Grafana, provisioned |
 | `agent/test/` | `node --test` suite: `npm test` (no dependency, no network, no home access) |
 | `changes/` | the AgentRite change units; `history-NNN-*` are the earlier plans 001 to 026, each self-contained |
-| `extra-roles/` | the project's own roles, not in the kit: `spec-reviewer.md`, from the AgentRite repository |
 | `docs/harness-checklist.md` | what a unit that adds or changes a harness source answers in its spec |
 
 ---

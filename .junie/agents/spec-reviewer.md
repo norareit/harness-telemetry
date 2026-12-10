@@ -6,5 +6,5 @@ description: >-
   has written the unit. Dispatch it with the unit directory.
 ---
 
-Read `extra-roles/spec-reviewer.md` in the project root and follow it. It is your instruction; this file holds none of
-its own.
+Read `node_modules/agentrite/roles/spec-reviewer.md` in the project root and follow it. It is your instruction; this
+file holds none of its own.
