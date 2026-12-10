@@ -1,6 +1,6 @@
 ---
 kind: task
-status: in-progress
+status: implemented
 timestamp: 2026-12-10T13:10:10Z
 ---
 
@@ -63,5 +63,8 @@ The work:
   harness. The status stays `in-progress` until the review
 - 2026-12-10T13:16:28Z [human] reviewed the work on 803dc44 in place of the reviewer role and found nothing to change.
   Decided that the reviewer role does not review this unit
+- 2026-12-10T13:16:46Z [human] set the unit to implemented by hand, on the human's own review at `803dc44` recorded
+  above. `npx agentrite complete` refused for want of a review by the reviewer role, which the human decided this unit
+  does not get. The status is `implemented`
 
 ## Amendments
