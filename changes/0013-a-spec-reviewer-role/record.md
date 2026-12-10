@@ -52,5 +52,7 @@ The work:
 - 2026-12-10T13:12:17Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on the human's decision after the
   approval, took BTR1 into the work: the table of "Project structure" in `README.md` gains an entry for `extra-roles/`.
   The status stays `approved`
+- 2026-12-10T13:14:00Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments
