@@ -5,11 +5,14 @@
 The agent records what each call to a model cost, but not what filled the context it paid for. The human maintains
 AgentRite, whose instructions every session of a project that uses it loads, and wants to see at every release of
 AgentRite how much context a session takes when it starts, per role, and which files sessions read while they work.
+They also want to compare the harnesses on it, as whether a role takes less in Codex than in OpenCode.
 An earlier measurement had a model search the transcripts by hand, which is costly, unchecked and only sees the
 transcripts a harness has not yet pruned.
 
-The agent already reads the transcripts of Claude Code and OpenCode, which hold every call of a read tool with the
-file's path and what it returned. Recording those reads beside the usage keeps the history past the harness's
+The agent already reads the usage of all five harnesses, so the start of a run and what a run cost can be told for
+each of them once every event knows its run and its role. The transcripts of Claude Code and OpenCode also hold every
+call of a read tool with the file's path and what it returned. Recording those reads beside the usage keeps the history
+past the harness's
 retention and puts it on the dashboard. AgentRite's unit 0150 consumes the data through a command of this project,
 `harness-usage reads`, and knows nothing of its database.
 
@@ -25,10 +28,13 @@ so the reads grow more slowly than the usage the server already holds.
    file is not stored.
 2. The path is relative to the project's repository root when the file lies inside it, and absolute otherwise. A
    read of a directory, or a call that failed, is not recorded.
-3. A run is a main session or one subagent of it. Every usage event and every read carries the run it belongs to, and
-   the role of the run: the name of the agent it was started as, where the harness records one. For Claude Code that
-   is the `agentType` of a subagent's metadata, and the agent a main session was started with, which its transcript
-   records as `agentSetting`. For OpenCode it is the agent of the run's messages.
+3. For all five harnesses, a run is a main session or one subagent of it. Every usage event and every read carries
+   the run it belongs to, and the role of the run: the name of the agent it was started as, where the harness
+   records one, and none where it records none. For Claude Code that is the `agentType` of a subagent's metadata, and
+   the agent a main session was started with, which its transcript records as `agentSetting`. For OpenCode it is the
+   agent of the run's messages. For Codex and Junie it is the agent the source records today, a subagent's role for
+   Codex and the agent's name for Junie, and for a main session the agent it was started as where the transcript
+   records one. Antigravity records no agent, and its runs have none.
 4. Reads are written to the local archive and the outbox and shipped to Postgres as usage events are, and a re-read,
    a `backfill` or an overlapping run stores each read once.
 5. The first sync after the change records the reads and the runs of the transcripts already on disk, and the usage
@@ -36,14 +42,15 @@ so the reads grow more slowly than the usage the server already holds.
 6. `harness-usage reads --since <time>` prints, from Postgres and for every device, the JSON document of "The
    contract with AgentRite" below, and exits with 0. When Postgres cannot be reached or `<time>` is not an ISO 8601
    time, it prints the reason to standard error and exits with another status.
-7. The dashboard shows, per role and per week, the median input tokens of a run's first call, and the files read most
-   in a chosen period, with the number of reads and their estimated tokens.
+7. The dashboard shows, per harness, per role and per week, the median input tokens of a run's first call and the
+   median tokens and cost of a whole run, and the files read most in a chosen period, with the number of reads and
+   their estimated tokens.
 8. `doctor` checks that every read-tool call of the transcripts it lists is either recorded or left out for a reason
    of requirement 2, and names the first one that is neither.
 9. The README describes what is recorded of a read and a run, the key of a read, the contract of `harness-usage
    reads` and the limits below, and lists the command under "Commands".
-10. Unit tests that touch no real home cover the extraction of reads and runs from both harnesses, the 1.x and 2.x
-    database of OpenCode included, and the output of `harness-usage reads`. The extraction is checked against a copy
+10. Unit tests that touch no real home cover the extraction of runs and roles from all five harnesses and of reads
+    from Claude Code and OpenCode, the 1.x and 2.x database of OpenCode included, and the output of `harness-usage reads`. The extraction is checked against a copy
     of real data and not against the live installation.
 
 ## The contract with AgentRite
@@ -59,6 +66,7 @@ so the reads grow more slowly than the usage the server already holds.
       "role": "implementer",
       "started": "2026-11-02T09:15:00Z",
       "first_call_input_tokens": 41200,
+      "reads_recorded": true,
       "reads": [
         { "path": "node_modules/agentrite/roles/implementer.md", "whole": true, "tokens": 2210 }
       ]
@@ -67,8 +75,10 @@ so the reads grow more slowly than the usage the server already holds.
 }
 ```
 
-* `runs` holds the runs that started at or after `since`, of the harnesses whose reads are recorded
+* `runs` holds the runs of every harness that started at or after `since`
 * `role` is `null` where the harness records no agent for the run
+* `reads_recorded` is false for a harness whose reads are not recorded, whose `reads` is then empty and says nothing
+  about what the run read
 * `first_call_input_tokens` is the input, cache read and cache write tokens of the run's first usage event
 * A field this document does not name may be added without a new `version`. A change to a field it names raises
   `version`, since AgentRite refuses a version it does not know
@@ -84,14 +94,27 @@ so the reads grow more slowly than the usage the server already holds.
   AgentRite compare. No tokenizer covers every model the harnesses use
 - A read is counted once, for the tokens it returned. Its cost on later turns, paid again from the cache, is not
   estimated
-- Shell reads, as `cat` or `sed -n`, are not recorded. Telling a read from another command and its output from that
-  of the other files of one command is guesswork
+- Runs and roles are recorded for all five harnesses, and reads only for the two with a read tool whose result holds
+  the content. Harnesses are compared by the first call and the whole run, which every harness gives alike
 - The first call of a run gives its start-up because it holds everything the harness loaded before any work, the
   harness's own system prompt and tools included, which this project does not separate
 
 ### The checklist for harness sources
 
-Of [`docs/harness-checklist.md`](../../docs/harness-checklist.md), for the Claude Code and the OpenCode source:
+Of [`docs/harness-checklist.md`](../../docs/harness-checklist.md). Items 1 to 21 below are for the reads of the
+Claude Code and the OpenCode source. For the run and the role, in all five sources:
+
+* **Where (1) and incremental reading (12).** Taken from the records the source already reads, with no new file and
+  no new cursor, but a Claude Code subagent's `meta.json`
+* **Identity (4).** The run of a Claude Code subagent is its transcript's agent id, of an OpenCode subagent its child
+  session, of Codex its rollout file, of Junie the agent's id in the session, and of Antigravity its conversation.
+  Each stays the same across a re-read and a `backfill`
+* **Agent and sidechain (11).** Requirement 3. `agent` and `is_sidechain` keep what they hold
+* **Extra homes (16).** Read in every extra home, as the source's usage is
+* **Tests (20) and README (21).** Requirements 10 and 9
+* **The other items** do not apply: the run and the role change no token, price, time, project or format of usage
+
+For the reads:
 
 1. **Where.** Claude Code: the tool calls and tool results of the session and subagent transcripts the source already
    lists, and a subagent's `agent-<id>.meta.json` beside its transcript. OpenCode: the tool parts of the 1.x `part`
@@ -135,8 +158,12 @@ Of [`docs/harness-checklist.md`](../../docs/harness-checklist.md), for the Claud
 
 ## Non-goals
 
-- Reads in Junie, Codex and Antigravity. AgentRite runs its roles in Claude Code and OpenCode above all, and each other
-  harness is a source unit of its own
+- Reads made with a shell command, as `cat` or `sed -n`, in any harness. Codex reads files only this way, so its
+  reads are not comparable with those of the harnesses with a read tool until shell reads are recorded. Telling a
+  read from another command, and one file's part of a command's output from another's, is a decision of its own
+- Junie's reads. Its events name the file it opened, but hold neither the content nor its size nor a line range, so a
+  read would have a path and no tokens
+- Antigravity's reads. Whether its conversations hold the calls of its tools is not established
 - What a harness loads without a tool call, such as `CLAUDE.md` and the files it imports. It shows only in the first
   call's input, and AgentRite counts it from its files
 - Any knowledge of AgentRite, its roles or its files in this project
