@@ -1,6 +1,6 @@
 ---
 kind: task
-status: draft
+status: approved
 timestamp: 2026-12-10T13:10:10Z
 ---
 
@@ -48,5 +48,6 @@ The work:
 - 2026-12-10T13:10:22Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, wrote this record. A task: the kit's
   "Adding a role" gives every step, and the one choice, the revision of the role file to copy, is recorded under
   Decisions. Not checked: a run of the role in any harness. The status is left at `draft` for the human's approval
+- 2026-12-10T13:11:08Z [human] approved the record. The status is `approved`
 
 ## Amendments
