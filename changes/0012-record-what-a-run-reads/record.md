@@ -15,3 +15,9 @@ timestamp: 2026-12-10T12:44:13Z
   with AgentRite's unit 0150. Made it a feature, since the work needs decisions. Read the schema, the README, the
   checklist for harness sources, a Read result of a Claude Code transcript, a subagent's metadata and an OpenCode read
   part. Wrote `spec.md`, which answers the checklist. The status is `draft`
+- 2026-12-10T13:16:19Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on the human's decision, revised
+  `spec.md`: runs, roles and the first call are recorded for all five harnesses, so that the harnesses can be compared,
+  as Codex against OpenCode; reads stay those of the read tools of Claude Code and OpenCode; shell reads, Junie's reads
+  and Antigravity's reads are non-goals; the contract gains `reads_recorded`. Checked the sandbox homes: Codex reads
+  only through shell commands, and Junie's events name an opened file without its content or size. The status stays
+  `draft`
