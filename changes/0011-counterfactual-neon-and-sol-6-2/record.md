@@ -1,6 +1,6 @@
 ---
 kind: task
-status: draft
+status: approved
 timestamp: 2026-12-10T10:45:30Z
 ---
 
@@ -19,5 +19,6 @@ timestamp: 2026-12-10T10:45:30Z
   other settings, and `harness-usage doctor --only "scenarios resolve"` and `harness-usage sync` are run. Sync prices
   the new scenarios for every stored event at today's rates and leaves existing valuations frozen. Nothing is retired,
   so no Postgres rows are removed. The human updates another client with the README procedure. The status is `draft`
+- 2026-12-10T10:47:33Z [human] approved the record. The status is `approved`
 
 ## Amendments
