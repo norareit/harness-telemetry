@@ -30,3 +30,7 @@ timestamp: 2026-12-10T12:44:13Z
   compare harnesses, which the README and the dashboard say; a main session of Codex or Antigravity that AgentRite
   starts in a role has no role, as a recorded limitation. The findings of the spec review are not yet decided. The
   status stays `draft`
+- 2026-12-10T21:36:19Z [OpenCode, openai/gpt-6.2-sol] as the spec-reviewer, reviewed `spec.md` and `record.md` at
+  `2fed098` as a delta from `7a0e6ea`. Returned `F11` and `F12` in
+  `.reviews/0012-record-what-a-run-reads/spec-review-2026-12-10T213552Z-openai-gpt-6.2-sol.md`. Did not check live
+  first-call payloads, live role metadata or the original conversation
