@@ -21,3 +21,7 @@ timestamp: 2026-12-10T12:44:13Z
   and Antigravity's reads are non-goals; the contract gains `reads_recorded`. Checked the sandbox homes: Codex reads
   only through shell commands, and Junie's events name an opened file without its content or size. The status stays
   `draft`
+- 2026-12-10T13:29:04Z [OpenCode, openai/gpt-6.2-sol] as the spec-reviewer, reviewed `spec.md` and `record.md` at
+  `7a0e6ea` as a full spec review. Returned `F1` through `F10` in
+  `.reviews/0012-record-what-a-run-reads/spec-review-2026-12-10T132754Z-openai-gpt-6.2-sol.md`. Did not independently
+  check the live harness formats, retention or transcript counts, or the original AgentRite conversation
