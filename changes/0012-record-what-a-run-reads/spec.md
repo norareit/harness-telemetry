@@ -5,7 +5,9 @@
 The agent records what each call to a model cost, but not what filled the context it paid for. The human maintains
 AgentRite, whose instructions every session of a project that uses it loads, and wants to see at every release of
 AgentRite how much context a session takes when it starts, per role, and which files sessions read while they work.
-They also want to compare the harnesses on it, as whether a role takes less in Codex than in OpenCode.
+The figures are for following each harness over time, so that a change that makes its runs take in more shows as a
+step in that harness's figures, and not for comparing harnesses, which load and read the instructions each in their
+own way.
 An earlier measurement had a model search the transcripts by hand, which is costly, unchecked and only sees the
 transcripts a harness has not yet pruned.
 
@@ -34,7 +36,8 @@ so the reads grow more slowly than the usage the server already holds.
    the agent a main session was started with, which its transcript records as `agentSetting`. For OpenCode it is the
    agent of the run's messages. For Codex and Junie it is the agent the source records today, a subagent's role for
    Codex and the agent's name for Junie, and for a main session the agent it was started as where the transcript
-   records one. Antigravity records no agent, and its runs have none.
+   records one. Antigravity records no agent, and its runs have none. A main session of Codex or Antigravity that
+   AgentRite starts in a role is told the role in its prompt and not started as an agent, so it has no role either.
 4. Reads are written to the local archive and the outbox and shipped to Postgres as usage events are, and a re-read,
    a `backfill` or an overlapping run stores each read once.
 5. The first sync after the change records the reads and the runs of the transcripts already on disk, and the usage
@@ -95,7 +98,13 @@ so the reads grow more slowly than the usage the server already holds.
 - A read is counted once, for the tokens it returned. Its cost on later turns, paid again from the cache, is not
   estimated
 - Runs and roles are recorded for all five harnesses, and reads only for the two with a read tool whose result holds
-  the content. Harnesses are compared by the first call and the whole run, which every harness gives alike
+  the content
+- The first call and the whole run follow a harness over time and do not compare harnesses. A harness that has the
+  agent read its instructions after the first call, as Codex and Junie do, shows less in its first call than one that
+  loads them before it, for the same instructions. The README and the dashboard say so where they show the figures
+- A run's role is what the harness records, and is not told from the prompt, since that would need knowledge of
+  AgentRite, which is a non-goal. The main sessions of Codex and Antigravity that AgentRite starts in a role are
+  therefore without one, which is accepted as a limitation
 - The first call of a run gives its start-up because it holds everything the harness loaded before any work, the
   harness's own system prompt and tools included, which this project does not separate
 
