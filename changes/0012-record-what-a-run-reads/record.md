@@ -42,3 +42,7 @@ timestamp: 2026-12-10T12:44:13Z
   AgentRite's approved unit 0150 unchanged: it names the harnesses as the agent stores them, which 0150 leaves open, and
   its path rule is 0150's. Checked the OpenCode tables in the desktop client's database and an AgentRite sandbox home's.
   The status stays `draft`
+- 2026-12-10T23:59:39Z [OpenCode, openai/gpt-6.2-sol] as the spec-reviewer, Reviewed `spec.md` and `record.md` at
+  `6b6d119` as a delta from `03e2ff4`. Returned `F3`, `F6`, `F8`, `F10` and `F14` in
+  `.reviews/0012-record-what-a-run-reads/spec-review-2026-12-10T235835Z-openai-gpt-6.2-sol.md`. Did not independently
+  check copied or live harness payloads or OpenCode 2.x read parts or conversion.
