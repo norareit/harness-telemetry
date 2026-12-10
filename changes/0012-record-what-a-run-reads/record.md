@@ -30,3 +30,15 @@ timestamp: 2026-12-10T12:44:13Z
   `.reviews/0012-record-what-a-run-reads/spec-review-2026-12-10T214047Z-openai-gpt-6.2-sol.md`. Did not independently
   check copied or live harness payloads, OpenCode 2.x read parts or conversion, the transcript volume or retention, or
   the original discussion beyond the unit records.
+- 2026-12-10T23:56:04Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on the human's decisions on the spec
+  review's findings, revised `spec.md`: all of `F1` to `F13` accepted as recommended, with `F5` counting what the read
+  tool returned into the context. The spec gains the supported usage; a run starts at its first usage event and exists
+  only with one; a run's first call is its first usage event, with OpenCode's messages of several steps as a limitation;
+  a role fixed by the run's first message for OpenCode and a Codex run by its `thread_id`; characters in code points of
+  the tool's result; a rule for a whole read; OpenCode's tool results from the 1.x `part` and 2.x `session_part` tables,
+  which the source does not read today, with a call completed after a sync recorded by a later one; paths relative to
+  the run's project directory, an extra home's container directory included; `doctor` against the local archive; the
+  archive commands keeping the new data; a week's sample as the runs started in it, counted whole. The contract keeps
+  AgentRite's approved unit 0150 unchanged: it names the harnesses as the agent stores them, which 0150 leaves open, and
+  its path rule is 0150's. Checked the OpenCode tables in the desktop client's database and an AgentRite sandbox home's.
+  The status stays `draft`
