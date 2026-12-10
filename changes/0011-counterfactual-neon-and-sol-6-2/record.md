@@ -22,5 +22,10 @@ timestamp: 2026-12-10T10:45:30Z
 - 2026-12-10T10:47:33Z [human] approved the record. The status is `approved`
 - 2026-12-10T10:47:36Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-10T10:47:57Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, added
+  `openrouter/openai/gpt-6.2-sol` and `openrouter/google/gemini-4-neon` to the default scenarios in
+  `agent/src/config.js`, to `agent/config.example.json` and to the README's list of current targets, in 105a670. No
+  logic changed, so no test was added. `npm test` in `agent/` on 105a670: 424 passed, 0 failed. The project has no
+  end-to-end suite. The client's live config is not touched until the review and the human's decision on its findings
 
 ## Amendments
