@@ -1,6 +1,6 @@
 ---
 kind: task
-status: in-progress
+status: implemented
 timestamp: 2026-12-10T10:45:30Z
 ---
 
@@ -34,5 +34,8 @@ timestamp: 2026-12-10T10:45:30Z
   `harness-usage doctor --only "scenarios resolve"` passed for all 16 configured targets, both new ones with a full rate
   card. `harness-usage sync` recorded 13 new events and upserted 13 events and 126,876 scenario rows, with the backlog
   clear. Rows per target in Postgres were not counted. Another client is still to be updated by the human
+- 2026-12-10T10:50:39Z [human] set the unit to implemented by hand, on the human's own review at `105a670` recorded
+  above. `npx agentrite complete` refused for want of a review by the reviewer role, which the human decided this unit
+  does not get. The status is `implemented`
 
 ## Amendments
