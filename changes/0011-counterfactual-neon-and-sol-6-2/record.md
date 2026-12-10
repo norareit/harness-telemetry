@@ -29,5 +29,10 @@ timestamp: 2026-12-10T10:45:30Z
   end-to-end suite. The client's live config is not touched until the review and the human's decision on its findings
 - 2026-12-10T10:48:29Z [human] reviewed the work on 105a670 in place of the reviewer role and found nothing to change.
   Decided that the reviewer role does not review this unit, and that its change may be put to use on that review
+- 2026-12-10T10:48:55Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, after the human's review, added both
+  keys to this client's `~/.config/harness-usage/config.json`, changing nothing else in it.
+  `harness-usage doctor --only "scenarios resolve"` passed for all 16 configured targets, both new ones with a full rate
+  card. `harness-usage sync` recorded 13 new events and upserted 13 events and 126,876 scenario rows, with the backlog
+  clear. Rows per target in Postgres were not counted. Another client is still to be updated by the human
 
 ## Amendments
