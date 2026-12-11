@@ -42,5 +42,9 @@ timestamp: 2026-12-05T19:26:25Z
   inside another repository) failed on the previous `installation.js` and pass now. `npm test` in `agent/` reported 528
   pass, 0 fail, and the installation tests passed with `TMPDIR` under a symlink. The macOS steps were not run. The
   status stays `in-progress`
+- 2026-12-11T11:14:40Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `0ca063f` as a delta review
+  from `4d991e7`. Returned `P1`, `C5` and `C6`. Blocking findings: `C5`, `C6`. The findings are in
+  `.reviews/0007-install-checkout/review-2026-12-11T111409Z-openai-gpt-6.2-sol.md`. Did not verify the native scheduler
+  reloads, live client migrations or the host default branch for R8.
 
 ## Amendments
