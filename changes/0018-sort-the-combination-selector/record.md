@@ -46,5 +46,9 @@ README describes.
   `29116b5`: `npm test` in `agent/` reports 570 pass, 0 fail, and the query returns 28 combinations from
   `claude-code · claude-opus-5-5` down, run read-only against the live database. Not verified: the dropdown in Grafana.
   The server is not synced, which waits for the review
+- 2026-12-11T15:34:10Z [Antigravity CLI, google/gemini-4-neon] as the reviewer, reviewed the unit at `af144ac` as a full
+  review. Returned `C1`. Blocking findings: none. The findings are in
+  `.reviews/0018-sort-the-combination-selector/review-2026-12-11T153307Z-google-gemini-4-neon.md`. Could not verify the
+  query against Postgres, the dropdown in Grafana, or the server stack
 
 ## Amendments
