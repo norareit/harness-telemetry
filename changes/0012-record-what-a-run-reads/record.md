@@ -172,3 +172,7 @@ timestamp: 2026-12-10T12:44:13Z
   whether its 1.x copy keeps the 2.x copy out. `P3`: the lookup of a 1.x copy is a query for the parts of that one
   session and call, not a pass over all older 1.x results. `npm test` in `agent/` ran 498 tests, all passing, on
   `631b025`. No test counts the queries of the lookup, so `P3` rests on the code
+- 2026-12-11T01:13:33Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `dfdf0ef` as a delta review
+  from `205243f`. Returned no findings. Blocking findings: none. The findings are in
+  `.reviews/0012-record-what-a-run-reads/review-2026-12-11T011315Z-openai-gpt-6.2-sol.md`. Did not verify the deployed
+  PostgreSQL server or Grafana UI.
