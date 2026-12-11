@@ -55,3 +55,7 @@ timestamp: 2026-12-10T12:44:13Z
   which keeps 0150's path rule; `reads` holds the reads recorded so far, with reads a later sync picks up as a
   limitation; `doctor` checks the local store, as its checks of stored cost and unpriced events do. The status stays
   `draft`
+- 2026-12-11T00:04:24Z [OpenCode, openai/gpt-6.2-sol] as the spec-reviewer, Reviewed `spec.md` and `record.md` at
+  `13e8ecc` as a delta from `6b6d119`. Returned `F3` and `F6` in
+  `.reviews/0012-record-what-a-run-reads/spec-review-2026-12-11T000358Z-openai-gpt-6.2-sol.md`. Did not independently
+  check the OpenCode sample count, copied or live harness payloads, or OpenCode 2.x read parts or conversion.
