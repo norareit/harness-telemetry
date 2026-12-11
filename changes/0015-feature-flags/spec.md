@@ -34,12 +34,14 @@ without them.
    `false` for it, holds no value for it, or holds a value that is not a boolean, when `features` is absent or is not
    an object, and when there is no configuration file. None of these makes a command refuse to run, but for
    requirement 8, and none makes reading the configuration fail. A name in `features` that the agent does not expect
-   is ignored.
+   has no effect outside `doctor`: it enables and disables nothing, stops no command and does not make reading the
+   configuration fail.
 3. `doctor` has a check named `feature flags`. It fails when `features` holds no boolean for a flag the agent
    expects, and its detail names every such flag, all of them when there are several, says for each whether it is
    missing or which value it holds that is not a boolean, and names the configuration file and the key to set. It
-   passes when every expected flag holds a boolean, and its detail then lists each expected flag with its value. It
-   runs, and fails for every expected flag, also when there is no configuration file.
+   passes when every expected flag holds a boolean and requirement 13 finds no name, and its detail then lists each
+   expected flag with its value. It runs, and fails for every expected flag, also when there is no configuration
+   file.
 4. With `reads` enabled, the agent does everything unit 0012 specifies.
 5. With `reads` disabled, a sync records no read: it writes none to the local store, to the archive or to the outbox,
    from the device's own sources and from the extra homes alike. It records the usage events exactly as with the flag
@@ -63,25 +65,37 @@ without them.
 10. The output of `sync` says, in place of its count of reads recorded, that reads are not recorded because the flag
     `reads` is disabled, where it is.
 11. The example configuration holds `features` with `reads` set to `true` and a comment that says what the key is,
-    that every flag `doctor` names must be set to `true` or `false`, and what `reads` turns on. The README has a
+    that every flag `doctor` names must be set to `true` or `false`, and what `reads` turns on. The comment is the
+    key `//features` beside `features`, as the example's `//homes` and `//scenarios` are, and `features` itself
+    holds nothing but flags, so that the example passes the `feature flags` check. The README has a
     section on feature flags that states the key and its shape, each flag with what it covers and what it does not,
-    that a flag without a boolean is disabled and fails `doctor`, what disabling `reads` leaves in place and what
+    that a flag without a boolean is disabled and fails `doctor`, that a name under `features` the agent does not
+    expect fails `doctor` and has no other effect, a comment key inside `features` among them, what disabling
+    `reads` leaves in place and what
     enabling it again records, and that a configuration written before this version needs the flag added. Its section
     on runs and reads, its entry of `harness-usage reads` and its list of `doctor`'s checks say what the flag changes
     in each.
 12. Unit tests that touch no real home and pass with an empty `HOME` cover: the reading of a flag as `true`, as
     `false`, missing, with a value that is not a boolean, with `features` absent and with `features` not an object;
-    the `feature flags` check on each of those and with two expected flags both missing, which names both; a sync
+    the `feature flags` check on each of those and with two expected flags both missing, which names both; that check
+    with one and with two names the agent does not expect, beside flags that are all set, which fails and names each,
+    and with a missing flag and an unexpected name together, which names both; the `features` of the committed example
+    configuration, which passes the check; a sync with an unexpected name under `features`, which runs as without
+    it; a sync
     with `reads` disabled, which records the usage events with their run and role and no read; the sync that enables
     it again, which records the reads made meanwhile, and the one after, which records none; a queued read shipped
     while the flag is disabled; and the "reads recorded" check left out, and passing with its note. Tests through the
     command's entry point, as the project's end-to-end tests of the command line are, cover `sync`'s output and
     `harness-usage reads` with the flag disabled, and `doctor` with the flag missing.
+13. `doctor`'s `feature flags` check also fails when `features` holds a name that the agent does not expect, whatever
+    its value, and its detail names every such name, all of them when there are several. Where expected flags also lack
+    a boolean, the one detail names those flags and these names. (was BTR1)
 
 ## Decisions
 
 - **The supported usage.** The human, as the one user, sets the flags of each device in that device's configuration
-  file, by hand, and reads `doctor` to learn that one is missing. A flag is read when a command starts, so a change
+  file, by hand, and reads `doctor` to learn that one is missing or that the file holds a name that is not a flag. A
+  flag is read when a command starts, so a change
   takes effect with the next run of the agent, which for the timer is the next sync. The requirements hold for the
   device whose file is changed: another device keeps recording under its own file, and the server has no flag.
 - **The device's configuration file, not a file of its own.** `features` is a key of
@@ -112,9 +126,20 @@ without them.
 - **A value that is not a boolean counts as no value.** A string such as `"true"` or a number is not an explicit
   `true` or `false`, and guessing its meaning could enable a feature nobody enabled. `doctor` names it with its
   value. Reading the configuration does not fail on it, for the reason a missing flag does not stop the agent.
-- **An unknown name is ignored.** A mistyped name leaves the expected flag without a value, which `doctor` already
-  reports under the right name. A flag of a newer version in the file of an older agent is harmless. Reporting
-  unknown names is item 1 of "Beyond the request".
+- **An unknown name fails `doctor` and nothing else.** The human took item 1 of "Beyond the request", requirement 13.
+  A mistyped name already fails the check as the expected flag missing, and now the mistyped name is named beside it.
+  A flag left behind by a feature that was removed is named too, and so is a flag of a newer version in the file of an
+  older agent, which is correct for that agent: the name does nothing there. Outside `doctor` an unknown name has no
+  effect, for the reason a missing flag does not stop the agent: a leftover name must not stop the timer's sync of
+  all usage. Rejected: refusing to read a configuration with an unknown name.
+- **The example's comment sits beside `features`, and no name under `features` is exempt.** The example's comments
+  are keys, either inside the object they describe, as `//` and `//billing`, or beside the key they describe, as
+  `//homes` and `//scenarios`. A comment key inside `features` would be a name the agent does not expect, and the
+  example would fail the check of requirement 13. So the comment is `//features` beside it, which the agent ignores
+  as it ignores every unknown key of the file's top level. Rejected: exempting names that start with `//` from
+  requirement 13, which puts into the check an exception that only the example needs, and lets `//reads`, a flag
+  commented out by the file's own convention, pass as if `reads` had been decided elsewhere. Someone who writes a
+  comment inside `features` gets a failing check that names it, which the README says.
 - **The flag covers the reads, and not the run and the role.** Behind `reads` are: the recording of reads in a sync,
   `harness-usage reads`, and the "reads recorded" check. Outside it, and always on, are the run and the role of every
   usage event of all five harnesses, the view of runs in Postgres and the one-time re-read of unit 0012 that gives
@@ -136,7 +161,7 @@ without them.
   `reads_recorded` true and an empty `reads` until requirement 7 has recorded them, and for good where their
   transcripts were pruned first. The contract already says that an empty `reads` means none was recorded and not that
   the run read nothing, so that is within it, and is accepted as a limitation. Item 2 of "Beyond the request" would
-  remove it.
+  remove it, and the human declined that item.
 - **Data already recorded stays, and what is queued is shipped.** The flag decides whether reads are recorded, not
   whether recorded reads exist. Deleting on a change of configuration would make a mistyped value destructive, and a
   read left queued for ever would show as unsynced on every sync. The archive commands maintain what is in the
@@ -175,7 +200,7 @@ Code and the OpenCode source are recorded, and nothing of what a read is or of a
 * **Retention (13).** As in unit 0012. A read pruned while the flag was disabled is lost, the limitation above
 * **Extra homes (16).** The flag holds for the reads of every extra home as for the device's own, requirements 5 and
   7. The checks on a home's input are unchanged
-* **`doctor` (18).** Requirements 3 and 9
+* **`doctor` (18).** Requirements 3, 9 and 13
 * **Configuration (19).** This unit replaces the answer of unit 0012, whose documents stay as they are: reads are
   recorded where the source is enabled and `features.reads` is `true`. The entries under `sources` are unchanged
 * **Tests (20).** Requirement 12. No check against a copy of real data is added: the unit changes no extraction
@@ -197,10 +222,7 @@ Code and the OpenCode source are recorded, and nothing of what a read is or of a
 
 ## Beyond the request
 
-1. `doctor`'s `feature flags` check also fails on a name under `features` that the agent does not expect, and names
-   it. It costs a few lines and a test. Without it, a mistyped name still fails the check as the expected flag
-   missing, and a flag left behind by a feature that was removed, or one of a newer version, stays in the file
-   unnoticed and without effect.
+1. BTR1: taken, now R13
 2. Record per device from when to when its reads were not recorded, ship that to Postgres, and have
    `harness-usage reads` give `reads_recorded` as false for the runs of that device in that time. It costs a table or
    a column on the server with a migration, a change to the command's queries and a line in the contract, without a
