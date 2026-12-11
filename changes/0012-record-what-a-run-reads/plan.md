@@ -233,7 +233,7 @@ sources are disabled, and passes with a note before the first sync.
 - [x] Build `reads-contract.js`, the contract queries in `PostgresSink`, the `reads` command and its usage text,
   `sync:last_run_started` in `runSync`, the "reads recorded" check, and `usage_read` and `usage_run` in
   `schemaGaps`. (R6, R8)
-- [ ] Add the dashboard row by hand: the three weekly median series per harness and role and the table of files read
+- [x] Add the dashboard row by hand: the three weekly median series per harness and role and the table of files read
   most, honouring `$device` and `$harness`, with the descriptions; check that the file still parses as JSON and that
   no other line changed. (R7)
 - [ ] Update `README.md`: what is recorded of a run and a read, the key of a read, the run's project directory and
@@ -261,5 +261,5 @@ sources are disabled, and passes with a note before the first sync.
 - [x] `feature-0012 Record the reads of Claude Code and OpenCode`: their code and migration 004
 - [x] `feature-0012 Test doctor and the reads contract`: their tests, failing
 - [x] `feature-0012 Add the reads command and doctor check`: their code
-- [ ] `feature-0012 Show runs and reads on the dashboard`: the dashboard
+- [x] `feature-0012 Show runs and reads on the dashboard`: the dashboard
 - [ ] `feature-0012 Document runs and reads`: the README
