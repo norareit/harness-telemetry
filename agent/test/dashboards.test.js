@@ -1,4 +1,4 @@
-// dashboards.test.js — the structure of the provisioned Grafana dashboards (feature 0017).
+// dashboards.test.js: the structure of the provisioned Grafana dashboards (feature 0017).
 // The dashboards are hand-formatted JSON, so a structural test is the only guard against a panel
 // that lost its filters or a release list that lost its order.
 
@@ -82,7 +82,9 @@ test("the charts draw one line per role, with every line named in a right-hand l
 test("the medians need 3 runs a week and the run count does not", () => {
   for (const id of [1, 2, 3]) {
     const candidate = panel(runs, id);
-    for (const sql of queries(candidate)) assert.ok(sql.includes("HAVING count(*) >= 3"), `panel ${id} lacks the minimum`);
+    for (const sql of queries(candidate)) {
+      assert.ok(sql.includes("HAVING count(*) >= 3"), `panel ${id} lacks the minimum`);
+    }
     assert.match(candidate.description, /fewer than 3 runs/);
   }
   for (const sql of queries(panel(runs, 4))) {
@@ -107,7 +109,7 @@ test("the releases are one annotation on the three medians, with ordered version
 
 test("the files table groups by path and shows no project", () => {
   const [sql] = queries(panel(runs, 5));
-  assert.match(sql, /GROUP BY r\.path\b/);
+  assert.match(sql, /GROUP BY r\.path\n/);
   for (const column of ["reads", "tokens", "projects", "tokens_per_read"]) {
     assert.ok(sql.includes(` AS ${column}`), `the table lacks ${column}`);
   }
