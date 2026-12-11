@@ -149,3 +149,4 @@ timestamp: 2026-12-10T12:44:13Z
   that is 0, so one decision serves the offset and the context. `S5`: a 2.x read part is left out only when the 1.x part
   of its call classifies as a read. `C2`: the remaining one-character names of the unit's code and tests were renamed.
   `npm test` in `agent/` ran 496 tests, all passing, on `e64536c`
+- 2026-12-11T01:02:31Z [human] decided the proposed decline of `P1`: declined
