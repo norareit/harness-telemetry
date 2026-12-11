@@ -661,7 +661,7 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 * **no unpriced billable events** — every non-local event carries a rate card
 * **models priced**: every provider/model pair in use resolves, Junie's and Codex's included, those of the extra homes
   too
-* **postgres connection / postgres schema** — the DSN connects; `usage_event`, `usage_scenario` and `usage_read` exist
+* **postgres connection / postgres schema**: the DSN connects; `usage_event`, `usage_scenario` and `usage_read` exist
   with no missing columns, and so does the view `usage_run`
 * **last sync / last ship** — how long since the agent last ran extraction to the end, and last shipped with nothing
   left queued. Both fail past `sync.staleAfterMinutes` (default 60) with the `systemctl`/`journalctl` (or

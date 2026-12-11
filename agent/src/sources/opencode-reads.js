@@ -26,7 +26,9 @@ export function classifyReadPart(part, data, callId) {
   const state = data?.state;
   if (!isObject(state)) return { outcome: "unrecognised" };
   if (state.status === "error") return { outcome: "failed" };
-  if (state.status !== "completed") return { outcome: "pending" };
+  // Only the statuses OpenCode uses for a call in flight say that it is incomplete.
+  if (state.status === "pending" || state.status === "running") return { outcome: "pending" };
+  if (state.status !== "completed") return { outcome: "unrecognised" };
   return part === "v1" ? classifyV1(state, callId) : classifyV2(state, data, callId);
 }
 

@@ -112,3 +112,8 @@ timestamp: 2026-12-10T12:44:13Z
   `S6`, `S7`, `C1`, `C2`, `C3`, `C4`. The findings are in
   `.reviews/0012-record-what-a-run-reads/review-2026-12-11T003918Z-openai-gpt-6.2-sol.md`. Did not verify the deployed
   Postgres server, the Grafana UI, the historic OpenCode sample count or real image and PDF read results.
+- 2026-12-11T00:42:31Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, proposed to decline `C1`: a test
+  of the Postgres workflow against a real server or an embedded one needs a new test dependency, and the project has
+  none for Postgres. Added instead tests on a recording pool of the read upsert's columns, batching and key, and of the
+  two queries of `harness-usage reads` and their parameters, and the review itself ran the migrations, the view and the
+  command in PGlite without a failure. The totals of the view are not asserted by any committed test

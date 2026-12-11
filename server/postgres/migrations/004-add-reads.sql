@@ -1,4 +1,4 @@
--- Migration 004 — what a run reads (feature 0012)
+-- Migration 004: what a run reads (feature 0012)
 --
 -- Context: the agent now records every call of the read tool of Claude Code and
 -- OpenCode that returned a file's content: the path, whether the whole file

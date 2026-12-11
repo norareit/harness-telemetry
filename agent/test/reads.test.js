@@ -14,6 +14,7 @@ import { relativePath, rootOf } from "../src/reads-path.js";
 import { scanRecord } from "../src/sources/claude-code-reads.js";
 import { classifyReadPart } from "../src/sources/opencode-reads.js";
 import { LocalStore } from "../src/local-store.js";
+import { PostgresSink } from "../src/sink-postgres.js";
 import { extractClaudeCode } from "../src/sources/claude-code.js";
 import { extractOpenCode } from "../src/sources/opencode.js";
 import { wellFormedRead } from "../src/homes.js";
@@ -57,7 +58,7 @@ test("makeRead holds the fields of READ_FIELD_ORDER and estimates tokens from ch
 
 test("the key of a read is the harness, the session and the call, and its day that of its time", () => {
   const read = makeRead(partialRead());
-  assert.equal(readKey(read), `claude-code${"\u0000"}s1${"\u0000"}c1`.replaceAll("\u0000", ""));
+  assert.equal(readKey(read), JSON.stringify(["claude-code", "s1", "c1"]));
   assert.equal(readDay(read), "2026-09-01");
 });
 
@@ -423,4 +424,127 @@ test("sync records the reads of a transcript once, and a second sync records not
   } finally {
     s.cleanup();
   }
+});
+
+// --- findings of the review of 15c65cf --------------------------------------------
+
+test("two calls whose ids only differ in where the session ends and the call begins are two reads", () => {
+  const dir = mkTmp();
+  const store = new LocalStore({ dataDir: join(dir, "d") });
+  assert.equal(store.recordRead(partialRead({ harness: "opencode", session_id: "ses_a", call_id: "bc" })), "new");
+  assert.equal(store.recordRead(partialRead({ harness: "opencode", session_id: "ses_ab", call_id: "c" })), "new");
+  assert.equal(store.unsyncedReads().length, 2);
+  assert.equal(store.compactArchive().reads.linesAfter, 2);
+  store.close();
+});
+
+test("two stores on one data directory recording the same read leave one row and one archive line", () => {
+  const dir = mkTmp();
+  const first = new LocalStore({ dataDir: join(dir, "d") });
+  const second = new LocalStore({ dataDir: join(dir, "d") });
+  assert.equal(first.recordRead(partialRead()), "new");
+  assert.equal(second.recordRead(partialRead()), "unchanged");
+  assert.equal(first.recordRead(partialRead({ call_id: "c2" })), "new");
+  assert.equal(second.recordRead(partialRead({ call_id: "c2" })), "unchanged");
+  assert.equal(readsArchive(join(dir, "d")).length, 2);
+  assert.equal(second.unsyncedReads().length, 2);
+  first.close();
+  second.close();
+});
+
+test("CC: a transcript rewritten shorter does not keep the previous role, directory or pending calls", async () => {
+  const s = ccScratch();
+  const config = { ...s.config, project: { detectRoot: false } };
+  writeFileSync(
+    s.main,
+    lines([{ type: "agent-setting", agentSetting: "planner" }, ccReadCall("t1"), ccReadCall("t2"), ccReadCall("t3")]),
+  );
+  await collect(extractClaudeCode({ store: s.store, config }));
+  writeFileSync(s.main, lines([ccReadCall("n1", { file_path: "/new/a.md" }, { cwd: "/new" }),
+    ccReadResult("n1", { filePath: "/new/a.md" }, { cwd: "/new" })]));
+  const items = await collect(extractClaudeCode({ store: s.store, config }));
+  assert.deepEqual(
+    readsOf(items).map((read) => [read.role, read.project, read.path]),
+    [[null, "/new", "a.md"]],
+  );
+});
+
+test("CC: a read is filed under the project its path is relative to, also after a cd below it", async () => {
+  const s = ccScratch();
+  const config = { ...s.config, project: { detectRoot: false } };
+  writeFileSync(
+    s.main,
+    lines([ccReadCall("t1"), ccReadResult("t1", { filePath: "/p/sub/a.md" }, { cwd: "/p/sub" })]),
+  );
+  const [read] = readsOf(await collect(extractClaudeCode({ store: s.store, config })));
+  assert.deepEqual([read.project, read.path], ["/p", "sub/a.md"]);
+});
+
+test("OpenCode: a completed 2.x read is kept when the 1.x copy of the call is still running", async () => {
+  const dir = mkTmp();
+  const path = openCodeDb(join(dir, "oc.db"), {
+    v1: true,
+    v2: true,
+    sessions: [{ id: "ses_a", directory: "/p" }],
+    sessionsV2: [{ id: "ses_a", directory: "/p" }],
+    messages: [message("m1", "ses_a", 1)],
+    parts: [{ id: "p1", session_id: "ses_a", time_updated: 5, data: oc1ReadPart("c1", {}, { status: "running" }) }],
+    partsV2: [{ session_id: "ses_a", call_id: "c1", time_updated: 6, data: oc2ReadPart("c1") }],
+  });
+  const reads = readsOf(await collect(extractOpenCode({ store: ocStore(dir), config: ocConfig(path) })));
+  assert.deepEqual(reads.map((read) => read.call_id), ["c1"]);
+});
+
+test("OpenCode: a status other than pending, running, completed and error is unrecognised", () => {
+  assert.equal(classifyReadPart("v1", oc1ReadPart("c1", {}, { status: "weird" }), "c1").outcome, "unrecognised");
+  assert.equal(classifyReadPart("v2", oc2ReadPart("c1", {}, { status: "weird" }), "c1").outcome, "unrecognised");
+});
+
+test("OpenCode: a message of a home with a time outside what JavaScript holds does not hide the others", async () => {
+  const dir = mkTmp();
+  const home = join(dir, "home");
+  mkdirSync(join(home, ".local", "share", "opencode"), { recursive: true });
+  const dbPath = join(home, ".local", "share", "opencode", "opencode.db");
+  openCodeDb(dbPath, {
+    sessions: [{ id: "ses_a", directory: "/work" }],
+    messages: [message("m1", "ses_a", 1), message("m2", "ses_a", 2)],
+  });
+  const db = new DatabaseSync(dbPath);
+  db.prepare("UPDATE message SET time_created = 9223372036854775807 WHERE id = 'm2'").run();
+  db.close();
+  const config = ocConfig(join(dir, "none.db"), { homes: [{ home, project: "container" }] });
+  const items = await collect(extractOpenCode({ store: ocStore(dir), config }));
+  assert.deepEqual(eventsOf(items).map((event) => event.message_id).sort(), ["m1", "m2"]);
+});
+
+// --- the Postgres sink, on a pool that records what it is sent ---------------------
+
+function sinkWithPool(rows = []) {
+  const sink = new PostgresSink({ postgres: { dsn: "postgres://u:p@127.0.0.1:1/db" } });
+  const sent = [];
+  const client = { query: async (sql, params) => (sent.push({ sql, params }), { rows }), release() {} };
+  sink.pool = { connect: async () => client, query: client.query };
+  return { sink, sent };
+}
+
+test("upsertReads sends the columns of READ_FIELD_ORDER in batches, replacing a read by its key", async () => {
+  const { sink, sent } = sinkWithPool();
+  const reads = ["c1", "c2", "c3"].map((callId) => makeRead(partialRead({ call_id: callId })));
+  assert.equal(await sink.upsertReads(reads, { batchSize: 2 }), 3);
+  assert.equal(sent.length, 2);
+  assert.match(sent[0].sql, /ON CONFLICT \(harness, session_id, call_id\)/);
+  assert.equal(sent[0].params.length, 2 * READ_FIELD_ORDER.length);
+  assert.deepEqual(sent[0].params.slice(0, READ_FIELD_ORDER.length), READ_FIELD_ORDER.map((field) => reads[0][field]));
+  assert.equal(sent[1].params.length, READ_FIELD_ORDER.length);
+});
+
+test("runsAndReadsSince asks for the runs started at or after the time and for the reads of those runs", async () => {
+  const rows = [{ harness: "claude-code" }];
+  const { sink, sent } = sinkWithPool(rows);
+  const since = new Date("2026-11-01T00:00:00Z");
+  assert.deepEqual(await sink.runsAndReadsSince(since), { runs: rows, reads: rows });
+  assert.equal(sent.length, 2);
+  assert.match(sent[0].sql, /FROM usage_run WHERE started >= \$1/);
+  assert.match(sent[1].sql, /JOIN usage_run/);
+  assert.deepEqual(sent.map((query) => query.params), [[since], [since]]);
 });

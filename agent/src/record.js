@@ -188,7 +188,7 @@ export function estimateTokens(chars) {
 /** A fully-populated read from a partial one: types coerced, tokens estimated. */
 export function makeRead(partial) {
   const read = {};
-  for (const k of READ_FIELD_ORDER) read[k] = partial[k];
+  for (const field of READ_FIELD_ORDER) read[field] = partial[field];
   read.harness = String(read.harness);
   read.device = String(read.device);
   read.session_id = String(read.session_id);
@@ -206,7 +206,8 @@ export function makeRead(partial) {
 
 /** Stable primary key string for the local outbox. */
 export function readKey(read) {
-  return `${read.harness}${read.session_id}${read.call_id}`;
+  // A tuple, not a concatenation: ("ses_a", "bc") and ("ses_ab", "c") are two calls.
+  return JSON.stringify([read.harness, read.session_id, read.call_id]);
 }
 
 /** YYYY-MM-DD (UTC) of the read's timestamp, its archive shard. */

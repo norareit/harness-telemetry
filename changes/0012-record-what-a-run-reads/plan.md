@@ -38,8 +38,10 @@ cursor reads the file again from its start: every key is the harness's own id, s
 context is stored where `readFileIncremental` stores the held cursor, so the two commit together.
 
 Requirement 5 needs the transcripts already read to be read again once. `runSync` treats a sync as a backfill
-(`full`) while the kv key `migration:0012-runs-and-reads` is absent, and sets it in the extraction transaction, so a
-crash re-runs it. Each event read again gains a run and a role and is recorded as `changed`: it re-ships, and the
+(`full`) while the kv key `migration:0012-runs-and-reads` is absent, and sets it once the extraction of every source has
+run to the end. Each source commits in a transaction of its own, so an interruption leaves the key absent and the next
+sync re-reads everything, which is harmless since every key is the harness's own id. Each event read again gains a run
+and a role and is recorded as `changed`: it re-ships, and the
 archive gains a line for it that `compact-archive` can later fold. An event whose transcript is gone is not read and
 keeps a null run.
 

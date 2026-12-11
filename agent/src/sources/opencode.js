@@ -146,15 +146,18 @@ function homeMessageQuery(part, schema) {
 // by time_created and then id: a later message of another agent, as
 // `compaction`, does not change it. The query is the same for a home, where
 // `data` may be anything, so it keeps only rows it can read.
+const ROLE_ROW_GUARD = `typeof(id) = 'text' AND typeof(session_id) = 'text' AND typeof(data) = 'text'
+  AND typeof(time_created) = 'integer' AND time_created BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER} AND json_valid(data)`;
+// The field when it is text, else NULL, so that no value reaches JavaScript that cannot be read.
+const textOf = (field) =>
+  `CASE WHEN json_type(data, '$.${field}') = 'text' THEN json_extract(data, '$.${field}') END`;
 const ROLE_QUERIES = {
-  v1: `SELECT session_id, id, time_created, json_extract(data, '$.agent') AS agent, json_extract(data, '$.mode') AS mode
+  v1: `SELECT session_id, id, time_created, ${textOf("agent")} AS agent, ${textOf("mode")} AS mode
        FROM message
-       WHERE typeof(id) = 'text' AND typeof(session_id) = 'text' AND typeof(time_created) = 'integer'
-         AND typeof(data) = 'text' AND json_valid(data) AND json_extract(data, '$.role') = 'assistant'`,
-  v2: `SELECT session_id, id, time_created, json_extract(data, '$.agent') AS agent, json_extract(data, '$.mode') AS mode
+       WHERE ${ROLE_ROW_GUARD} AND CASE WHEN json_valid(data) THEN json_extract(data, '$.role') END = 'assistant'`,
+  v2: `SELECT session_id, id, time_created, ${textOf("agent")} AS agent, ${textOf("mode")} AS mode
        FROM session_message
-       WHERE type = 'assistant' AND typeof(id) = 'text' AND typeof(session_id) = 'text'
-         AND typeof(time_created) = 'integer' AND typeof(data) = 'text' AND json_valid(data)`,
+       WHERE type = 'assistant' AND ${ROLE_ROW_GUARD}`,
 };
 
 /** The role of each session of a database, as a Map from session id. */
@@ -191,7 +194,7 @@ function readPartQuery(part, { v1 }) {
         AND ${jsonOf("p.data", "$.type")} = 'tool' AND ${jsonOf("p.data", "$.tool")} = 'read'
       ORDER BY p.time_updated ASC`;
   }
-  // A converted database keeps the 1.x parts, and a call of one is not read twice.
+  // A converted database keeps the 1.x parts, and a call whose 1.x copy completed is not read twice.
   return `SELECT sp.call_id AS call_id, sp.session_id AS session_id, sp.time_updated AS time_updated, sp.data AS data,
       CASE WHEN typeof(s.directory) = 'text' THEN s.directory END AS session_dir
     FROM session_part sp JOIN session_v2 s ON s.id = sp.session_id
@@ -199,7 +202,8 @@ function readPartQuery(part, { v1 }) {
       AND ${READ_PART_GUARD.replaceAll(/\b(session_id|data|time_updated)\b/g, "sp.$1")}
       AND ${jsonOf("sp.data", "$.name")} = 'read'
       ${v1 ? `AND NOT EXISTS (SELECT 1 FROM part o WHERE o.session_id = sp.session_id
-        AND ${jsonOf("o.data", "$.callID")} = sp.call_id)` : ""}
+        AND ${jsonOf("o.data", "$.callID")} = sp.call_id
+        AND ${jsonOf("o.data", "$.state.status")} = 'completed')` : ""}
     ORDER BY sp.time_updated ASC`;
 }
 

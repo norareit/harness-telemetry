@@ -476,13 +476,16 @@
         },
         "overrides": []
       },
-      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
       "targets": [
         {
           "refId": "A",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT date_trunc('week', started) AS time, harness || ' \u00b7 ' || COALESCE(role, '(no role)') AS metric, percentile_cont(0.5) WITHIN GROUP (ORDER BY first_call_input_tokens) AS value FROM usage_run WHERE $__timeFilter(started) AND device IN ($device) AND harness IN ($harness) GROUP BY 1, 2 ORDER BY 1"
+          "rawSql": "SELECT GREATEST(date_trunc('week', started), to_timestamp($__unixEpochFrom())) AS time, harness || ' \u00b7 ' || COALESCE(role, '(no role)') AS metric, percentile_cont(0.5) WITHIN GROUP (ORDER BY first_call_input_tokens) AS value FROM usage_run WHERE $__timeFilter(started) AND device IN ($device) AND harness IN ($harness) GROUP BY 1, 2 ORDER BY 1"
         }
       ]
     },
@@ -501,13 +504,16 @@
         },
         "overrides": []
       },
-      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
       "targets": [
         {
           "refId": "A",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT date_trunc('week', started) AS time, harness || ' \u00b7 ' || COALESCE(role, '(no role)') AS metric, percentile_cont(0.5) WITHIN GROUP (ORDER BY tokens) AS value FROM usage_run WHERE $__timeFilter(started) AND device IN ($device) AND harness IN ($harness) GROUP BY 1, 2 ORDER BY 1"
+          "rawSql": "SELECT GREATEST(date_trunc('week', started), to_timestamp($__unixEpochFrom())) AS time, harness || ' \u00b7 ' || COALESCE(role, '(no role)') AS metric, percentile_cont(0.5) WITHIN GROUP (ORDER BY tokens) AS value FROM usage_run WHERE $__timeFilter(started) AND device IN ($device) AND harness IN ($harness) GROUP BY 1, 2 ORDER BY 1"
         }
       ]
     },
@@ -526,13 +532,16 @@
         },
         "overrides": []
       },
-      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
       "targets": [
         {
           "refId": "A",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT date_trunc('week', started) AS time, harness || ' \u00b7 ' || COALESCE(role, '(no role)') AS metric, percentile_cont(0.5) WITHIN GROUP (ORDER BY cost_usd) AS value FROM usage_run WHERE $__timeFilter(started) AND device IN ($device) AND harness IN ($harness) GROUP BY 1, 2 ORDER BY 1"
+          "rawSql": "SELECT GREATEST(date_trunc('week', started), to_timestamp($__unixEpochFrom())) AS time, harness || ' \u00b7 ' || COALESCE(role, '(no role)') AS metric, percentile_cont(0.5) WITHIN GROUP (ORDER BY cost_usd) AS value FROM usage_run WHERE $__timeFilter(started) AND device IN ($device) AND harness IN ($harness) GROUP BY 1, 2 ORDER BY 1"
         }
       ]
     },

@@ -25,8 +25,8 @@ export const UPDATE_SET = COLUMNS.filter(
 
 const READ_COLUMNS = READ_FIELD_ORDER.slice();
 
-export const UPDATE_READ_SET = READ_COLUMNS.filter((c) => !["harness", "session_id", "call_id"].includes(c))
-  .map((c) => `${c} = EXCLUDED.${c}`)
+export const UPDATE_READ_SET = READ_COLUMNS.filter((column) => !["harness", "session_id", "call_id"].includes(column))
+  .map((column) => `${column} = EXCLUDED.${column}`)
   .concat("synced_at = now()")
   .join(", ");
 
@@ -158,13 +158,13 @@ export class PostgresSink {
     if (!reads.length) return 0;
     const client = await this.pool.connect();
     try {
-      for (let i = 0; i < reads.length; i += batchSize) {
-        const chunk = reads.slice(i, i + batchSize);
+      for (let start = 0; start < reads.length; start += batchSize) {
+        const chunk = reads.slice(start, start + batchSize);
         const values = [];
         const params = [];
-        chunk.forEach((read, r) => {
-          const base = r * READ_COLUMNS.length;
-          values.push(`(${READ_COLUMNS.map((_, c) => `$${base + c + 1}`).join(", ")})`);
+        chunk.forEach((read, row) => {
+          const base = row * READ_COLUMNS.length;
+          values.push(`(${READ_COLUMNS.map((_, column) => `$${base + column + 1}`).join(", ")})`);
           for (const col of READ_COLUMNS) params.push(read[col] ?? null);
         });
         await client.query(

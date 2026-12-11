@@ -39,7 +39,7 @@ function timeText(date) {
   return new Date(date).toISOString().replace(".000Z", "Z");
 }
 
-const compareText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
 const runKey = (row) => [row.harness, row.session_id, row.run].join("\u0000");
 
 /**
@@ -48,15 +48,15 @@ const runKey = (row) => [row.harness, row.session_id, row.run].join("\u0000");
  */
 export function buildDocument({ since, runs, reads }) {
   const readsOfRun = new Map();
-  for (const read of [...reads].sort((a, b) => a.ts - b.ts || compareText(a.call_id, b.call_id))) {
+  for (const read of [...reads].sort((left, right) => left.ts - right.ts || compareText(left.call_id, right.call_id))) {
     const list = readsOfRun.get(runKey(read)) ?? [];
     list.push({ path: read.path, whole: read.whole, tokens: Number(read.tokens) });
     readsOfRun.set(runKey(read), list);
   }
   const ordered = [...runs].sort(
-    (a, b) =>
-      a.started - b.started || compareText(a.harness, b.harness) ||
-      compareText(a.session_id, b.session_id) || compareText(a.run, b.run),
+    (left, right) =>
+      left.started - right.started || compareText(left.harness, right.harness) ||
+      compareText(left.session_id, right.session_id) || compareText(left.run, right.run),
   );
   return {
     version: 1,

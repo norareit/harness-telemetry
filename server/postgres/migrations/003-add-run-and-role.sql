@@ -1,4 +1,4 @@
--- Migration 003 — the run and the role of every usage event (feature 0012)
+-- Migration 003: the run and the role of every usage event (feature 0012)
 --
 -- Context: the agent now records, with each usage event, the run it belongs to (a
 -- main session or one subagent of it) and the role of the run (the agent it was
