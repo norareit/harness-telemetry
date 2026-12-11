@@ -22,5 +22,16 @@ timestamp: 2026-12-11T10:45:10Z
   at `717a4f3` as a full review. Returned `F1` and `F2`. The findings are in
   `.reviews/0015-feature-flags/spec-review-2026-12-11T113706Z-google-gemini-4-neon.md`. Could not check AgentRite's unit
   0150 or the live installation's configuration file
+- 2026-12-11T11:46:00Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, on the human's decisions on the two
+  items of "Beyond the request", revised `spec.md`. `BTR1` is taken and is now requirement 13: `doctor`'s
+  `feature flags` check also fails on a name under `features` that the agent does not expect, and names each. Carried
+  through requirement 2, where such a name has no effect outside `doctor`, the pass condition of requirement 3, the
+  README text of requirement 11, the tests of requirement 12 and the decisions. Settled what taking it raises: the
+  example's comment is the key `//features` beside `features`, and no name under `features` is exempt from the check, so
+  that the example passes it. `BTR2` is declined: a run of a time with the flag disabled keeps `reads_recorded` true
+  with an empty `reads`, the limitation the spec already records, and the item stays as written. The human also
+  confirmed, with no change to the spec, what the flag covers, that a missing flag is disabled outside `doctor`, that
+  `harness-usage reads` refuses when disabled and that the example sets `reads` to `true`. The findings `F1` and `F2` of
+  the spec review are not decided and not acted on. The status stays `draft`
 
 ## Amendments
