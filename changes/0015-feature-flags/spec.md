@@ -51,10 +51,12 @@ without them.
    reads of the archive as they do with the flag enabled.
 7. The first sync with `reads` enabled after one or more syncs with it disabled records every read that the
    transcripts and databases on disk hold, of the device's own sources and of the extra homes, those made while the
-   flag was disabled among them, without a `backfill`. The same holds when the flag was never enabled on the device
-   before, and when the one-time re-read of unit 0012 ran with it disabled. That sync stores each read once, stores no
-   usage event twice and prices no stored usage event again. The sync after it, with nothing read in between, records
-   no new read.
+   flag was disabled among them, without the command `backfill` being run. The same holds when the flag was never
+   enabled on the device before, and when the one-time re-read of unit 0012 ran with it disabled. That sync stores
+   each read once, stores no usage event twice, and prices again no stored usage event whose pricing inputs, its
+   provider, its model and its tokens, are unchanged. A stored usage event whose tokens differ on that sync's read
+   is corrected and priced again, as a `backfill` does. The sync after it, with nothing read in between, records no
+   new read.
 8. With `reads` disabled, `harness-usage reads` prints to standard error that the feature is disabled, with the
    configuration file and the key that enables it, prints nothing to standard output, exits with status 1, and does
    not connect to Postgres. It does so whatever `--since` holds and also without it: where the flag is disabled and
@@ -185,10 +187,16 @@ without them.
   one twice stores it once, and requirement 5 of unit 0012 already has a sync pick up what is on disk. Without
   requirement 7 the reads of the time the flag was disabled would be lost though their transcripts are still there,
   since the cursors have moved past them. Claude Code prunes its transcripts after about 30 days, so a read older than
-  that when the flag is enabled again is lost: accepted as a limitation, which the README states. How the sync knows
-  that the one before it ran with the flag disabled, and whether it reads the sources again in full, is left to the
-  plan. Should it read them again, what that does to a stored usage event beyond requirement 7 is what a `backfill`
-  does to it as `master` stands, with bug 0006 implemented.
+  that when the flag is enabled again is lost: accepted as a limitation, which the README states. That sync reads
+  the sources again in full, as a `backfill` does, by the human's decision on finding `S1` of the review of the
+  implementation. Reads and usage come out of one pass over a source, behind cursors they share, so the reads that
+  were missed are reached only by reading again from the start. A pass that reads only the reads was considered and
+  not taken: it would be a second way of reading each source, to be kept equal to the first. What that sync does to a
+  stored usage event is therefore what a `backfill` does to it as `master` stands, with bug 0006 implemented, and
+  requirement 7 says what follows for its price: an event whose pricing inputs are unchanged keeps its valuation,
+  as pricing is frozen at ingest, and one whose tokens differ is corrected and priced again. An earlier wording of
+  requirement 7, that no stored usage event is priced again, was false of a `backfill` and is corrected. How the sync
+  knows that the one before it ran with the flag disabled is left to the plan.
 - **The dashboard is not behind the flag.** The panels are on the server, which a device's file does not reach, and
   they show what is in Postgres from every device. The panels of a run's first call and of a whole run rest on the run
   and the role, which stay on. The panel of the files read most shows the reads recorded, and for a time in which no
