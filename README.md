@@ -930,6 +930,20 @@ ss -tlnp | grep -E ':3000|:5432'          # should show 100.x.y.z, not 0.0.0.0
 curl -sS --max-time 3 http://<server-LAN-ip>:3000 && echo REACHABLE || echo "blocked (good)"
 ```
 
+### Updating the server stack
+
+The server's `server/` directory is a copy of this one and not a clone, so a change to the stack reaches it by copying.
+From the development checkout, with the change merged into `master`:
+
+```sh
+rsync -av server/grafana/ <user>@<server>:<path-to-server>/grafana/
+```
+
+Grafana scans `grafana/dashboards/` on its own, so a changed or added dashboard shows within a minute and needs no
+restart. A change to `grafana/provisioning/` (the datasource or the dashboard provider) is read at start:
+`docker compose restart grafana`. Apply a new migration from `postgres/migrations/` first, as above, when the dashboard
+reads what it adds. Leave out `--delete`, so that a dashboard added on the server by hand is kept.
+
 ### Point an agent at it
 
 In `~/.config/harness-usage/config.json`:
