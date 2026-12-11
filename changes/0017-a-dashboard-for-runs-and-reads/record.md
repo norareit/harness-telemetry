@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-11T11:25:32Z
 ---
 
@@ -59,5 +59,6 @@ timestamp: 2026-12-11T11:25:32Z
   `.reviews/0017-a-dashboard-for-runs-and-reads/review-2026-12-11T145351Z-google-gemini-4-neon.md`. Still could not
   verify `npm view agentrite time` (no network), Postgres migration and Grafana queries in containers (no Docker), or
   browser rendering of legends and marker labels
+- 2026-12-11T15:03:21Z [human] set the unit to implemented, on the review at `9db853a`. The status is `implemented`
 
 ## Amendments
