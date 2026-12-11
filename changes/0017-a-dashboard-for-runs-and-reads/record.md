@@ -16,5 +16,10 @@ timestamp: 2026-12-11T11:25:32Z
   full at b6376a9. Findings: F1, F2, F3, F4, saved in
   .reviews/0017-a-dashboard-for-runs-and-reads/spec-review-2026-12-11T114045Z-google-gemini-4-neon.md. Could not check
   npm view agentrite time (no network access)
+- 2026-12-11T12:13:21Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, revised the spec on the findings of
+  the spec review, with the choices the human made. F1: a project is the last segment of its stored path, as on the
+  harness-usage dashboard, recorded with its limitation. F2: the minimum is 3 runs, recorded with the data it rests on.
+  F3: the run counts are a fourth chart below the three. F4: the list holds every release of agentrite on npm, the first
+  of which is later than the earliest run. BTR1 and BTR2 are left out. The status stays `draft`
 
 ## Amendments

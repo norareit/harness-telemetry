@@ -20,21 +20,28 @@ wording of 0012 left open.
 
 ## Requirements
 
-1. The four panels of 0012 are on a dashboard of their own, provisioned from a file of their own in the same
+1. The four panels of 0012, with the chart of requirement 5, are on a dashboard of their own, provisioned from a file of
+   their own in the same
    directory as the `harness-usage` dashboard, and the `harness-usage` dashboard no longer holds them. Every other
    panel of `harness-usage` stays as it is.
 2. The new dashboard has a selector of the combination of harness and model, which offers the combinations that
    occur among the runs, and a selector of the project, which offers the projects that occur among the runs and the
-   reads. Every panel of the dashboard shows only what the selected combination and projects hold.
+   reads. A project is the last segment of the stored project path, `(unknown)` where none is stored, as on the
+   `harness-usage` dashboard. Every panel of the dashboard shows only what the selected combination and projects
+   hold.
 3. With a combination selected, each of the three charts draws one line per role, and its legend lists every line
    with its name.
 4. The model of a run is the model of its first call, the same call whose input tokens the first chart shows.
-5. For every point of the three charts, the number of runs behind it can be read on the dashboard, and a week in
-   which a role has fewer runs than a minimum the dashboard states is not drawn as a point of that role.
+5. A fourth chart, below the three, draws the number of runs per week, with one line per role named as in the
+   three charts, so that the number of runs behind every point of the three can be read from it. A week in which a
+   role has fewer than 3 runs is not drawn as a point of that role in the three charts, and their descriptions state
+   that minimum.
 6. The three charts mark each release of AgentRite with a vertical line at the date it was published to npm,
-   labelled with its version. The list holds every release published since the earliest run the dashboard can show.
+   labelled with its version. The list holds every release of `agentrite` published to npm up to the one this
+   project uses.
 7. The table of files read lists each path once, with the reads and estimated tokens summed over the selected
-   projects, the number of those projects that read it and the tokens per read. It does not show the project path.
+   projects, the number of those projects, as requirement 2 defines a project, that read it and the tokens per read. It
+   does not show the project path.
 8. The project's `AGENTS.md` states that a change that moves this project to a newer release of `agentrite` adds
    every release since the last one listed, each with its version and its npm publication date, to the list of
    requirement 6.
@@ -62,6 +69,9 @@ wording of 0012 left open.
   column, a migration and a backfill, for a precision the marker does not need yet. The limitation that follows: a
   marker says when a release came out, not when a project moved to it, so for a project that upgrades later its step
   shows after the line.
+- **Every release, from the first.** The first release of `agentrite` on npm, 1.0.0, is from 2026-10-02, and the
+  earliest run in the data from 2026-08-19, so every release since the earliest run is every release there is. The
+  list is checked against npm alone, with no access to the live data.
 - **The npm publication date, not the date this project upgrades.** Most runs on the dashboard are in other
   projects, which upgrade at their own time. The publication date is the same for all of them, and `npm view
   agentrite time` gives it for every release, past ones included.
@@ -72,8 +82,17 @@ wording of 0012 left open.
 - **The table drops the project.** The kit's files sit at the same path in every project that installs it, and the
   question is which of them sessions read. The project selector of requirement 2 is where a single project is
   chosen.
-- **The minimum number of runs is fixed in the dashboard.** The plan chooses its value and the dashboard states it
-  in the panels' descriptions. A selector for it was not asked for.
+- **The minimum number of runs is 3, fixed in the dashboard.** In the data up to 2026-12-11, a week has tens to
+  hundreds of runs, and the cells of a role in a week with fewer than 3 are rare roles that appear once, quiet weeks
+  of a busy role and harnesses barely used yet. A minimum of 3 removes those points and leaves the lines of the main
+  roles nearly whole; 5 would also remove quiet but real weeks. A selector for the minimum was not asked for.
+- **The run counts are a chart of their own.** Grafana's tooltip shows a point's value and not a second number
+  beside it, so the count is either a series of its own or a panel of its own. Count series inside the three charts
+  were rejected: they would double the lines that requirement 3 keeps few. The fourth chart uses the selectors and
+  the role names of the three, so a week is read across all four.
+- **A project is the last segment of its path.** The stored path differs per device and per sandbox home, so one
+  repository has several. The last segment, which the `harness-usage` dashboard and the README already use, files
+  them as one. The limitation that follows: two repositories with the same directory name are one project here.
 
 ## Non-goals
 
