@@ -73,3 +73,9 @@ timestamp: 2026-12-10T12:44:13Z
   as an accepted limitation, not yet seen in the data the report is for, and no longer says that 0150's report excludes
   them, `F15`. The human decided that this revision gets no further spec review. The status stays `draft`
 - 2026-12-11T00:10:06Z [human] approved the spec. The status is `approved`
+- 2026-12-11T00:21:09Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote `plan.md` against the tree of the
+  unit's branch, after checking the shapes it relies on in this sandbox's Claude Code transcripts, its OpenCode database
+  and the installed OpenCode's read tool. Where the spec leaves the reading open, the plan takes a run's project
+  directory as the root of the working directory recorded at the run's start, so that a home run's paths stay relative
+  after a `cd`, has the first sync after the change re-read the harnesses once for requirement 5, and lets `doctor` hold
+  only the calls completed before the last sync's start. The status stays `approved`
