@@ -97,5 +97,15 @@ timestamp: 2026-12-11T10:45:10Z
   backfill, and requirement 7 is to say that it prices no stored usage event again whose tokens are unchanged
 - 2026-12-11T12:26:41Z [human] decided the proposed decline of `P2`: to be fixed. `featureEnabled` refuses a name that
   is not in `FEATURE_FLAGS`
+- 2026-12-11T12:27:12Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, on the human's decision on finding
+  `S1` of the review of `6a8e684`, corrected `spec.md` after the approval. Requirement 7 no longer says that the sync
+  that enables `reads` again prices no stored usage event again: it prices again none whose pricing inputs, its
+  provider, model and tokens, are unchanged, and an event whose tokens differ on that sync's read is corrected and
+  priced again, as a `backfill` does. The decision on enabling again no longer leaves to the plan whether that sync
+  reads the sources again in full: it does, as a `backfill`, since reads and usage come out of one pass behind shared
+  cursors, with a pass of the reads alone considered and not taken, and what it does to a stored usage event is what a
+  `backfill` does as `master` stands, with bug 0006 implemented and no list of fields. Requirement 7's phrase on
+  `backfill` now names the command, since the sync is itself a re-read. Requirements 11 and 12 do not repeat the earlier
+  wording and are unchanged. The status stays `in-progress`
 
 ## Amendments
