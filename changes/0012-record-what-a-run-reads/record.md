@@ -154,3 +154,10 @@ timestamp: 2026-12-10T12:44:13Z
   from `f256bab`. Returned `S5` and `C2`. Blocking findings: `S5`, `C2`. The findings are in
   `.reviews/0012-record-what-a-run-reads/review-2026-12-11T010414Z-openai-gpt-6.2-sol.md`. Did not verify the deployed
   PostgreSQL server or Grafana UI.
+- 2026-12-11T01:08:50Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S5` and `C2` of the
+  delta review of `2b19795` by the definition of the orchestrator, not as a decision of the human, and fixed them in
+  `f2727a9`. `S5`: a 2.x read part is left out only when the 1.x copy of its call is stored by the rules of the caller,
+  which for the device is being a read and for an extra home also being well formed, and the 1.x parts are read by the
+  same guarded query as for extraction, so a copy that extraction drops no longer hides the 2.x one. `C2`: the remaining
+  one-character names in `test/helpers.js` and `test/schema-parity.test.js` were renamed. `npm test` in `agent/` ran 497
+  tests, all passing, on `f2727a9`
