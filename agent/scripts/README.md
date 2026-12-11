@@ -43,5 +43,6 @@ uses the same resolver, so with the marker present the sub-projects are kept
 distinct, and without it they collapse into the repo root. Adding the marker after
 the fact means re-running the repair.
 
-`retag-project.mjs` is undone by a `backfill`: backfill re-extracts from the transcripts, where the cwd is still the
-old directory. Normal syncs read from their byte cursor and never re-extract. Re-run the retag after a backfill.
+A retag holds: an event that is read again, by a `backfill` or by a `sync`, keeps its stored project, so a retag or
+a reroot is not undone by re-extracting from the transcripts, where the cwd is still the old directory.
+

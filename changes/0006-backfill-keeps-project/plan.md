@@ -51,51 +51,51 @@ runs during a dry run.
 
 ## Tasks
 
-- [ ] In `agent/test/reread.test.js`, add a Claude Code test through the CLI (`scratch()` from `helpers.js`): sync a
+- [x] In `agent/test/reread.test.js`, add a Claude Code test through the CLI (`scratch()` from `helpers.js`): sync a
   transcript with `r1` and `r2` whose `cwd` is `/p`, move both to project `/elsewhere` with `rewriteEvents` and
   `retagSessions` from `agent/scripts/lib/rewrite-events.mjs` (`apply: true`), then write the transcript again with
   `r1`'s output tokens changed and a new `r3`, and run `backfill --no-ship`. Assert that `r1` and `r2` keep
   `/elsewhere`, that `r1` has the new token count and a fresh `priced_at`, that `r3` has `/p`, and that the archive
   gained a line for `r1` and `r3` and none for `r2`. It fails before the fix (R1, R2, R3, R6)
-- [ ] In the same file, add an OpenCode test through the CLI: enable `opencode` in the scratch config with a database
+- [x] In the same file, add an OpenCode test through the CLI: enable `opencode` in the scratch config with a database
   from `openCodeDb` (one session with `directory: "/oc"`, two assistant messages built with `ocData1`), sync, move the
   session to `/elsewhere` with `rewriteEvents`, then run `sync --no-ship`, which re-reads the boundary row at the
   watermark, and `backfill --no-ship`. Assert after each run that both events keep `/elsewhere`. It fails before the
   fix (R1, R6)
-- [ ] Add `agent/test/ingest.test.js`: with no stored event, `ingestEvent` keeps the read's project and prices
+- [x] Add `agent/test/ingest.test.js`: with no stored event, `ingestEvent` keeps the read's project and prices
   afresh; with a stored event, it takes the stored `project`, also when that is `null`, and takes every other
   non-derived field from the read; with unchanged token counts it returns the stored valuation and `frozen: true`,
   with changed ones a fresh valuation and `frozen: false`; the event carries `device` (R1, R2, R3)
-- [ ] Commit the tests above
-- [ ] Refactor `valueAtIngest` in `agent/src/valuation.js` to take `stored`, the stored event or null, instead of
+- [x] Commit the tests above
+- [x] Refactor `valueAtIngest` in `agent/src/valuation.js` to take `stored`, the stored event or null, instead of
   `store`, and look the event up in `sync.js` with `store.storedEvent(eventKey(raw))`. Update its four tests in
   `agent/test/valuation.test.js` to pass `store.storedEvent(eventKey(ev))`, or `null` for the unstored case. No change
   of behavior
-- [ ] Move `SOURCES` and the per-source loop of `runSync` into `agent/src/extraction.js` as
+- [x] Move `SOURCES` and the per-source loop of `runSync` into `agent/src/extraction.js` as
   `extractAll({ store, config, full, transact, onEvent, onRead })`, which, for each enabled source, calls
   `transact(async () => …)` around the source's generator, passes each event to `onEvent(raw, billing)` and each read
   to `onRead(raw)`, and returns the events extracted per source. `runSync` passes
   `(work) => store.transactionAsync(work)` and handlers holding today's code. No change of behavior
-- [ ] Split `LocalStore.record` in `agent/src/local-store.js` into `recordInOutbox(partial)`, which makes the event,
+- [x] Split `LocalStore.record` in `agent/src/local-store.js` into `recordInOutbox(partial)`, which makes the event,
   upserts the outbox row and returns its state, and `record`, which calls it and then `#archiveIfNew`. Its comment says
   that the outbox and the archive disagree after `recordInOutbox` alone, so it is for a rehearsal. No change of
   behavior
-- [ ] Commit the three refactors, after `npm test` in `agent/` passes but for the tests committed above
-- [ ] Add `agent/src/ingest.js` with `ingestEvent`: the valuation from `valueAtIngest({ stored, pricing, raw, billing
+- [x] Commit the three refactors, after `npm test` in `agent/` passes but for the tests committed above
+- [x] Add `agent/src/ingest.js` with `ingestEvent`: the valuation from `valueAtIngest({ stored, pricing, raw, billing
   })`, and `makeEvent({ ...raw, device, project: stored ? stored.project : raw.project, ...priced })`. Its comment
   gives the rule and why it sits here and not in a source: the project is derived only for an event not stored yet,
   and the repair scripts change it in the store (R1, R2, R3)
-- [ ] In `runSync`'s event handler, call `ingestEvent` with the stored event and pass its `event` to `store.record`.
+- [x] In `runSync`'s event handler, call `ingestEvent` with the stored event and pass its `event` to `store.record`.
   Take `priced_by` and `billing` for the unpriced report from the returned event. Replace "(project, branch)" in the
   comment on a `changed` with `frozen` true by the fields that can still move, branch and sidechain (R1)
-- [ ] In `agent/scripts/README.md`, replace the paragraph that says `retag-project.mjs` is undone by a backfill: a
+- [x] In `agent/scripts/README.md`, replace the paragraph that says `retag-project.mjs` is undone by a backfill: a
   re-read, by `backfill` or `sync`, keeps the stored project of every event, so a retag holds (R5)
-- [ ] In `README.md`, after the command block of "Commands", add a paragraph on what a backfill keeps and what it
+- [x] In `README.md`, after the command block of "Commands", add a paragraph on what a backfill keeps and what it
   corrects: it corrects what the harness reports, such as token counts, and prices an event again when they change;
   it keeps an event's valuation while its tokens are unchanged (plan 004) and always keeps its stored `project`, so
   that a retag or reroot, a renamed repository and a changed `homes` entry leave stored events where they are. Say
   the same of a `sync` that reads an event again (R5)
-- [ ] Commit the fix and its documentation, after `npm test` in `agent/` passes
+- [x] Commit the fix and its documentation, after `npm test` in `agent/` passes
 - [ ] In `agent/test/backfill-dry-run.test.js`, test `fieldChanges`: equal events give no change; a changed value
   gives the field with both values; a key the stored payload lacks gives the field with the stored side absent, and a
   key it has that the event lacks gives the next side absent (R7)

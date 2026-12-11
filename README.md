@@ -428,6 +428,12 @@ harness-usage sync --no-ship   # write the local archive only, skip Postgres
 npm test                   # the unit suite (node:test; no deps, no network, no ~ access)
 ```
 
+A `backfill` corrects what the harness reports, such as token counts, and prices an event again when they change. It
+keeps an event's valuation while its tokens are unchanged (plan 004) and always keeps its stored `project`, so that a
+retag or reroot, a renamed repository and a changed `homes` entry leave stored events where they are. A `sync` that
+reads an event again, such as OpenCode's boundary row at the watermark, does the same. The `project` of an event not
+stored yet is derived from its working directory or its extra home, as before.
+
 `npm test` checks the code before it lands; `doctor` checks this machine's live data. They are complements, not
 substitutes — keep both.
 

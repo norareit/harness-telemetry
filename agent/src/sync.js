@@ -14,7 +14,7 @@ import { LocalStore } from "./local-store.js";
 import { PostgresSink } from "./sink-postgres.js";
 import { scenarioRows } from "./counterfactual.js";
 import { extractAll } from "./extraction.js";
-import { valueAtIngest } from "./valuation.js";
+import { ingestEvent } from "./ingest.js";
 import { eventKey } from "./record.js";
 
 // The first sync after feature 0012 reads every transcript again, once, so that
@@ -98,21 +98,27 @@ export async function runSync({ full = false, noShip = false } = {}) {
         // Deliberate re-valuation is `harness-usage reprice`, never a side
         // effect of reading.
         const key = eventKey(raw);
-        const { priced, frozen } = valueAtIngest({ stored: store.storedEvent(key), pricing, raw, billing });
+        const { event, frozen } = ingestEvent({
+          raw,
+          stored: store.storedEvent(key),
+          pricing,
+          billing,
+          device: config.device,
+        });
         if (frozen) report.frozen++;
 
         // A zero-token event costs $0 under any rate, so it is not reported (plan 024).
-        if (priced.priced_by === "none" && priced.billing !== "local" && hasTokens(raw)) {
+        if (event.priced_by === "none" && event.billing !== "local" && hasTokens(raw)) {
           report.unpriced.add(`${raw.provider}/${raw.model}`);
         }
 
-        const state = store.record({ ...raw, device: config.device, ...priced });
+        const state = store.record(event);
         report.recorded[state]++;
         // An EXISTING event that re-priced (the stored valuation was not
         // reused, so `frozen` is false) means its pricing inputs moved. Its
         // scenario rows are keyed off the same event and are now stale — mark
         // for invalidation. A 'changed' with `frozen` true is a non-pricing
-        // field (project, branch) moving, which scenarios ignore.
+        // field (branch, sidechain) moving, which scenarios ignore.
         if (state === "changed" && !frozen) invalidated.add(key);
       },
     });
