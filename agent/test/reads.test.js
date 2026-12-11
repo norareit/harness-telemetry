@@ -17,7 +17,7 @@ import { LocalStore } from "../src/local-store.js";
 import { extractClaudeCode } from "../src/sources/claude-code.js";
 import { extractOpenCode } from "../src/sources/opencode.js";
 import { wellFormedRead } from "../src/homes.js";
-import { ccReadCall, ccReadResult, oc1ReadPart, oc2ReadPart, ocData1, ocData2, openCodeDb } from "./helpers.js";
+import { ccReadCall, ccReadResult, oc1ReadPart, oc2ReadPart, ocData1, ocData2, openCodeDb, scratch } from "./helpers.js";
 
 const TMP = [];
 const mkTmp = () => {
@@ -375,4 +375,27 @@ test("restore-archive restores the reads and compact-archive keeps the last line
   assert.equal(restored.hasRead(readKey(partialRead({ call_id: "c2" }))), true);
   assert.equal(restored.unsyncedReads().length, 2);
   restored.close();
+});
+
+test("sync records the reads of a transcript once, and a second sync records nothing new", () => {
+  const s = scratch();
+  try {
+    s.writeConfig({ sources: { junie: { enabled: false }, codex: { enabled: false }, antigravity: { enabled: false } } });
+    s.writeTranscript([ccReadCall("t1"), ccReadResult("t1")]);
+    assert.equal(s.run("sync", "--no-ship").code, 0);
+    const db = new DatabaseSync(join(s.dataDir, "state.sqlite"), { readOnly: true });
+    const stored = db.prepare("SELECT payload FROM outbox_read").all().map((r) => JSON.parse(r.payload));
+    db.close();
+    assert.deepEqual(stored.map((r) => [r.harness, r.device, r.call_id, r.path, r.whole, r.chars, r.tokens]), [
+      ["claude-code", "testdev", "t1", "a.md", true, 18, 5],
+    ]);
+    const lines = readsArchive(s.dataDir);
+    assert.equal(lines.length, 1);
+    assert.equal(s.run("sync", "--no-ship").code, 0);
+    assert.equal(readsArchive(s.dataDir).length, 1);
+    assert.equal(s.run("backfill", "--no-ship").code, 0);
+    assert.equal(readsArchive(s.dataDir).length, 1);
+  } finally {
+    s.cleanup();
+  }
 });

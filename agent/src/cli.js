@@ -274,7 +274,15 @@ async function cmdRestoreArchive() {
     if (r.unreadable) {
       console.log(`  ${r.unreadable} unparseable lines skipped`);
     }
-    if (r.restored) {
+    const reads = r.reads;
+    console.log(
+      `  reads: ${reads.reads} across ${reads.files} files; restored ${reads.restored}, ` +
+        `left ${reads.present} existing rows untouched`,
+    );
+    if (reads.unreadable) {
+      console.log(`  ${reads.unreadable} unparseable lines of reads skipped`);
+    }
+    if (r.restored || reads.restored) {
       console.log(
         `  queued for shipping — run 'harness-usage sync' to send them, then\n` +
           `  'harness-usage backfill' to pick up anything newer from the harnesses`,
@@ -291,11 +299,18 @@ async function cmdCompactArchive() {
     const r = store.compactArchive();
     if (r.removed === 0) {
       console.log(`archive already compact: ${r.linesAfter} lines across ${r.files} files`);
-      return;
+    } else {
+      console.log(
+        `compacted ${r.files} files: ${r.linesBefore} -> ${r.linesAfter} lines ` +
+          `(${r.removed} superseded duplicates removed, last-wins per event)`,
+      );
     }
+    const reads = r.reads;
     console.log(
-      `compacted ${r.files} files: ${r.linesBefore} -> ${r.linesAfter} lines ` +
-        `(${r.removed} superseded duplicates removed, last-wins per event)`,
+      reads.removed === 0
+        ? `reads already compact: ${reads.linesAfter} lines across ${reads.files} files`
+        : `compacted ${reads.files} files of reads: ${reads.linesBefore} -> ${reads.linesAfter} lines ` +
+            `(${reads.removed} superseded duplicates removed, last-wins per read)`,
     );
   } finally {
     store.close();

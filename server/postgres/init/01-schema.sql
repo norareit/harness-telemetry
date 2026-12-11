@@ -291,3 +291,26 @@ SELECT
                      ) / 1e6, 6) AS drift_usd
 FROM usage_event
 WHERE rate_input IS NOT NULL;
+
+-- What a run reads (feature 0012): one row per call of a read tool that returned a file.
+CREATE TABLE IF NOT EXISTS usage_read (
+    harness     text        NOT NULL,
+    device      text        NOT NULL,
+    session_id  text        NOT NULL,
+    call_id     text        NOT NULL,
+    run         text,
+    role        text,
+    ts          timestamptz NOT NULL,
+    project     text,
+    path        text        NOT NULL,   -- relative to the run's project directory when the file lies inside it
+    whole       boolean     NOT NULL,   -- no range was asked for and the result is not truncated
+    chars       bigint      NOT NULL,   -- code points the tool returned into the context
+    tokens      bigint      NOT NULL,   -- chars / 4, rounded up
+
+    synced_at   timestamptz NOT NULL DEFAULT now(),
+
+    PRIMARY KEY (harness, session_id, call_id)
+);
+
+CREATE INDEX IF NOT EXISTS usage_read_run_idx ON usage_read (harness, session_id, run);
+CREATE INDEX IF NOT EXISTS usage_read_ts_idx  ON usage_read (ts);

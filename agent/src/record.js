@@ -162,6 +162,67 @@ function toIso(v) {
   throw new Error(`record: cannot parse timestamp ${JSON.stringify(v)}`);
 }
 
+// A read: one call of a harness's read tool that returned a file's content
+// (feature 0012). Its content is never stored, only its size. The key is
+// (harness, session_id, call_id), the harness's own id of the call.
+export const READ_FIELD_ORDER = [
+  "harness",
+  "device",
+  "session_id",
+  "call_id",
+  "run",
+  "role",
+  "ts", // ISO 8601 string, UTC
+  "project",
+  "path", // relative to the run's project directory when the file lies inside it
+  "whole", // the call asked for no range and the result is not truncated
+  "chars", // code points the tool returned into the context
+  "tokens", // estimateTokens(chars)
+];
+
+/** The tokens of `chars` characters, by the rule of 4 characters a token. */
+export function estimateTokens(chars) {
+  return Math.ceil(chars / 4);
+}
+
+/** A fully-populated read from a partial one: types coerced, tokens estimated. */
+export function makeRead(partial) {
+  const read = {};
+  for (const k of READ_FIELD_ORDER) read[k] = partial[k];
+  read.harness = String(read.harness);
+  read.device = String(read.device);
+  read.session_id = String(read.session_id);
+  read.call_id = String(read.call_id);
+  read.run = read.run ? String(read.run) : null;
+  read.role = read.role ? String(read.role) : null;
+  read.ts = toIso(read.ts);
+  read.project = read.project ? String(read.project) : null;
+  read.path = String(read.path);
+  read.whole = Boolean(read.whole);
+  read.chars = int(read.chars);
+  read.tokens = estimateTokens(read.chars);
+  return read;
+}
+
+/** Stable primary key string for the local outbox. */
+export function readKey(read) {
+  return `${read.harness}${read.session_id}${read.call_id}`;
+}
+
+/** YYYY-MM-DD (UTC) of the read's timestamp, its archive shard. */
+export function readDay(read) {
+  return read.ts.slice(0, 10);
+}
+
+/** What an archive needs to know of reads. No field of a read is derived. */
+export const READ_KIND = {
+  fieldOrder: READ_FIELD_ORDER,
+  derived: new Set(),
+  make: makeRead,
+  key: readKey,
+  day: readDay,
+};
+
 /** What an archive needs to know of usage events, see archive.js. */
 export const EVENT_KIND = {
   fieldOrder: FIELD_ORDER,

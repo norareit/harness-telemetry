@@ -250,6 +250,23 @@ export function wellFormed(ev) {
   return true;
 }
 
+const MAX_PATH_BYTES = 4096;
+const MAX_CHARS = 1e9;
+
+/** The same bounds for a read of a home (feature 0012); `project` is the home's. */
+export function wellFormedRead(read) {
+  if (!read || typeof read !== "object") return false;
+  for (const f of ["session_id", "call_id"]) if (!read[f] || !text(read[f], MAX_INDEXED_BYTES)) return false;
+  if (read.run != null && !text(read.run, MAX_INDEXED_BYTES)) return false;
+  if (read.role != null && !text(read.role, MAX_LABEL_BYTES)) return false;
+  if (!read.path || !text(read.path, MAX_PATH_BYTES)) return false;
+  if (!Number.isSafeInteger(read.chars) || read.chars < 0 || read.chars > MAX_CHARS) return false;
+  if (typeof read.whole !== "boolean") return false;
+  if (typeof read.ts !== "string" && typeof read.ts !== "number") return false;
+  const ts = new Date(read.ts).getTime();
+  return ts >= MIN_TS && ts < MAX_TS;
+}
+
 function text(v, maxBytes) {
   // The length test first: it is cheap, and bytes are never fewer than units.
   return (

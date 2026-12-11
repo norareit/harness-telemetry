@@ -42,13 +42,20 @@
 
 import { DatabaseSync } from "node:sqlite";
 import { expandHome } from "../config.js";
-import { databaseInHome, inputsFor, wellFormed } from "../homes.js";
+import { databaseInHome, inputsFor, wellFormed, wellFormedRead } from "../homes.js";
 import { projectRootOf } from "../project.js";
 import { eventKey } from "../record.js";
+import { relativePath, rootOf } from "../reads-path.js";
+import { classifyReadPart } from "./opencode-reads.js";
 
 const HARNESS = "opencode";
 // The 1.x keys are the original ones, so nothing is re-read after an upgrade.
 const WATERMARK_KEY = { v1: "watermark:opencode:time_updated", v2: "watermark:opencode-v2:time_updated" };
+// The read parts have a watermark of their own, as a part is updated after its message.
+const READ_WATERMARK_KEY = {
+  v1: "watermark:opencode-reads:time_updated",
+  v2: "watermark:opencode-reads-v2:time_updated",
+};
 
 /**
  * Which parts a database has, plus the two optional tables. Only ordinary
@@ -164,6 +171,96 @@ function rolesOf(db, schema) {
   return new Map([...first].map(([session, row]) => [session, textOnly(row.agent) ?? textOnly(row.mode)]));
 }
 
+// The parts of the read tool (feature 0012), 1.x in `part` and 2.x in
+// `session_part`. A row is kept only when it can be read: `data` is text and
+// valid JSON, the key columns are text and the time an integer JavaScript can
+// represent. The CASE keeps json_extract away from a `data` that is not JSON.
+const READ_PART_GUARD = `typeof(session_id) = 'text' AND typeof(data) = 'text'
+  AND typeof(time_updated) = 'integer' AND time_updated BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER}`;
+const jsonOf = (column, path) => `CASE WHEN json_valid(${column}) THEN json_extract(${column}, '${path}') END`;
+
+function readPartQuery(part, { v1 }) {
+  if (part === "v1") {
+    return `SELECT p.id AS part_id, p.session_id AS session_id, p.time_updated AS time_updated, p.data AS data,
+        CASE WHEN typeof(s.directory) = 'text' THEN s.directory END AS session_dir
+      FROM part p JOIN session s ON s.id = p.session_id
+      WHERE p.time_updated >= ? AND typeof(p.id) = 'text'
+        AND ${READ_PART_GUARD.replaceAll(/\b(session_id|data|time_updated)\b/g, "p.$1")}
+        AND ${jsonOf("p.data", "$.type")} = 'tool' AND ${jsonOf("p.data", "$.tool")} = 'read'
+      ORDER BY p.time_updated ASC`;
+  }
+  // A converted database keeps the 1.x parts, and a call of one is not read twice.
+  return `SELECT sp.call_id AS call_id, sp.session_id AS session_id, sp.time_updated AS time_updated, sp.data AS data,
+      CASE WHEN typeof(s.directory) = 'text' THEN s.directory END AS session_dir
+    FROM session_part sp JOIN session_v2 s ON s.id = sp.session_id
+    WHERE sp.time_updated >= ? AND sp.type = 'tool' AND typeof(sp.call_id) = 'text'
+      AND ${READ_PART_GUARD.replaceAll(/\b(session_id|data|time_updated)\b/g, "sp.$1")}
+      AND ${jsonOf("sp.data", "$.name")} = 'read'
+      ${v1 ? `AND NOT EXISTS (SELECT 1 FROM part o WHERE o.session_id = sp.session_id
+        AND ${jsonOf("o.data", "$.callID")} = sp.call_id)` : ""}
+    ORDER BY sp.time_updated ASC`;
+}
+
+// The tables of the parts that this database has, per part.
+function readPartTables(db) {
+  const tables = new Set(
+    db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('part', 'session_part')")
+      .all()
+      .map((r) => r.name),
+  );
+  return { v1: tables.has("part"), v2: tables.has("session_part") };
+}
+
+/**
+ * The read calls of a database with `time_updated >= since[part]` as
+ * `{ part, row, read, outcome }`: `read` is the call as `classifyReadPart`
+ * gives it, null for a part that is not a completed read. Rows that cannot be
+ * parsed are left out. The raw material of the extractor and of `doctor`.
+ */
+export function* readCalls(db, schema, since = {}) {
+  const have = readPartTables(db);
+  for (const part of partsOf(schema)) {
+    if (!have[part] || (part === "v1" && !schema.v1)) continue;
+    for (const row of db.prepare(readPartQuery(part, schema)).all(since[part] || 0)) {
+      let data;
+      try {
+        data = JSON.parse(row.data);
+      } catch {
+        continue;
+      }
+      const callId = part === "v1" ? data?.callID : row.call_id;
+      if (typeof callId !== "string" || !callId) continue;
+      const classified = classifyReadPart(part, data, callId);
+      yield { part, row, outcome: classified.outcome, read: classified.read ?? null, callId };
+    }
+  }
+}
+
+// A completed read as the extractor yields it. The raw working directory is
+// kept in `project` and `start` for the caller to resolve.
+function toReadItem({ row, read }, roles) {
+  return {
+    kind: "read",
+    harness: HARNESS,
+    session_id: row.session_id,
+    call_id: read.call_id,
+    run: row.session_id,
+    role: roles.get(row.session_id) ?? null,
+    ts: read.ts,
+    project: row.session_dir,
+    start: row.session_dir,
+    path: read.path,
+    whole: read.whole,
+    chars: read.chars,
+    sessionDirectory: row.session_dir,
+  };
+}
+
+function finishRead(item, { project, detectRoot }) {
+  return { ...item, project, path: relativePath(rootOf(item.start, detectRoot), item.path, item.sessionDirectory) };
+}
+
 const partsOf = (schema) => ["v1", "v2"].filter((p) => schema[p]);
 
 export async function* extractOpenCode({ store, config, full = false }) {
@@ -175,7 +272,7 @@ export async function* extractOpenCode({ store, config, full = false }) {
 
 async function* extractDatabase({ store, config, full, input }) {
   if (input.home) {
-    yield* extractHomeDatabase({ store, full, input });
+    yield* extractHomeDatabase({ store, full, input, detectRoot: config.project?.detectRoot !== false });
     return;
   }
 
@@ -210,6 +307,19 @@ async function* extractDatabase({ store, config, full, input }) {
       }
       if (maxWatermark > since) store.setKV(WATERMARK_KEY[part], maxWatermark);
     }
+
+    const sinceRead = {};
+    for (const part of partsOf(schema)) sinceRead[part] = full ? 0 : Number(store.getKV(READ_WATERMARK_KEY[part]) || 0);
+    const maxRead = { ...sinceRead };
+    for (const call of readCalls(db, schema, sinceRead)) {
+      maxRead[call.part] = Math.max(maxRead[call.part], call.row.time_updated);
+      if (!call.read) continue;
+      const item = toReadItem(call, roles);
+      yield finishRead(item, { project: detectRoot ? projectRootOf(item.project) : item.project, detectRoot });
+    }
+    for (const part of partsOf(schema)) {
+      if (maxRead[part] > sinceRead[part]) store.setKV(READ_WATERMARK_KEY[part], maxRead[part]);
+    }
   } finally {
     db.close();
   }
@@ -221,7 +331,7 @@ async function* extractDatabase({ store, config, full, input }) {
 // JavaScript cannot hand over — the database is skipped for this run and the
 // other inputs are still read. doctor's "extra homes" check reads it the same
 // way (readHomeDatabase) and reports the failure.
-async function* extractHomeDatabase({ store, full, input }) {
+async function* extractHomeDatabase({ store, full, input, detectRoot }) {
   // Opened only when it, and any -wal/-shm beside it, really are files inside
   // the home.
   if (!databaseInHome(input.home, input.path)) return;
@@ -229,9 +339,12 @@ async function* extractHomeDatabase({ store, full, input }) {
   const key = (part) => `${WATERMARK_KEY[part]}:${input.path}`;
   const since = {};
   for (const part of ["v1", "v2"]) since[part] = full ? 0 : Number(store.getKV(key(part)) || 0);
+  const readKey = (part) => `${READ_WATERMARK_KEY[part]}:${input.path}`;
+  const sinceRead = {};
+  for (const part of ["v1", "v2"]) sinceRead[part] = full ? 0 : Number(store.getKV(readKey(part)) || 0);
   let read;
   try {
-    read = readHomeDatabase(input.path, since);
+    read = readHomeDatabase(input.path, since, sinceRead);
   } catch {
     return;
   }
@@ -240,9 +353,16 @@ async function* extractHomeDatabase({ store, full, input }) {
     if (read.branchless) keepStoredBranch(store, ev);
     yield ev;
   }
+  for (const item of read.reads) {
+    const finished = finishRead(item, { project: input.project, detectRoot });
+    if (wellFormedRead(finished)) yield finished;
+  }
   for (const part of ["v1", "v2"]) {
     if (read.watermarks[part] != null && read.watermarks[part] > since[part]) {
       store.setKV(key(part), read.watermarks[part]);
+    }
+    if (read.readWatermarks[part] != null && read.readWatermarks[part] > sinceRead[part]) {
+      store.setKV(readKey(part), read.readWatermarks[part]);
     }
   }
 }
@@ -256,12 +376,14 @@ async function* extractHomeDatabase({ store, full, input }) {
  * checked `databaseInHome` first.
  *
  * @param {{v1?: number, v2?: number}} since
+ * @param {{v1?: number, v2?: number}} sinceRead the same for the read parts, whose `reads` come back
+ * unresolved: their `project` and `path` are the raw ones of the home's container
  * `branchless`: the database has a 1.x part but no `workspace.branch` any more
  * (OpenCode 2 replaced it), so the extractor keeps stored branches.
  *
  * @returns {{events: object[], watermarks: {v1: number|null, v2: number|null}, branchless: boolean}}
  */
-export function readHomeDatabase(dbPath, since = {}) {
+export function readHomeDatabase(dbPath, since = {}, sinceRead = {}) {
   const db = new DatabaseSync(dbPath, { readOnly: true });
   try {
     const schema = schemaOf(db);
@@ -278,7 +400,14 @@ export function readHomeDatabase(dbPath, since = {}) {
       }
       watermarks[part] = max;
     }
-    return { events, watermarks, branchless: isBranchless(schema) };
+    const reads = [];
+    const readWatermarks = { v1: null, v2: null };
+    for (const part of partsOf(schema)) readWatermarks[part] = sinceRead[part] || 0;
+    for (const call of readCalls(db, schema, sinceRead)) {
+      readWatermarks[call.part] = Math.max(readWatermarks[call.part], call.row.time_updated);
+      if (call.read) reads.push(toReadItem(call, roles));
+    }
+    return { events, reads, watermarks, readWatermarks, branchless: isBranchless(schema) };
   } finally {
     db.close();
   }

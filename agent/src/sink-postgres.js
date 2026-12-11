@@ -8,7 +8,7 @@
 // `pg` is pure JS — no native build on any platform.
 
 import pg from "pg";
-import { FIELD_ORDER } from "./record.js";
+import { FIELD_ORDER, READ_FIELD_ORDER } from "./record.js";
 
 const { Pool } = pg;
 
@@ -19,6 +19,13 @@ const COLUMNS = FIELD_ORDER.slice();
 export const UPDATE_SET = COLUMNS.filter(
   (c) => !["harness", "session_id", "message_id"].includes(c),
 )
+  .map((c) => `${c} = EXCLUDED.${c}`)
+  .concat("synced_at = now()")
+  .join(", ");
+
+const READ_COLUMNS = READ_FIELD_ORDER.slice();
+
+export const UPDATE_READ_SET = READ_COLUMNS.filter((c) => !["harness", "session_id", "call_id"].includes(c))
   .map((c) => `${c} = EXCLUDED.${c}`)
   .concat("synced_at = now()")
   .join(", ");
@@ -55,7 +62,7 @@ export class PostgresSink {
    * partway through with a missing relation.
    */
   async missingTables() {
-    const expected = ["usage_event", "usage_scenario"];
+    const expected = ["usage_event", "usage_scenario", "usage_read", "usage_run"];
     const { rows } = await this.pool.query(
       `SELECT table_name FROM information_schema.tables
        WHERE table_schema = 'public' AND table_name = ANY($1)`,
@@ -76,6 +83,7 @@ export class PostgresSink {
     const expected = {
       usage_event: COLUMNS,
       usage_scenario: SCENARIO_COLUMNS,
+      usage_read: READ_COLUMNS,
     };
     const missingColumns = [];
     for (const [table, cols] of Object.entries(expected)) {
@@ -120,6 +128,37 @@ export class PostgresSink {
       client.release();
     }
     return events.length;
+  }
+
+  /**
+   * Upsert reads (feature 0012), by the key (harness, session_id, call_id), so
+   * that a replay converges as for events.
+   */
+  async upsertReads(reads, { batchSize = 500 } = {}) {
+    if (!reads.length) return 0;
+    const client = await this.pool.connect();
+    try {
+      for (let i = 0; i < reads.length; i += batchSize) {
+        const chunk = reads.slice(i, i + batchSize);
+        const values = [];
+        const params = [];
+        chunk.forEach((read, r) => {
+          const base = r * READ_COLUMNS.length;
+          values.push(`(${READ_COLUMNS.map((_, c) => `$${base + c + 1}`).join(", ")})`);
+          for (const col of READ_COLUMNS) params.push(read[col] ?? null);
+        });
+        await client.query(
+          `INSERT INTO usage_read (${READ_COLUMNS.join(", ")})
+           VALUES ${values.join(", ")}
+           ON CONFLICT (harness, session_id, call_id)
+           DO UPDATE SET ${UPDATE_READ_SET}`,
+          params,
+        );
+      }
+    } finally {
+      client.release();
+    }
+    return reads.length;
   }
 
   /**

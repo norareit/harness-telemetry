@@ -51,6 +51,7 @@ export async function runSync({ full = false, noShip = false } = {}) {
     overridesPath: config.pricing.overrides,
   });
   const store = new LocalStore();
+  const startedAt = nowEpoch();
 
   const report = {
     device: config.device,
@@ -59,6 +60,9 @@ export async function runSync({ full = false, noShip = false } = {}) {
     lastShipOkAt: null, // epoch seconds stamped after a clean ship (plans/007)
     extracted: {},
     recorded: { new: 0, changed: 0, unchanged: 0 },
+    reads: { new: 0, changed: 0, unchanged: 0 }, // feature 0012
+    shippedReads: 0,
+    unsyncedReads: 0,
     frozen: 0, // re-extracted events whose stored valuation was reused
     scenariosInvalidated: 0, // events whose tokens changed, dropping stale scenarios
     unpriced: new Set(),
@@ -98,6 +102,12 @@ export async function runSync({ full = false, noShip = false } = {}) {
       // permanently skip events.
       await store.transactionAsync(async () => {
         for await (const raw of extract({ store, config, full: rereadAll })) {
+          // A read comes from the same pass over the same lines as the usage
+          // events, under one cursor. It is not priced.
+          if (raw.kind === "read") {
+            report.reads[store.recordRead({ ...raw, device: config.device })]++;
+            continue;
+          }
           // plans/004: an event is valued ONCE. valueAtIngest reuses the stored
           // valuation when the pricing inputs are unchanged and prices afresh
           // otherwise — which matters because re-extraction is routine, not
@@ -144,6 +154,9 @@ export async function runSync({ full = false, noShip = false } = {}) {
     // it. doctor's "last sync" check reads it back.
     report.lastRunAt = nowEpoch();
     store.setKV("sync:last_run", report.lastRunAt);
+    // When this extraction began: a call that completes after it cannot have
+    // been recorded, which doctor's "reads recorded" check allows for.
+    store.setKV("sync:last_run_started", startedAt);
 
     // NOTE (plans/004): there is deliberately NO reprice pass here.
     //
@@ -195,10 +208,12 @@ export async function runSync({ full = false, noShip = false } = {}) {
     // --- ship ------------------------------------------------------------
     const pending = store.unsynced();
     const pendingScenarios = store.unsyncedScenarios();
+    const pendingReads = store.unsyncedReads();
     report.unsynced = pending.length;
     report.unsyncedScenarios = pendingScenarios.length;
+    report.unsyncedReads = pendingReads.length;
 
-    const haveWork = pending.length || pendingScenarios.length;
+    const haveWork = pending.length || pendingScenarios.length || pendingReads.length;
     if (!noShip && haveWork && config.postgres.dsn) {
       let sink;
       try {
@@ -217,6 +232,12 @@ export async function runSync({ full = false, noShip = false } = {}) {
           );
           report.shippedScenarios = pendingScenarios.length;
           report.unsyncedScenarios = 0;
+        }
+        if (pendingReads.length) {
+          await sink.upsertReads(pendingReads.map((p) => p.read));
+          store.markReadsSynced(pendingReads.map((p) => p.pk));
+          report.shippedReads = pendingReads.length;
+          report.unsyncedReads = 0;
         }
       } catch (err) {
         report.shipError = err.message;

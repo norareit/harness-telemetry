@@ -23,8 +23,10 @@
 
 import { lstat, readdir, readFile, realpath } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { fileInHome, inputsFor, listInput, wellFormed } from "../homes.js";
+import { fileInHome, inputsFor, listInput, wellFormed, wellFormedRead } from "../homes.js";
 import { projectRootOf } from "../project.js";
+import { relativePath, rootOf } from "../reads-path.js";
+import { scanRecord } from "./claude-code-reads.js";
 import { NO_CURSORS, readAppendedLines } from "./appended-lines.js";
 
 const HARNESS = "claude-code";
@@ -39,12 +41,16 @@ export async function* extractClaudeCode({ store, config, full = false }) {
   for (const input of inputsFor(HARNESS, config)) {
     for (const path of await listInput(input, listTranscripts)) {
       if (input.home) {
-        yield* readHomeTranscript({ store, path, full, project: input.project, home: input.home });
+        yield* readHomeTranscript({ store, path, full, project: input.project, home: input.home, detectRoot });
         continue;
       }
-      for await (const ev of readFileIncremental({ store, path, full, subagent: await subagentOf(path) })) {
-        if (detectRoot) ev.project = projectRootOf(ev.project);
-        yield ev;
+      for await (const item of readFileIncremental({ store, path, full, subagent: await subagentOf(path) })) {
+        if (item.kind === "read") {
+          yield finishRead(item, { project: detectRoot ? projectRootOf(item.project) : item.project, detectRoot });
+          continue;
+        }
+        if (detectRoot) item.project = projectRootOf(item.project);
+        yield item;
       }
     }
   }
@@ -58,12 +64,17 @@ export async function* extractClaudeCode({ store, config, full = false }) {
 // cursor is only stored after a complete read, so such a file is retried. The
 // shape check comes before the dedupe, so a malformed record of a request
 // cannot displace its well-formed one (bug 0004).
-async function* readHomeTranscript({ store, path, full, project, home }) {
+async function* readHomeTranscript({ store, path, full, project, home, detectRoot }) {
   try {
     const subagent = await subagentOf(path, (file) => fileInHome(home, file));
-    for await (const ev of readFileIncremental({ store, path, full, accept: wellFormed, subagent })) {
-      ev.project = project;
-      yield ev;
+    for await (const item of readFileIncremental({ store, path, full, accept: wellFormed, subagent })) {
+      if (item.kind !== "read") {
+        item.project = project;
+        yield item;
+        continue;
+      }
+      const read = finishRead(item, { project, detectRoot });
+      if (wellFormedRead(read)) yield read;
     }
   } catch {
     // Skipped. doctor's "extra homes" check reads the file the same way
@@ -177,7 +188,18 @@ async function subagentOf(path, readable = () => true) {
 // safe since every key is the harness's own id.
 const contextKey = (path) => `watermark:${HARNESS}:${path}`;
 
-const freshContext = () => ({ role: null, usageSeen: false });
+// `cwd` is the first working directory the transcript records, where the run
+// started, and `pending` the calls of the read tool still without a result.
+const freshContext = () => ({ role: null, usageSeen: false, cwd: null, pending: {} });
+
+/**
+ * A read as the transcript gives it, filed under `project` with its path
+ * relative to the run's project directory, the root of the working directory
+ * the run started in.
+ */
+function finishRead(read, { project, detectRoot }) {
+  return { ...read, project, path: relativePath(rootOf(read.start, detectRoot), read.path) };
+}
 
 function storedContext(store, path) {
   const cursor = store.getFileCursor(path);
@@ -191,20 +213,27 @@ function storedContext(store, path) {
   }
 }
 
+// One line's effect on the context, and the reads its results complete. A line
+// is parsed again only when it can matter: the first working directory is
+// still unknown, it may name the agent, or it holds a call or result of a tool.
 function observe(context, line, parsed) {
-  if (parsed) {
-    context.usageSeen = true;
-    return;
-  }
-  if (context.usageSeen || context.role !== null || !line.includes('"agent-setting"')) return;
+  if (parsed) context.usageSeen = true;
+  const wantsCwd = context.cwd === null && line.includes('"cwd"');
+  const wantsRole = !context.usageSeen && context.role === null && line.includes('"agent-setting"');
+  const wantsRead = line.includes('"Read"') || line.includes('"tool_result"');
+  if (!wantsCwd && !wantsRole && !wantsRead) return [];
+  let record;
   try {
-    const record = JSON.parse(line);
-    if (record?.type === "agent-setting" && typeof record.agentSetting === "string" && record.agentSetting) {
-      context.role = record.agentSetting;
-    }
+    record = JSON.parse(line);
   } catch {
-    // Not JSON: ignored like any other line.
+    return []; // Not JSON: ignored like any other line.
   }
+  if (!record || typeof record !== "object") return [];
+  if (wantsCwd && typeof record.cwd === "string" && record.cwd) context.cwd = record.cwd;
+  if (wantsRole && record.type === "agent-setting" && typeof record.agentSetting === "string" && record.agentSetting) {
+    context.role = record.agentSetting;
+  }
+  return scanRecord(record, context.pending).filter((outcome) => outcome.outcome === "read");
 }
 
 // `accept` decides which events may take part in the dedupe at all. `subagent`
@@ -228,13 +257,28 @@ async function* readFileIncremental({ store, path, full, accept = acceptAll, sub
         store.setKV(contextKey(file), JSON.stringify({ inode: cursor.inode, offset: cursor.offset, context }));
       }),
   };
+  const reads = [];
   for await (const { line } of readAppendedLines({ store: heldStore, path, full })) {
     const parsed = parseRecord(line);
-    observe(context, line, parsed);
+    reads.push(...observe(context, line, parsed));
     keepFullest(byRequest, parsed, accept);
   }
-  for (const rec of byRequest.values()) {
-    yield subagent ? { ...rec.event, ...subagent } : { ...rec.event, role: context.role };
+  const owner = (run) => (subagent ? { ...subagent } : { run, role: context.role });
+  for (const rec of byRequest.values()) yield { ...rec.event, ...owner(rec.event.run) };
+  for (const read of reads) {
+    yield {
+      kind: "read",
+      harness: HARNESS,
+      session_id: read.session_id,
+      call_id: read.call_id,
+      ...owner(read.session_id),
+      ts: read.ts,
+      project: read.cwd,
+      start: context.cwd,
+      path: read.path,
+      whole: read.whole,
+      chars: read.chars,
+    };
   }
   storeCursor();
 }

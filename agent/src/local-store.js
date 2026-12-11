@@ -14,7 +14,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { DATA_DIR } from "./config.js";
-import { makeEvent, eventKey, eventDay, EVENT_KIND } from "./record.js";
+import { makeEvent, eventKey, eventDay, makeRead, readKey, readDay, EVENT_KIND, READ_KIND } from "./record.js";
 import { Archive, HASH_VERSION } from "./archive.js";
 
 export class LocalStore {
@@ -22,6 +22,7 @@ export class LocalStore {
     this.dataDir = dataDir;
     this.eventsDir = join(dataDir, "events");
     this.archive = new Archive({ dir: this.eventsDir, kind: EVENT_KIND });
+    this.readsArchive = new Archive({ dir: join(dataDir, "reads"), kind: READ_KIND });
     this.db = new DatabaseSync(join(dataDir, "state.sqlite"));
     this.db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
     migrate(this.db);
@@ -224,6 +225,52 @@ export class LocalStore {
     }
   }
 
+  // --- reads (feature 0012) ---------------------------------------------------
+
+  /**
+   * Record one read: upsert into the outbox and append to the day's file under
+   * reads/ when it is new or its payload changed. A read has no derived field,
+   * so what is shipped is what is archived. Returns 'new', 'changed' or
+   * 'unchanged'.
+   */
+  recordRead(partial) {
+    const read = makeRead(partial);
+    const key = readKey(read);
+    const payload = JSON.stringify(this.readsArchive.orderFields(read));
+    const prev = this.db.prepare("SELECT payload FROM outbox_read WHERE pk = ?").get(key);
+    const state = !prev ? "new" : prev.payload === payload ? "unchanged" : "changed";
+    this.db
+      .prepare(
+        `INSERT INTO outbox_read (pk, harness, device, day, ts, payload, synced, first_seen)
+         VALUES (?, ?, ?, ?, ?, ?, 0, strftime('%s','now'))
+         ON CONFLICT(pk) DO UPDATE SET
+           payload = excluded.payload,
+           synced = CASE WHEN outbox_read.payload = excluded.payload THEN outbox_read.synced ELSE 0 END`,
+      )
+      .run(key, read.harness, read.device, readDay(read), read.ts, payload);
+    this.#archiveIfNew("archived_read", this.readsArchive, key, read);
+    return state;
+  }
+
+  /** Whether a read with this key (readKey) is stored. */
+  hasRead(key) {
+    return this.db.prepare("SELECT 1 AS x FROM outbox_read WHERE pk = ?").get(key) !== undefined;
+  }
+
+  unsyncedReads(limit = 100000) {
+    return this.db
+      .prepare("SELECT pk, payload FROM outbox_read WHERE synced = 0 ORDER BY ts LIMIT ?")
+      .all(limit)
+      .map((r) => ({ pk: r.pk, read: JSON.parse(r.payload) }));
+  }
+
+  markReadsSynced(pks) {
+    const stmt = this.db.prepare("UPDATE outbox_read SET synced = 1, synced_at = strftime('%s','now') WHERE pk = ?");
+    this.transaction(() => {
+      for (const pk of pks) stmt.run(pk);
+    });
+  }
+
   unsynced(limit = 100000) {
     return this.db
       .prepare("SELECT pk, payload FROM outbox WHERE synced = 0 ORDER BY ts LIMIT ?")
@@ -374,9 +421,12 @@ export class LocalStore {
     return stale;
   }
 
-  /** Rewrite the JSONL archive keeping only the last line per event. */
+  /**
+   * Rewrite the JSONL archives keeping only the last line per event and per
+   * read. The event counts are at the top level, the reads' under `reads`.
+   */
   compactArchive() {
-    return this.archive.compact();
+    return { ...this.archive.compact(), reads: this.readsArchive.compact() };
   }
 
   /**
@@ -432,7 +482,34 @@ export class LocalStore {
       }
     });
 
-    return { files, events: lastByKey.size, restored, present, unreadable };
+    return { files, events: lastByKey.size, restored, present, unreadable, reads: this.#importReads() };
+  }
+
+  // The reads of reads/, restored like the events: an existing row is never
+  // overwritten, and the archive hash is stamped with each restored one.
+  #importReads() {
+    const { lastByKey, unreadable, files } = this.readsArchive.readAll();
+    let restored = 0;
+    let present = 0;
+    this.transaction(() => {
+      const ins = this.db.prepare(
+        `INSERT INTO outbox_read (pk, harness, device, day, ts, payload, synced, first_seen)
+         VALUES (?, ?, ?, ?, ?, ?, 0, strftime('%s','now')) ON CONFLICT(pk) DO NOTHING`,
+      );
+      const arch = this.db.prepare(
+        `INSERT INTO archived_read (pk, hash) VALUES (?, ?) ON CONFLICT(pk) DO UPDATE SET hash = excluded.hash`,
+      );
+      for (const [key, read] of lastByKey) {
+        if (this.hasRead(key)) {
+          present++;
+          continue;
+        }
+        ins.run(key, read.harness, read.device, readDay(read), read.ts, JSON.stringify(this.readsArchive.orderFields(read)));
+        arch.run(key, this.readsArchive.sourceHash(read));
+        restored++;
+      }
+    });
+    return { files, reads: lastByKey.size, restored, present, unreadable };
   }
 
   /**
@@ -539,5 +616,22 @@ function migrate(db) {
     );
     CREATE INDEX IF NOT EXISTS outbox_scenario_unsynced
       ON outbox_scenario (synced);
+    -- Reads (feature 0012), beside the events they come from.
+    CREATE TABLE IF NOT EXISTS outbox_read (
+      pk         TEXT PRIMARY KEY,
+      harness    TEXT NOT NULL,
+      device     TEXT NOT NULL,
+      day        TEXT NOT NULL,
+      ts         TEXT NOT NULL,
+      payload    TEXT NOT NULL,
+      synced     INTEGER NOT NULL DEFAULT 0,
+      first_seen INTEGER NOT NULL,
+      synced_at  INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS outbox_read_unsynced ON outbox_read (synced, ts);
+    CREATE TABLE IF NOT EXISTS archived_read (
+      pk   TEXT PRIMARY KEY,
+      hash TEXT NOT NULL
+    );
   `);
 }

@@ -219,7 +219,7 @@ sources are disabled, and passes with a note before the first sync.
   database giving one read per call; a home's read filed under its project with a path relative to its container
   directory after a `cd`, and a malformed one dropped; reads in the archive and outbox, recorded once over a re-read,
   a backfill and two overlapping syncs, restored and compacted; the schema parity of `usage_read`. (R1, R2, R4, R10)
-- [ ] Build the reads: `record.js`, `reads-path.js`, `claude-code-reads.js`, `opencode-reads.js`, the two sources,
+- [x] Build the reads: `record.js`, `reads-path.js`, `claude-code-reads.js`, `opencode-reads.js`, the two sources,
   `wellFormedRead`, the store and archive for reads, routing and shipping in `runSync`, `upsertReads`, the counts in
   the CLI, and migration 004 mirrored in `01-schema.sql`. (R1, R2, R4)
 - [ ] Write the tests of `doctor` and the contract: "reads recorded" passing on a synced store, failing and naming
@@ -258,7 +258,7 @@ sources are disabled, and passes with a note before the first sync.
 - [x] `feature-0012 Test runs and roles`: their tests, failing
 - [x] `feature-0012 Record the run and role of usage events`: their code and migration 003
 - [x] `feature-0012 Test reads`: their tests, failing
-- [ ] `feature-0012 Record the reads of Claude Code and OpenCode`: their code and migration 004
+- [x] `feature-0012 Record the reads of Claude Code and OpenCode`: their code and migration 004
 - [ ] `feature-0012 Test doctor and the reads contract`: their tests, failing
 - [ ] `feature-0012 Add the reads command and doctor check`: their code
 - [ ] `feature-0012 Show runs and reads on the dashboard`: the dashboard
