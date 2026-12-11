@@ -52,5 +52,9 @@ timestamp: 2026-12-05T19:26:25Z
   with `fileURLToPath`, and the remote query uses the same `MASTER` constant. `npm test` in `agent/` reported 528 pass,
   0 fail, and the installation tests passed in a copy of `agent/` under a path with a space. The status stays
   `in-progress`
+- 2026-12-11T11:15:56Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `4860ce9` as a delta review
+  from `0ca063f`. Returned `P1`. Blocking findings: none. The findings are in
+  `.reviews/0007-install-checkout/review-2026-12-11T111539Z-openai-gpt-6.2-sol.md`. Did not verify the native scheduler
+  reloads, live client migrations or the host default branch for R8.
 
 ## Amendments
