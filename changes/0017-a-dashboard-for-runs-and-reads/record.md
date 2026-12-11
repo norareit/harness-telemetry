@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-11T11:25:32Z
 ---
 
@@ -25,5 +25,6 @@ timestamp: 2026-12-11T11:25:32Z
   delta at 9ea21bd from b6376a9. Verified F1, F2, F3, F4 as corrected. No findings, saved in
   .reviews/0017-a-dashboard-for-runs-and-reads/spec-review-2026-12-11T121426Z-google-gemini-4-neon.md. Could not check
   npm view agentrite time or live Postgres figures (no network or live DB access)
+- 2026-12-11T12:17:50Z [human] approved the spec. The status is `approved`
 
 ## Amendments
