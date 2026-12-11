@@ -131,6 +131,26 @@ export class PostgresSink {
   }
 
   /**
+   * The rows `harness-usage reads` prints (feature 0012): the runs that started
+   * at or after `since`, from every device, and the reads of those runs.
+   */
+  async runsAndReadsSince(since) {
+    const runs = await this.pool.query(
+      `SELECT harness, session_id, run, project, role, started, first_call_input_tokens
+       FROM usage_run WHERE started >= $1`,
+      [since],
+    );
+    const reads = await this.pool.query(
+      `SELECT r.harness, r.session_id, r.run, r.call_id, r.ts, r.path, r.whole, r.tokens
+       FROM usage_read r
+       JOIN usage_run u ON u.harness = r.harness AND u.session_id = r.session_id AND u.run = r.run
+       WHERE u.started >= $1`,
+      [since],
+    );
+    return { runs: runs.rows, reads: reads.rows };
+  }
+
+  /**
    * Upsert reads (feature 0012), by the key (harness, session_id, call_id), so
    * that a replay converges as for events.
    */

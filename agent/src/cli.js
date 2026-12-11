@@ -19,6 +19,8 @@ import { loadPricing } from "./pricing.js";
 import { compare, GROUP_KEYS } from "./counterfactual.js";
 import { planRevaluation, applyRevaluation } from "./valuation.js";
 import { pullBackups } from "./backup.js";
+import { PostgresSink } from "./sink-postgres.js";
+import { buildDocument, parseSince } from "./reads-contract.js";
 
 const [cmd, ...args] = process.argv.slice(2);
 const opts = parseArgs(args);
@@ -51,6 +53,9 @@ try {
       break;
     case "pull-backup":
       await cmdPullBackup();
+      break;
+    case "reads":
+      await cmdReads();
       break;
     case "-h":
     case "--help":
@@ -317,6 +322,32 @@ async function cmdCompactArchive() {
   }
 }
 
+// The contract with AgentRite (README, "harness-usage reads"): the JSON document
+// goes to standard output and nothing else does. A reason goes to standard
+// error, with status 2 for a bad time and 1 when Postgres cannot answer.
+async function cmdReads() {
+  if (opts.since === null) bail("reads needs --since <time>");
+  let since;
+  try {
+    since = parseSince(opts.since);
+  } catch (err) {
+    console.error(`harness-usage reads: ${err.message}`);
+    process.exit(2);
+  }
+  let document;
+  let sink;
+  try {
+    sink = new PostgresSink(await loadConfig());
+    document = buildDocument({ since, ...(await sink.runsAndReadsSince(since)) });
+  } catch (err) {
+    console.error(`harness-usage reads: ${err.message}`);
+    process.exit(1);
+  } finally {
+    if (sink) await sink.close();
+  }
+  console.log(JSON.stringify(document, null, 2));
+}
+
 async function cmdShow() {
   const store = new LocalStore();
   try {
@@ -502,11 +533,12 @@ function usage() {
   backfill          re-scan everything (ignores cursors), drain the outbox
   show              print the local summary
   compare           reprice stored usage against other models
-  compact-archive   rewrite events/*.jsonl keeping the last line per event
+  compact-archive   rewrite events/*.jsonl and reads/*.jsonl keeping the last line per record
   restore-archive   reload the JSONL archive into the outbox (lost state.sqlite)
   reprice           deliberately re-value stored events (costs are frozen at ingest)
   doctor            preflight + regression checks
   pull-backup       fetch the server's database dumps (backup.source)
+  reads             print, from Postgres, the runs since a time and what they read, as JSON
 
   --no-ship         sync/backfill: write the local archive only, skip Postgres
 
@@ -522,6 +554,9 @@ function usage() {
   --model <prov/model>  restrict to one model
   --scenario <key>  drop that scenario's rows; next sync reprices them
   --dry-run         report what would change, write nothing
+
+  reads flags:
+  --since <time>    required: an ISO 8601 date or date-time; runs that started at or after it
 
   doctor flags:
   --only <name>     run only the named check(s); repeatable

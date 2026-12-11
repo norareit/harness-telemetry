@@ -230,7 +230,7 @@ sources are disabled, and passes with a note before the first sync.
   `reads` for a run without reads, the order of runs and reads, the time format; the CLI exiting with 2 and a reason
   on a bad time, and with 1 and a reason on standard error and nothing on standard output for a missing DSN and for
   a DSN that refuses the connection. (R6, R8, R10)
-- [ ] Build `reads-contract.js`, the contract queries in `PostgresSink`, the `reads` command and its usage text,
+- [x] Build `reads-contract.js`, the contract queries in `PostgresSink`, the `reads` command and its usage text,
   `sync:last_run_started` in `runSync`, the "reads recorded" check, and `usage_read` and `usage_run` in
   `schemaGaps`. (R6, R8)
 - [ ] Add the dashboard row by hand: the three weekly median series per harness and role and the table of files read
@@ -260,6 +260,6 @@ sources are disabled, and passes with a note before the first sync.
 - [x] `feature-0012 Test reads`: their tests, failing
 - [x] `feature-0012 Record the reads of Claude Code and OpenCode`: their code and migration 004
 - [x] `feature-0012 Test doctor and the reads contract`: their tests, failing
-- [ ] `feature-0012 Add the reads command and doctor check`: their code
+- [x] `feature-0012 Add the reads command and doctor check`: their code
 - [ ] `feature-0012 Show runs and reads on the dashboard`: the dashboard
 - [ ] `feature-0012 Document runs and reads`: the README

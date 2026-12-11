@@ -18,7 +18,10 @@ import { loadConfig, expandHome, CONFIG_PATH, DATA_DIR } from "./config.js";
 import { LocalStore } from "./local-store.js";
 import { loadPricing, hasTokens } from "./pricing.js";
 import { PostgresSink } from "./sink-postgres.js";
-import { reconcile, listModels, readHomeDatabase, describeDatabase } from "./sources/opencode.js";
+import { reconcile, listModels, readHomeDatabase, describeDatabase, readCalls, schemaOf } from "./sources/opencode.js";
+import { DatabaseSync } from "node:sqlite";
+import { scanRecord } from "./sources/claude-code-reads.js";
+import { readKey } from "./record.js";
 import { parseRecord, providerOf, listTranscripts, countHomeEvents } from "./sources/claude-code.js";
 import {
   listSessions,
@@ -62,6 +65,7 @@ export const CHECKS = [
   { name: "junie sessions", run: checkJunieSessions },
   { name: "codex sessions", run: checkCodexSessions },
   { name: "antigravity conversations", run: checkAntigravityConversations },
+  { name: "reads recorded", run: checkReadsRecorded },
   { name: "extra homes", run: checkExtraHomes },
   { name: "price table", run: checkPriceTable },
   { name: "reasoning tokens billed", run: checkReasoningBilled },
@@ -243,6 +247,69 @@ function checkOpenCodeDb(ctx) {
     return { ok: true, detail: `${parts.join(", ")} at ${ctx.ocDb}` };
   } catch (err) {
     return { ok: false, detail: `cannot read ${ctx.ocDb}: ${err.message}` };
+  }
+}
+
+// Feature 0012: every call of the read tool of the device's own transcripts and
+// database is either a read in the local store or left out for a reason of the
+// spec (failed, a directory, an image or a PDF, not completed). Those are
+// classified by the extractor's own functions. A call whose result came after
+// the last sync began cannot have been recorded yet, so it is not held.
+async function checkReadsRecorded(ctx) {
+  if (!ctx.ccEnabled && !ctx.ocEnabled) return null;
+  if (ctx.store.getKV("sync:last_run") == null) return { ok: true, detail: "no sync yet, nothing to hold the reads against" };
+  // A device whose last sync predates this check has no start recorded, and every call is held.
+  const started = ctx.store.getKV("sync:last_run_started");
+  const cutoff = started == null ? Infinity : Number(started) * 1000;
+
+  const tally = { recorded: 0, "left out": 0, later: 0 };
+  let problem = null;
+  const hold = (outcome, where, callId, key, time) => {
+    if (outcome === "unrecognised") return (problem ??= `${where}: call ${callId} has an unrecognised result`);
+    if (outcome !== "read") return void tally["left out"]++;
+    if (time >= cutoff) return void tally.later++;
+    if (ctx.store.hasRead(key)) return void tally.recorded++;
+    return (problem ??= `${where}: call ${callId} is not in the local store`);
+  };
+
+  if (ctx.ccEnabled && existsSync(ctx.ccRoot)) {
+    for (const path of await listTranscripts(ctx.ccRoot)) await holdTranscript(path, hold);
+  }
+  if (ctx.ocEnabled && existsSync(ctx.ocDb)) holdOpenCodeDatabase(ctx.ocDb, hold);
+
+  const counts = `${tally.recorded} recorded, ${tally["left out"]} left out, ${tally.later} after the last sync began`;
+  return problem ? { ok: false, detail: `${problem} (${counts})` } : { ok: true, detail: counts };
+}
+
+async function holdTranscript(path, hold) {
+  const pending = {};
+  for await (const { line } of readAppendedLines({ store: NO_CURSORS, path, full: true })) {
+    let record;
+    try {
+      record = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    for (const call of scanRecord(record, pending)) {
+      const key = call.outcome === "read" ? readKey({ harness: "claude-code", session_id: call.session_id, call_id: call.call_id }) : null;
+      hold(call.outcome, path, call.call_id, key, Date.parse(call.ts));
+    }
+  }
+}
+
+function holdOpenCodeDatabase(path, hold) {
+  let db;
+  try {
+    db = new DatabaseSync(path, { readOnly: true });
+    const schema = schemaOf(db);
+    for (const { row, outcome, read, callId } of readCalls(db, schema)) {
+      const key = readKey({ harness: "opencode", session_id: row.session_id, call_id: callId });
+      hold(outcome, path, callId, key, read?.ts);
+    }
+  } catch {
+    // The "opencode db" check says why a database cannot be read.
+  } finally {
+    db?.close();
   }
 }
 

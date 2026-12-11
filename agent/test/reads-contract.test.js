@@ -80,7 +80,7 @@ test("role is null without one, and reads_recorded is false with empty reads for
   const document = buildDocument({ since: new Date(0), runs, reads });
   assert.deepEqual(
     document.runs.map((run) => [run.harness, run.role, run.reads_recorded, run.reads.length]),
-    [["codex", null, false, 0], ["junie", null, false, 0], ["antigravity", null, false, 0], ["opencode", null, true, 1]],
+    [["antigravity", null, false, 0], ["codex", null, false, 0], ["junie", null, false, 0], ["opencode", null, true, 1]],
   );
 });
 
