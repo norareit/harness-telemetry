@@ -165,3 +165,10 @@ timestamp: 2026-12-10T12:44:13Z
   from `2b19795`. Returned `S5` and `P3`. Blocking findings: `S5`. The findings are in
   `.reviews/0012-record-what-a-run-reads/review-2026-12-11T011036Z-openai-gpt-6.2-sol.md`. Did not verify the deployed
   PostgreSQL server or Grafana UI.
+- 2026-12-11T01:12:01Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S5` and `P3` of the
+  delta review of `205243f` by the definition of the orchestrator, not as a decision of the human, and fixed them in
+  `631b025`. `S5`: the home's database files each read as the extractor files it, with the path resolved against the
+  session directory and made relative, and that one filed read decides both whether it is stored by `wellFormedRead` and
+  whether its 1.x copy keeps the 2.x copy out. `P3`: the lookup of a 1.x copy is a query for the parts of that one
+  session and call, not a pass over all older 1.x results. `npm test` in `agent/` ran 498 tests, all passing, on
+  `631b025`. No test counts the queries of the lookup, so `P3` rests on the code
