@@ -110,8 +110,8 @@ runs during a dry run.
   `would record new=1 changed=1 unchanged=1`, a `fields:` line holding `output_tokens=1` and `nothing written`. Then
   run `backfill --no-ship` and assert it prints `recorded new=1 changed=1 unchanged=1` (R1, R7)
 - [x] Commit the dry-run tests
-- [ ] Add `LocalStore.rehearseAsync(work)`: `BEGIN`, await `work()`, and `ROLLBACK` whether it returned or threw (R7)
-- [ ] Add `agent/src/backfill-dry-run.js`. `fieldChanges(stored, event)` compares `stored` with the event as
+- [x] Add `LocalStore.rehearseAsync(work)`: `BEGIN`, await `work()`, and `ROLLBACK` whether it returned or threw (R7)
+- [x] Add `agent/src/backfill-dry-run.js`. `fieldChanges(stored, event)` compares `stored` with the event as
   `JSON.parse(JSON.stringify(orderFields(EVENT_KIND, event)))` over the keys of both, values compared by
   `JSON.stringify`, and returns `[{ field, stored, next }]` in field order, with `undefined` for a missing key.
   `runBackfillDryRun()` loads the config and pricing as `runSync` does, opens the store, and inside `rehearseAsync`
@@ -120,12 +120,12 @@ runs during a dry run.
   `fieldChanges` or counts `unchanged`, counts each changed field, and calls `store.recordInOutbox(event)`. It returns
   the device, the extracted counts, the new keys, the changed keys with their changes, the unchanged count and the
   field counts, and closes the store (R7)
-- [ ] In `agent/src/cli.js`, run `cmdBackfillDryRun` for `backfill` when `--dry-run` is given, printing the report as
+- [x] In `agent/src/cli.js`, run `cmdBackfillDryRun` for `backfill` when `--dry-run` is given, printing the report as
   the Approach says. Add `backfill --dry-run` to the header comment and the usage text, `--dry-run` under a
   "backfill flags" heading of its own (R7)
-- [ ] In `README.md`, add `harness-usage backfill --dry-run` to the command block of "Commands", and say in the
+- [x] In `README.md`, add `harness-usage backfill --dry-run` to the command block of "Commands", and say in the
   paragraph of the earlier task that it prints what a backfill would change, field by field, and writes nothing (R7)
-- [ ] Commit the dry run, after `npm test` in `agent/` passes
+- [x] Commit the dry run, after `npm test` in `agent/` passes
 
 ## Verification
 

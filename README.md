@@ -418,6 +418,7 @@ nvm path breaks on the next `nvm install`.
 ```sh
 harness-usage sync        # incremental: extract → local archive → Postgres upsert
 harness-usage backfill    # ignore cursors, re-scan everything, drain the outbox
+harness-usage backfill --dry-run  # print what a backfill would change, field by field, write nothing
 harness-usage show        # local summary: totals, per-model cost, unsynced backlog
 harness-usage doctor      # preflight + regression checks (see below)
 harness-usage pull-backup # fetch the server's database dumps (see "Backups")
@@ -433,6 +434,11 @@ keeps an event's valuation while its tokens are unchanged (plan 004) and always 
 retag or reroot, a renamed repository and a changed `homes` entry leave stored events where they are. A `sync` that
 reads an event again, such as OpenCode's boundary row at the watermark, does the same. The `project` of an event not
 stored yet is derived from its working directory or its extra home, as before.
+
+`backfill --dry-run` prints what a backfill would change and writes nothing: the key of each event that would be new,
+and for each event that would change its key and every field whose value would differ, with the stored value and the
+value a backfill would store, then the counts of a backfill and how many events would change in each field. Run it on
+the device that holds the data directory, with no sync running, to check a backfill before it runs.
 
 `npm test` checks the code before it lands; `doctor` checks this machine's live data. They are complements, not
 substitutes — keep both.

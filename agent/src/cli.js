@@ -3,6 +3,7 @@
 //
 //   sync       incremental extract -> local JSONL archive -> Postgres upsert
 //   backfill   ignore cursors, re-scan everything, drain the outbox
+//   backfill --dry-run   report what a backfill would change, write nothing
 //   show       print the local summary (totals, per-model, unsynced backlog)
 //   compare    counterfactual repricing against other models
 //   doctor     preflight + regression checks
@@ -12,6 +13,7 @@
 // just has more to do.
 
 import { runSync } from "./sync.js";
+import { runBackfillDryRun } from "./backfill-dry-run.js";
 import { runDoctor } from "./doctor.js";
 import { LocalStore } from "./local-store.js";
 import { loadConfig, CONFIG_PATH } from "./config.js";
@@ -31,7 +33,8 @@ try {
       await cmdSync({ full: false });
       break;
     case "backfill":
-      await cmdSync({ full: true });
+      if (opts.dryRun) await cmdBackfillDryRun();
+      else await cmdSync({ full: true });
       break;
     case "show":
       await cmdShow();
@@ -143,6 +146,31 @@ function bail(msg) {
   console.error(`harness-usage: ${msg}\n`);
   usage();
   process.exit(2);
+}
+
+async function cmdBackfillDryRun() {
+  const r = await runBackfillDryRun();
+  const absent = (value) => (value === undefined ? "(absent)" : JSON.stringify(value));
+  for (const key of r.newKeys) console.log(`new ${key}`);
+  for (const { key, changes } of r.changed) {
+    console.log(`changed ${key}`);
+    for (const { field, stored, next } of changes) {
+      console.log(`  ${field}: ${absent(stored)} -> ${absent(next)}`);
+    }
+  }
+  const parts = Object.entries(r.extracted)
+    .map(([k, v]) => `${k}=${v}`)
+    .join(" ");
+  console.log(
+    `backfill --dry-run [${r.device}] extracted { ${parts} }  ` +
+      `would record new=${r.newKeys.length} changed=${r.changed.length} unchanged=${r.unchanged}`,
+  );
+  const fields = Object.entries(r.fieldCounts)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([field, n]) => `${field}=${n}`)
+    .join(" ");
+  if (fields) console.log(`  fields: ${fields}`);
+  console.log("  nothing written");
 }
 
 async function cmdSync({ full }) {
@@ -543,6 +571,9 @@ function usage() {
   reads             print, from Postgres, the runs since a time and what they read, as JSON
 
   --no-ship         sync/backfill: write the local archive only, skip Postgres
+
+  backfill flags:
+  --dry-run         print what a backfill would change, field by field, and write nothing
 
   compare flags:
   --as <prov/model> target to reprice against; repeatable.

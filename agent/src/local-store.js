@@ -129,6 +129,22 @@ export class LocalStore {
     }
   }
 
+  /**
+   * Run `work` inside a transaction that is rolled back whether it returns or
+   * throws, and give back what it returned. For a rehearsal: `work` may write
+   * through every method of the store and none of it stays. Only the SQLite
+   * store is rehearsed, so `work` must not call record(), which appends to the
+   * archive files outside the transaction; recordInOutbox() is the call for it.
+   */
+  async rehearseAsync(work) {
+    this.db.prepare("BEGIN").run();
+    try {
+      return await work();
+    } finally {
+      this.db.prepare("ROLLBACK").run();
+    }
+  }
+
   // --- outbox --------------------------------------------------------------
 
   /**
