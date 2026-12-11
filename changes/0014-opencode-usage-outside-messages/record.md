@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: draft
+status: approved
 timestamp: 2026-12-11T01:35:40Z
 ---
 
@@ -58,5 +58,6 @@ timestamp: 2026-12-11T01:35:40Z
   bf82ac5a38dda7cee12382011a765eeddafd9965 at b8bbff3fe9f6b81ec967ab503a91dbaf4470e21f. No new findings. The review is
   in .reviews/0014-opencode-usage-outside-messages/spec-review-2026-12-11T164533Z-openai-gpt-6.md. Did not independently
   check the client database, configuration or installed OpenCode bundle.
+- 2026-12-11T16:46:39Z [human] approved the spec. The status is `approved`
 
 ## Amendments
