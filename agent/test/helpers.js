@@ -201,7 +201,8 @@ export function openCodeDb(path, spec = {}) {
     }
     if (v2) {
       db.exec(`
-        CREATE TABLE session_v2 (id TEXT PRIMARY KEY, directory TEXT, parent_id TEXT, workspace_id TEXT, ${rollups});
+        CREATE TABLE session_v2 (id TEXT PRIMARY KEY, directory TEXT, parent_id TEXT, workspace_id TEXT, model TEXT,
+          time_created INTEGER NOT NULL, ${rollups});
         CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, type TEXT NOT NULL,
           seq INTEGER NOT NULL, time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL, data TEXT NOT NULL);
         CREATE TABLE session_part (message_id TEXT NOT NULL, session_id TEXT NOT NULL, ordinal INTEGER NOT NULL,
@@ -229,8 +230,20 @@ export function openCodeDb(path, spec = {}) {
         )
         .run(s.id, s.directory ?? null, s.parent_id ?? null, s.workspace_id ?? null, s.tokens_input ?? 0,
           s.tokens_output ?? 0, s.tokens_reasoning ?? 0, s.tokens_cache_read ?? 0, s.tokens_cache_write ?? 0);
+    // 2.x also has the session's current model and its creation time. A value is stored as given, so that a test
+    // can put a malformed one there: `model` is JSON-encoded unless it is a string, and NULL by default.
+    const insertSessionV2 = (s) =>
+      db
+        .prepare(
+          `INSERT INTO session_v2 (id, directory, parent_id, workspace_id, model, time_created, tokens_input,
+             tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+        )
+        .run(s.id, s.directory ?? null, s.parent_id ?? null, s.workspace_id ?? null,
+          s.model === undefined || s.model === null ? null : json(s.model), s.time_created ?? 1795000000000,
+          s.tokens_input ?? 0, s.tokens_output ?? 0, s.tokens_reasoning ?? 0, s.tokens_cache_read ?? 0,
+          s.tokens_cache_write ?? 0);
     for (const s of spec.sessions || []) insertSession("session", s);
-    for (const s of spec.sessionsV2 || []) insertSession("session_v2", s);
+    for (const s of spec.sessionsV2 || []) insertSessionV2(s);
     for (const w of spec.workspaces || []) {
       db.prepare("INSERT INTO workspace (id, branch) VALUES (?, ?)").run(w.id, w.branch ?? null);
     }

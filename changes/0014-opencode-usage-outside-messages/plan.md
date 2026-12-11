@@ -129,23 +129,23 @@ the fix changes are updated there in the same commit, and import nothing new.
 
 ### The tests
 
-- [ ] In `openCodeDb`, give the 2.x `session_v2` a `model TEXT` and a `time_created INTEGER NOT NULL` column, filled
+- [x] In `openCodeDb`, give the 2.x `session_v2` a `model TEXT` and a `time_created INTEGER NOT NULL` column, filled
   from a session's `model` (JSON-encoded unless it is a string, NULL by default) and `time_created` (by default
   1795000000000), and leave the 1.x `session` as it is. (R11)
-- [ ] Regression test, through the CLI in a `scratch()` sandbox: a 2.x-only database with the example session, one
+- [x] Regression test, through the CLI in a `scratch()` sandbox: a 2.x-only database with the example session, one
   assistant message of 7,377 input and 15 output tokens and a rollup of 7,854 and 64, whose `model` is
   `anthropic/claude-sonnet-5`. `sync --no-ship` stores an event `remainder:<id>` of 477 input and 49 output tokens and
   0 otherwise, and `doctor --only "opencode reconciliation"` exits 0. Without the fix it fails on both. (R1, R9, R11)
-- [ ] Unit tests of `remainderOf`: a rollup above the sums in one counter and equal in the others, equal in all (all
+- [x] Unit tests of `remainderOf`: a rollup above the sums in one counter and equal in the others, equal in all (all
   zero), and below in one counter while above in another (null). Of `remainderMessageId`. Of `toRecord`: none stored
   with tokens and without, stored with the same tokens and model, with other tokens, with another model, with another
   provider. (R1, R2, R5, R7, R11)
-- [ ] A session with a title's remainder, read with `extractOpenCode` from an empty store: one remainder event with
+- [x] A session with a title's remainder, read with `extractOpenCode` from an empty store: one remainder event with
   the session's `session_id` and `run`, the role of its first assistant message, its directory as `project`,
   `is_sidechain` true for a session with a `parent_id`, `agent` null, `git_branch` null, `ts` its `time_created`,
   provider and model of its `model`, and the counters of requirement 1, reasoning and cache write included. A second
   read of the same database gives an equal event. (R1, R2, R3, R4, R11)
-- [ ] Through the CLI, `billing` `api`, model `anthropic/claude-sonnet-5`: (R5, R6, R7, R10, R11)
+- [x] Through the CLI, `billing` `api`, model `anthropic/claude-sonnet-5`: (R5, R6, R7, R10, R11)
   - a session whose remainder grows between two syncs: the second records the event as changed with the new tokens
     and a new `priced_at`
   - a session with no remainder: no remainder event
@@ -158,32 +158,32 @@ the fix changes are updated there in the same commit, and import nothing new.
     `priced_at` and cost included, is the same as stored and gets no new archive line
   - a rollup raised after a sync with no message updated, so the watermark is past every message: the next ordinary
     sync records the remainder
-- [ ] A session with no model: `session_v2.model` NULL, and one whose `model` is not JSON, each with assistant rows
+- [x] A session with no model: `session_v2.model` NULL, and one whose `model` is not JSON, each with assistant rows
   where the latest by `seq` names `anthropic/claude-opus-5` and an earlier one another model, take the latest's.
   With no row naming one, the event has a null provider and model, and a CLI `sync` with `billing` `api` reports it as
   unpriced. (R3, R8, R11)
-- [ ] A converted session, 1.x messages and `session` beside its `session_v2` row, whose 2.x rollup exceeds its 1.x
+- [x] A converted session, 1.x messages and `session` beside its `session_v2` row, whose 2.x rollup exceeds its 1.x
   messages' sum by a title's tokens: one remainder event of the difference, and its 1.x events are yielded as before.
   (R1, R10, R11)
-- [ ] `readHomeDatabase` of a home with, beside a session with a title's remainder: a row whose `tokens_input` is
+- [x] `readHomeDatabase` of a home with, beside a session with a title's remainder: a row whose `tokens_input` is
   text, one whose `tokens_output` is beyond `Number.MAX_SAFE_INTEGER`, one whose `time_created` is text and one
   whose `time_created` is 1.5. Each is left out, the read does not throw, and the good session's remainder is in
   `remainders`. A session whose `time_created` is 0 and one in 2101 have no remainder there, and the others do. A
   session whose `model` is a number takes the model of its latest assistant row. `extractOpenCode` with the home in
   `homes` yields the remainder under the home's project. (R8, R11)
-- [ ] One state: a WAL test database and a read-only connection whose `prepare` is wrapped so that, once the
+- [x] One state: a WAL test database and a read-only connection whose `prepare` is wrapped so that, once the
   `session_v2` query has run, a second connection commits a new assistant message and the matching rise of the
   rollup. `remainderEvents` gives the remainder of the state before the write. (R14)
-- [ ] `reconcile`, and `check("opencode reconciliation")` in `doctor.test.js`, on each case above: the count of
+- [x] `reconcile`, and `check("opencode reconciliation")` in `doctor.test.js`, on each case above: the count of
   sessions that reconcile, `remainders` and `remainderTokens`, the detail's text, a failure naming the session whose
   messages exceed the rollup, and an unreadable `session_v2` row counted as a mismatch. A 1.x message whose
   `tokens.input` is the text `"5"` counts 5, as extraction stores it, and one with `tokens: true` counts nothing, so
   the 1.x part reconciles where extraction does. (R9, R11)
-- [ ] Update the existing assertions whose sessions now have a remainder: in `sources.test.js`, the reconcile test of
+- [x] Update the existing assertions whose sessions now have a remainder: in `sources.test.js`, the reconcile test of
   1.x and 2.x (`n2` now reconciles with a remainder) and the R3 test (the short and the grown rollup now reconcile
   with a remainder, and a message above the rollup fails); in `doctor.test.js`, the reconciliation check's detail and
   its failing case, which becomes a rollup below the messages. (R9, R11)
-- [ ] Run `npm test` in `agent/` and confirm that only the new file and the updated assertions fail. (R11)
+- [x] Run `npm test` in `agent/` and confirm that only the new file and the updated assertions fail. (R11)
 
 ### The fix
 

@@ -514,7 +514,7 @@ test("OC2: a message converted after the 2.x watermark moved on is not yielded a
 
   // The background conversion now writes the old messages, below both watermarks.
   const db = new DatabaseSync(path);
-  db.exec("INSERT INTO session_v2 (id, directory) VALUES ('s1', '/proj')");
+  db.exec("INSERT INTO session_v2 (id, directory, time_created) VALUES ('s1', '/proj', 0)");
   for (const [id, t] of [["old", 50], ["m1", 100]]) {
     db.prepare("INSERT INTO session_message VALUES (?, 's1', 'assistant', ?, 0, ?, ?)")
       .run(id, t, t, JSON.stringify(ocData2()));
@@ -605,9 +605,12 @@ test("OC2: reconcile checks 1.x on session, and every 2.x session on 1.x plus 2.
   });
   const r = _rec(path);
   assert.deepEqual([r.v1.ok, r.v1.total], [1, 1]);
-  // s1 reconciles on its 1.x messages (the 2.x compaction row has no tokens); n2 falls short.
-  assert.deepEqual([r.v2.ok, r.v2.total], [2, 3]);
-  assert.deepEqual(r.v2.mismatches.map((m) => m.session), ["n2"]);
+  // s1 reconciles on its 1.x messages (the 2.x compaction row has no tokens); n2 falls short of its rollup, and the
+  // difference is its remainder.
+  assert.deepEqual([r.v2.ok, r.v2.total], [3, 3]);
+  assert.deepEqual(r.v2.mismatches, []);
+  assert.equal(r.v2.remainders, 1);
+  assert.equal(r.v2.remainderTokens.input, 99);
 
   assert.equal(_rec(oc2Path({ sessions: [{ id: "s1" }] })).v2, null);
   assert.equal(_rec(oc2Path({ v1: false, v2: true })).v1, null);
@@ -1040,13 +1043,17 @@ test("OC2 (R3): a resumed converted session is reconciled on 1.x plus its new 2.
   const full = ocData2().tokens;
   const ok = _rec(resumed(full));
   assert.deepEqual([ok.v1.ok, ok.v1.total, ok.v2.ok, ok.v2.total], [1, 1, 1, 1]);
-  // New usage that falls short of the 2.x rollup is caught.
+  // New usage that falls short of the 2.x rollup leaves a remainder, which reconciles.
   const short = _rec(resumed({ ...full, output: 9 }));
-  assert.deepEqual([short.v2.ok, short.v2.total], [0, 1]);
-  assert.equal(short.v2.mismatches[0].got.output, 19);
-  assert.equal(short.v2.mismatches[0].want.output, 20);
-  // So is a rollup that grew with no new message to account for it.
-  assert.deepEqual([_rec(resumed(null)).v2.ok], [0]);
+  assert.deepEqual([short.v2.ok, short.v2.total, short.v2.remainders], [1, 1, 1]);
+  // So does a rollup that grew with no new message to account for it.
+  const grown = _rec(resumed(null));
+  assert.deepEqual([grown.v2.ok, grown.v2.remainders], [1, 1]);
+  // A message above the rollup is caught.
+  const over = _rec(resumed({ ...full, output: 11 }));
+  assert.deepEqual([over.v2.ok, over.v2.total], [0, 1]);
+  assert.equal(over.v2.mismatches[0].got.output, 21);
+  assert.equal(over.v2.mismatches[0].want.output, 20);
 });
 
 // Review finding R2: once OpenCode 2 replaces `workspace`, the 1.x part can no

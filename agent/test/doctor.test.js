@@ -620,9 +620,15 @@ test("check 'opencode reconciliation': 1.x on session, every 2.x session on 1.x 
   assert.equal(
     good.detail,
     "1.x: 1/1 sessions reconcile per-message sums vs rollup columns; " +
-      "2.x: 2/2 sessions reconcile (1.x messages plus 2.x-only messages vs session_v2 rollups)",
+      "2.x: 2/2 sessions reconcile (1.x messages plus 2.x-only messages plus the remainder vs session_v2 rollups); " +
+      "0 with a remainder of 0 tokens (input 0, output 0, reasoning 0, cache read 0, cache write 0)",
   );
-  const bad = check("opencode reconciliation")(ocCtx(ocDoctorDb(t, spec(101))));
+  // A rollup above its messages is a remainder, and the check passes.
+  const titled = check("opencode reconciliation")(ocCtx(ocDoctorDb(t, spec(101))));
+  assert.equal(titled.ok, true);
+  assert.match(titled.detail, /2\/2 sessions reconcile .*; 1 with a remainder of 1 tokens \(input 1, output 0,/);
+  // Only a rollup below its messages fails.
+  const bad = check("opencode reconciliation")(ocCtx(ocDoctorDb(t, spec(99))));
   assert.equal(bad.ok, false);
   assert.match(bad.detail, /2\.x: 1\/2 sessions reconcile .* — first mismatch: .*"n1"/);
 });
