@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-10T12:44:13Z
 ---
 
@@ -176,3 +176,4 @@ timestamp: 2026-12-10T12:44:13Z
   from `205243f`. Returned no findings. Blocking findings: none. The findings are in
   `.reviews/0012-record-what-a-run-reads/review-2026-12-11T011315Z-openai-gpt-6.2-sol.md`. Did not verify the deployed
   PostgreSQL server or Grafana UI.
+- 2026-12-11T01:13:59Z [human] set the unit to implemented, on the review at `dfdf0ef`. The status is `implemented`
