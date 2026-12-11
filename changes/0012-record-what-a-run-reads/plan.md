@@ -182,6 +182,8 @@ sources are disabled, and passes with a note before the first sync.
 - `agent/test/record.test.js`, `agent/test/sources.test.js`, `agent/test/codex.test.js`, `agent/test/junie.test.js`,
   `agent/test/antigravity.test.js`, `agent/test/homes.test.js`, `agent/test/local-store.test.js`,
   `agent/test/schema-parity.test.js`, `agent/test/doctor.test.js`, `agent/test/cli.test.js`: the tests below
+- `agent/test/runs.test.js` (new): the tests of runs and roles of all sources, the first sync's re-read, `makeEvent`
+  and `wellFormed`, in one file rather than in the files of each source
 - `agent/test/reads.test.js` (new): the read record, paths, both classifiers and the contract
 - `server/postgres/init/01-schema.sql`: the columns, `usage_read` and `usage_run`
 - `server/postgres/migrations/003-add-run-and-role.sql`, `server/postgres/migrations/004-add-reads.sql` (new)
@@ -197,7 +199,7 @@ sources are disabled, and passes with a note before the first sync.
   human before going on. (R1, R2, R3)
 - [x] Refactor, no change of behavior: `Archive` takes a record kind, with the event kind built from `record.js`, and
   `LocalStore.record` moves its archive decision into a private helper; the suite passes unchanged. (R4)
-- [ ] Write the tests of runs and roles: `makeEvent` keeps `run` and `role` and nulls an empty one; per source, the
+- [x] Write the tests of runs and roles: `makeEvent` keeps `run` and `role` and nulls an empty one; per source, the
   run and role of the table, a Claude Code main session's role kept across a resume and fixed by the first
   `agent-setting` before the first usage event, a subagent's role from `meta.json` and null without it, a home's
   `meta.json` that links outside the home ignored, an OpenCode session whose later `compaction` message keeps the
@@ -253,7 +255,7 @@ sources are disabled, and passes with a note before the first sync.
 ## Commit Points
 
 - [x] `feature-0012 Archive and outbox per record kind`: the refactor
-- [ ] `feature-0012 Test runs and roles`: their tests, failing
+- [x] `feature-0012 Test runs and roles`: their tests, failing
 - [ ] `feature-0012 Record the run and role of usage events`: their code and migration 003
 - [ ] `feature-0012 Test reads`: their tests, failing
 - [ ] `feature-0012 Record the reads of Claude Code and OpenCode`: their code and migration 004

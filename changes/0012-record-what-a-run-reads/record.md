@@ -87,3 +87,6 @@ timestamp: 2026-12-10T12:44:13Z
   truncated, `state.time.end`) and 2.x `session_part` rows (completed, error, ranged, `state.content` text starting
   `Read file `, `time.completed`). No shape differs from the plan. Not seen in the data: an image or PDF part, and a 2.x
   directory part
+- 2026-12-11T00:23:56Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added `agent/test/runs.test.js` to
+  the plan's files and put the tests of runs and roles of all five sources there, rather than in each source's test
+  file, to keep them together. Run on the test commit, its 15 tests fail
