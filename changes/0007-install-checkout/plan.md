@@ -123,7 +123,7 @@ the agent reads and writes. It decides, in this order:
   step (R5)
 - [x] Run `npx agentrite wrap README.md AGENTS.md`, and check that no line of the changed files is over 120 characters
 - [x] Commit point 3
-- [ ] Have the specifier role write a task unit, numbered one more than the highest unit in `changes/` when it is
+- [x] Have the specifier role write a task unit, numbered one more than the highest unit in `changes/` when it is
   written, whose record describes moving the desktop client and the laptop to the clone by the README's steps of
   "Moving an existing device to the clone", and checking on each that `harness-usage doctor` passes, its
   `installation` check included, and which is carried out after this unit is reviewed and merged. Its record is

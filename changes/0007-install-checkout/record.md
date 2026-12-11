@@ -56,5 +56,8 @@ timestamp: 2026-12-05T19:26:25Z
   from `0ca063f`. Returned `P1`. Blocking findings: none. The findings are in
   `.reviews/0007-install-checkout/review-2026-12-11T111539Z-openai-gpt-6.2-sol.md`. Did not verify the native scheduler
   reloads, live client migrations or the host default branch for R8.
+- 2026-12-11T11:20:35Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, had the specifier write the task
+  unit of R8, `changes/0016-move-clients-to-the-clone/`, whose record is committed on `master` in `45e77d7`, and ticked
+  the last task of the plan. The status stays `in-progress`
 
 ## Amendments
