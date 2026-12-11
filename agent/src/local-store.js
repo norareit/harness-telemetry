@@ -261,7 +261,7 @@ export class LocalStore {
     return this.db
       .prepare("SELECT pk, payload FROM outbox_read WHERE synced = 0 ORDER BY ts LIMIT ?")
       .all(limit)
-      .map((r) => ({ pk: r.pk, read: JSON.parse(r.payload) }));
+      .map((row) => ({ pk: row.pk, read: JSON.parse(row.payload) }));
   }
 
   markReadsSynced(pks) {

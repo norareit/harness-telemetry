@@ -256,7 +256,9 @@ const MAX_CHARS = 1e9;
 /** The same bounds for a read of a home (feature 0012); `project` is the home's. */
 export function wellFormedRead(read) {
   if (!read || typeof read !== "object") return false;
-  for (const f of ["session_id", "call_id"]) if (!read[f] || !text(read[f], MAX_INDEXED_BYTES)) return false;
+  for (const field of ["session_id", "call_id"]) {
+    if (!read[field] || !text(read[field], MAX_INDEXED_BYTES)) return false;
+  }
   if (read.run != null && !text(read.run, MAX_INDEXED_BYTES)) return false;
   if (read.role != null && !text(read.role, MAX_LABEL_BYTES)) return false;
   if (!read.path || !text(read.path, MAX_PATH_BYTES)) return false;

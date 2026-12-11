@@ -234,8 +234,8 @@ export async function runSync({ full = false, noShip = false } = {}) {
           report.unsyncedScenarios = 0;
         }
         if (pendingReads.length) {
-          await sink.upsertReads(pendingReads.map((p) => p.read));
-          store.markReadsSynced(pendingReads.map((p) => p.pk));
+          await sink.upsertReads(pendingReads.map((entry) => entry.read));
+          store.markReadsSynced(pendingReads.map((entry) => entry.pk));
           report.shippedReads = pendingReads.length;
           report.unsyncedReads = 0;
         }

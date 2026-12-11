@@ -184,7 +184,7 @@ const READ_PART_GUARD = `typeof(session_id) = 'text' AND typeof(data) = 'text'
   AND typeof(time_updated) = 'integer' AND time_updated BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER}`;
 const jsonOf = (column, path) => `CASE WHEN json_valid(${column}) THEN json_extract(${column}, '${path}') END`;
 
-function readPartQuery(part, { v1 }) {
+function readPartQuery(part) {
   if (part === "v1") {
     return `SELECT p.id AS part_id, p.session_id AS session_id, p.time_updated AS time_updated, p.data AS data,
         CASE WHEN typeof(s.directory) = 'text' THEN s.directory END AS session_dir
@@ -194,16 +194,13 @@ function readPartQuery(part, { v1 }) {
         AND ${jsonOf("p.data", "$.type")} = 'tool' AND ${jsonOf("p.data", "$.tool")} = 'read'
       ORDER BY p.time_updated ASC`;
   }
-  // A converted database keeps the 1.x parts, and a call whose 1.x copy completed is not read twice.
+  // A converted database keeps the 1.x parts: readCalls leaves out a 2.x copy whose 1.x copy is a usable read.
   return `SELECT sp.call_id AS call_id, sp.session_id AS session_id, sp.time_updated AS time_updated, sp.data AS data,
       CASE WHEN typeof(s.directory) = 'text' THEN s.directory END AS session_dir
     FROM session_part sp JOIN session_v2 s ON s.id = sp.session_id
     WHERE sp.time_updated >= ? AND sp.type = 'tool' AND typeof(sp.call_id) = 'text'
       AND ${READ_PART_GUARD.replaceAll(/\b(session_id|data|time_updated)\b/g, "sp.$1")}
       AND ${jsonOf("sp.data", "$.name")} = 'read'
-      ${v1 ? `AND NOT EXISTS (SELECT 1 FROM part o WHERE o.session_id = sp.session_id
-        AND ${jsonOf("o.data", "$.callID")} = sp.call_id
-        AND ${jsonOf("o.data", "$.state.status")} = 'completed')` : ""}
     ORDER BY sp.time_updated ASC`;
 }
 
@@ -213,7 +210,7 @@ function readPartTables(db) {
     db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('part', 'session_part')")
       .all()
-      .map((r) => r.name),
+      .map((row) => row.name),
   );
   return { v1: tables.has("part"), v2: tables.has("session_part") };
 }
@@ -226,9 +223,13 @@ function readPartTables(db) {
  */
 export function* readCalls(db, schema, since = {}) {
   const have = readPartTables(db);
+  const copyInV1 =
+    have.v1 && schema.v1
+      ? db.prepare(`SELECT data FROM part WHERE session_id = ? AND ${jsonOf("data", "$.callID")} = ?`)
+      : null;
   for (const part of partsOf(schema)) {
     if (!have[part] || (part === "v1" && !schema.v1)) continue;
-    for (const row of db.prepare(readPartQuery(part, schema)).all(since[part] || 0)) {
+    for (const row of db.prepare(readPartQuery(part)).all(since[part] || 0)) {
       let data;
       try {
         data = JSON.parse(row.data);
@@ -238,9 +239,22 @@ export function* readCalls(db, schema, since = {}) {
       const callId = part === "v1" ? data?.callID : row.call_id;
       if (typeof callId !== "string" || !callId) continue;
       const classified = classifyReadPart(part, data, callId);
+      if (part === "v2" && copyInV1 && hasUsableCopy(copyInV1, row.session_id, callId)) continue;
       yield { part, row, outcome: classified.outcome, read: classified.read ?? null, callId };
     }
   }
+}
+
+// Whether the 1.x part of a call is a read the extractor yields: then its 2.x copy is not a second read.
+function hasUsableCopy(copyInV1, sessionId, callId) {
+  for (const { data } of copyInV1.all(sessionId, callId)) {
+    try {
+      if (classifyReadPart("v1", JSON.parse(data), callId).outcome === "read") return true;
+    } catch {
+      // A part that is not JSON is no copy.
+    }
+  }
+  return false;
 }
 
 // A completed read as the extractor yields it. The raw working directory is

@@ -16,6 +16,8 @@ export const NO_CURSORS = { getFileCursor: () => null, setFileCursor: () => {} }
  * stored cursor. The file is read no further than the size `stat` saw: what a
  * harness appends meanwhile is the next run's.
  *
+ * A store that has `startedFrom(offset)` is told where reading starts, 0 when the cursor was discarded.
+ *
  * The cursor is stored once the generator has run to the end, and never advances
  * past such an unterminated line, so the next run reads it again.
  */
@@ -27,6 +29,8 @@ export async function* readAppendedLines({ store, path, full }) {
   if (cursor && cursor.inode === st.ino && cursor.offset <= st.size) {
     offset = cursor.offset;
   }
+  // The one decision on where reading starts, which a store that keeps more than the cursor follows.
+  store.startedFrom?.(offset);
   if (offset === st.size) return; // nothing new
 
   // Split on the bytes, so that offsets are those in the file. node:readline

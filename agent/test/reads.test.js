@@ -14,6 +14,7 @@ import { relativePath, rootOf } from "../src/reads-path.js";
 import { scanRecord } from "../src/sources/claude-code-reads.js";
 import { classifyReadPart } from "../src/sources/opencode-reads.js";
 import { LocalStore } from "../src/local-store.js";
+import { readAppendedLines } from "../src/sources/appended-lines.js";
 import { PostgresSink } from "../src/sink-postgres.js";
 import { extractClaudeCode } from "../src/sources/claude-code.js";
 import { extractOpenCode } from "../src/sources/opencode.js";
@@ -124,7 +125,7 @@ test("CC: failed, image, pdf and unrecognised results are classified, and a call
   const calls = ["t1", "t2", "t3", "t4", "t5", "t6"].map((id) => ccReadCall(id));
   const outcomes = scanAll([...calls, failed, image, pdf, parts, strange]);
   assert.deepEqual(
-    outcomes.map((o) => [o.call_id, o.outcome]),
+    outcomes.map((outcome) => [outcome.call_id, outcome.outcome]),
     [["t1", "failed"], ["t2", "image"], ["t3", "pdf"], ["t4", "pdf"], ["t5", "unrecognised"]],
   );
 });
@@ -154,17 +155,18 @@ const lines = (records) => records.map((record) => JSON.stringify(record) + "\n"
 
 test("CC: a read is yielded with its run, role and a path relative to the project, beside the usage event",
   async () => {
-  const s = ccScratch();
+  const fixture = ccScratch();
   writeFileSync(
-    s.main,
+    fixture.main,
     lines([{ type: "agent-setting", agentSetting: "implementer" }, ccReadCall("t1", { file_path: "/p/sub/a.md" }),
       ccReadResult("t1", { filePath: "/p/sub/a.md" }), ccReadCall("t2", { file_path: "/etc/hosts" }),
       ccReadResult("t2", { filePath: "/etc/hosts" })]),
   );
-  const items = await collect(extractClaudeCode({ store: s.store, config: s.config }));
+  const items = await collect(extractClaudeCode({ store: fixture.store, config: fixture.config }));
   assert.equal(eventsOf(items).length, 2);
   assert.deepEqual(
-    readsOf(items).map((r) => [r.harness, r.session_id, r.call_id, r.run, r.role, r.project, r.path, r.whole, r.chars]),
+    readsOf(items).map((row) => [row.harness, row.session_id, row.call_id, row.run, row.role, row.project, row.path,
+      row.whole, row.chars]),
     [
       ["claude-code", "sess1", "t1", "sess1", "implementer", "/p", "sub/a.md", true, 18],
       ["claude-code", "sess1", "t2", "sess1", "implementer", "/p", "/etc/hosts", true, 18],
@@ -173,21 +175,21 @@ test("CC: a read is yielded with its run, role and a path relative to the projec
 });
 
 test("CC: a call and its result in two syncs give one read, and a cd does not make later paths absolute", async () => {
-  const s = ccScratch();
-  writeFileSync(s.main, lines([ccReadCall("t1")]));
-  assert.deepEqual(readsOf(await collect(extractClaudeCode({ store: s.store, config: s.config }))), []);
-  appendFileSync(s.main, lines([ccReadResult("t1", {}, { cwd: "/p/deeper" })]));
-  const reads = readsOf(await collect(extractClaudeCode({ store: s.store, config: s.config })));
-  assert.deepEqual(reads.map((r) => [r.call_id, r.path]), [["t1", "a.md"]]);
-  assert.equal(readsOf(await collect(extractClaudeCode({ store: s.store, config: s.config }))).length, 0);
+  const fixture = ccScratch();
+  writeFileSync(fixture.main, lines([ccReadCall("t1")]));
+  assert.deepEqual(readsOf(await collect(extractClaudeCode({ store: fixture.store, config: fixture.config }))), []);
+  appendFileSync(fixture.main, lines([ccReadResult("t1", {}, { cwd: "/p/deeper" })]));
+  const reads = readsOf(await collect(extractClaudeCode({ store: fixture.store, config: fixture.config })));
+  assert.deepEqual(reads.map((row) => [row.call_id, row.path]), [["t1", "a.md"]]);
+  assert.equal(readsOf(await collect(extractClaudeCode({ store: fixture.store, config: fixture.config }))).length, 0);
 });
 
 test("CC: a subagent's reads carry its run and role", async () => {
-  const s = ccScratch();
-  const sub = join(s.root, "proj", "sess1", "subagents");
+  const fixture = ccScratch();
+  const sub = join(fixture.root, "proj", "sess1", "subagents");
   writeFileSync(join(sub, "agent-a1.jsonl"), lines([ccReadCall("t1"), ccReadResult("t1")]));
   writeFileSync(join(sub, "agent-a1.meta.json"), JSON.stringify({ agentType: "reviewer" }));
-  const [read] = readsOf(await collect(extractClaudeCode({ store: s.store, config: s.config })));
+  const [read] = readsOf(await collect(extractClaudeCode({ store: fixture.store, config: fixture.config })));
   assert.deepEqual([read.session_id, read.run, read.role], ["sess1", "a1", "reviewer"]);
 });
 
@@ -209,7 +211,7 @@ test("CC: a home's read is filed under the home's project with a path relative t
   const config = { sources: { "claude-code": { root: join(dir, "none") } }, homes: [{ home, project: "container" }],
     project: { detectRoot: false } };
   const items = await collect(extractClaudeCode({ store: new LocalStore({ dataDir: join(dir, "d") }), config }));
-  assert.deepEqual(readsOf(items).map((r) => [r.call_id, r.project, r.path]), [["t1", "container", "a.md"]]);
+  assert.deepEqual(readsOf(items).map((row) => [row.call_id, row.project, row.path]), [["t1", "container", "a.md"]]);
 });
 
 test("wellFormedRead refuses oversized, NUL-holding and out-of-range fields", () => {
@@ -296,7 +298,8 @@ test("OpenCode 1.x: a read part is yielded under its session's directory, run an
   });
   const items = await collect(extractOpenCode({ store: ocStore(dir), config: ocConfig(path) }));
   assert.deepEqual(
-    readsOf(items).map((r) => [r.harness, r.session_id, r.call_id, r.run, r.role, r.project, r.path, r.whole]),
+    readsOf(items).map((row) => [row.harness, row.session_id, row.call_id, row.run, row.role, row.project, row.path,
+      row.whole]),
     [["opencode", "ses_a", "c1", "ses_a", "build", "/p", "a.md", true]],
   );
 });
@@ -313,7 +316,7 @@ test("OpenCode: a call completed after a sync is recorded by the next", async ()
   const db = new DatabaseSync(path);
   db.prepare("UPDATE part SET data = ?, time_updated = 9 WHERE id = 'p2'").run(JSON.stringify(oc1ReadPart("c2")));
   db.close();
-  assert.deepEqual(readsOf(await collect(extractOpenCode({ store, config: ocConfig(path) }))).map((r) => r.call_id),
+  assert.deepEqual(readsOf(await collect(extractOpenCode({ store, config: ocConfig(path) }))).map((row) => row.call_id),
     ["c2"]);
 });
 
@@ -334,7 +337,8 @@ test("OpenCode 2.x: a session_part is yielded, and a converted database gives on
     ],
   });
   const reads = readsOf(await collect(extractOpenCode({ store: ocStore(dir), config: ocConfig(path) })));
-  assert.deepEqual(reads.map((r) => [r.call_id, r.session_id, r.path]).sort(), [["c1", "ses_a", "a.md"], ["c9", "ses_b",
+  assert.deepEqual(reads.map((row) => [row.call_id, row.session_id, row.path]).sort(), [["c1", "ses_a", "a.md"], ["c9",
+    "ses_b",
     "a.md"]]);
 });
 
@@ -356,13 +360,13 @@ test("OpenCode: a home's read is filed under the home's project, a malformed one
   const config = ocConfig(join(dir, "none.db"), { homes: [{ home, project: "container" }],
     project: { detectRoot: false } });
   const reads = readsOf(await collect(extractOpenCode({ store: ocStore(dir), config })));
-  assert.deepEqual(reads.map((r) => [r.call_id, r.project, r.path]), [["c1", "container", "a.md"]]);
+  assert.deepEqual(reads.map((row) => [row.call_id, row.project, row.path]), [["c1", "container", "a.md"]]);
 });
 
 // --- storage -------------------------------------------------------------------
 
 const readsArchive = (dataDir) =>
-  readdirSync(join(dataDir, "reads")).flatMap((f) => readFileSync(join(dataDir, "reads", f),
+  readdirSync(join(dataDir, "reads")).flatMap((file) => readFileSync(join(dataDir, "reads", file),
     "utf8").split("\n").filter(Boolean));
 
 test("a read is recorded once over a re-record, and archived once", () => {
@@ -377,7 +381,7 @@ test("a read is recorded once over a re-record, and archived once", () => {
   assert.equal(readsArchive(join(dir, "d")).length, 2);
   const pending = store.unsyncedReads();
   assert.equal(pending.length, 1);
-  store.markReadsSynced(pending.map((p) => p.pk));
+  store.markReadsSynced(pending.map((entry) => entry.pk));
   assert.equal(store.unsyncedReads().length, 0);
   assert.equal(store.recordRead(partialRead({ whole: false })), "unchanged");
   assert.equal(store.unsyncedReads().length, 0);
@@ -403,26 +407,27 @@ test("restore-archive restores the reads and compact-archive keeps the last line
 });
 
 test("sync records the reads of a transcript once, and a second sync records nothing new", () => {
-  const s = scratch();
+  const fixture = scratch();
   try {
-    s.writeConfig({ sources: { junie: { enabled: false }, codex: { enabled: false },
+    fixture.writeConfig({ sources: { junie: { enabled: false }, codex: { enabled: false },
       antigravity: { enabled: false } } });
-    s.writeTranscript([ccReadCall("t1"), ccReadResult("t1")]);
-    assert.equal(s.run("sync", "--no-ship").code, 0);
-    const db = new DatabaseSync(join(s.dataDir, "state.sqlite"), { readOnly: true });
-    const stored = db.prepare("SELECT payload FROM outbox_read").all().map((r) => JSON.parse(r.payload));
+    fixture.writeTranscript([ccReadCall("t1"), ccReadResult("t1")]);
+    assert.equal(fixture.run("sync", "--no-ship").code, 0);
+    const db = new DatabaseSync(join(fixture.dataDir, "state.sqlite"), { readOnly: true });
+    const stored = db.prepare("SELECT payload FROM outbox_read").all().map((row) => JSON.parse(row.payload));
     db.close();
-    assert.deepEqual(stored.map((r) => [r.harness, r.device, r.call_id, r.path, r.whole, r.chars, r.tokens]), [
+    assert.deepEqual(stored.map((row) => [row.harness, row.device, row.call_id, row.path, row.whole, row.chars,
+      row.tokens]), [
       ["claude-code", "testdev", "t1", "a.md", true, 18, 5],
     ]);
-    const lines = readsArchive(s.dataDir);
+    const lines = readsArchive(fixture.dataDir);
     assert.equal(lines.length, 1);
-    assert.equal(s.run("sync", "--no-ship").code, 0);
-    assert.equal(readsArchive(s.dataDir).length, 1);
-    assert.equal(s.run("backfill", "--no-ship").code, 0);
-    assert.equal(readsArchive(s.dataDir).length, 1);
+    assert.equal(fixture.run("sync", "--no-ship").code, 0);
+    assert.equal(readsArchive(fixture.dataDir).length, 1);
+    assert.equal(fixture.run("backfill", "--no-ship").code, 0);
+    assert.equal(readsArchive(fixture.dataDir).length, 1);
   } finally {
-    s.cleanup();
+    fixture.cleanup();
   }
 });
 
@@ -453,16 +458,16 @@ test("two stores on one data directory recording the same read leave one row and
 });
 
 test("CC: a transcript rewritten shorter does not keep the previous role, directory or pending calls", async () => {
-  const s = ccScratch();
-  const config = { ...s.config, project: { detectRoot: false } };
+  const fixture = ccScratch();
+  const config = { ...fixture.config, project: { detectRoot: false } };
   writeFileSync(
-    s.main,
+    fixture.main,
     lines([{ type: "agent-setting", agentSetting: "planner" }, ccReadCall("t1"), ccReadCall("t2"), ccReadCall("t3")]),
   );
-  await collect(extractClaudeCode({ store: s.store, config }));
-  writeFileSync(s.main, lines([ccReadCall("n1", { file_path: "/new/a.md" }, { cwd: "/new" }),
+  await collect(extractClaudeCode({ store: fixture.store, config }));
+  writeFileSync(fixture.main, lines([ccReadCall("n1", { file_path: "/new/a.md" }, { cwd: "/new" }),
     ccReadResult("n1", { filePath: "/new/a.md" }, { cwd: "/new" })]));
-  const items = await collect(extractClaudeCode({ store: s.store, config }));
+  const items = await collect(extractClaudeCode({ store: fixture.store, config }));
   assert.deepEqual(
     readsOf(items).map((read) => [read.role, read.project, read.path]),
     [[null, "/new", "a.md"]],
@@ -470,13 +475,13 @@ test("CC: a transcript rewritten shorter does not keep the previous role, direct
 });
 
 test("CC: a read is filed under the project its path is relative to, also after a cd below it", async () => {
-  const s = ccScratch();
-  const config = { ...s.config, project: { detectRoot: false } };
+  const fixture = ccScratch();
+  const config = { ...fixture.config, project: { detectRoot: false } };
   writeFileSync(
-    s.main,
+    fixture.main,
     lines([ccReadCall("t1"), ccReadResult("t1", { filePath: "/p/sub/a.md" }, { cwd: "/p/sub" })]),
   );
-  const [read] = readsOf(await collect(extractClaudeCode({ store: s.store, config })));
+  const [read] = readsOf(await collect(extractClaudeCode({ store: fixture.store, config })));
   assert.deepEqual([read.project, read.path], ["/p", "sub/a.md"]);
 });
 
@@ -547,4 +552,34 @@ test("runsAndReadsSince asks for the runs started at or after the time and for t
   assert.match(sent[0].sql, /FROM usage_run WHERE started >= \$1/);
   assert.match(sent[1].sql, /JOIN usage_run/);
   assert.deepEqual(sent.map((query) => query.params), [[since], [since]]);
+});
+
+test("OpenCode: a completed 1.x copy that is not a read does not hide a usable 2.x copy of the call", async () => {
+  const dir = mkTmp();
+  const path = openCodeDb(join(dir, "oc.db"), {
+    v1: true,
+    v2: true,
+    sessions: [{ id: "ses_a", directory: "/p" }],
+    sessionsV2: [{ id: "ses_a", directory: "/p" }],
+    messages: [message("m1", "ses_a", 1)],
+    parts: [{ id: "p1", session_id: "ses_a", time_updated: 5, data: oc1ReadPart("c1", {},
+      { output: "unknown shape" }) }],
+    partsV2: [{ session_id: "ses_a", call_id: "c1", time_updated: 6, data: oc2ReadPart("c1") }],
+  });
+  const reads = readsOf(await collect(extractOpenCode({ store: ocStore(dir), config: ocConfig(path) })));
+  assert.deepEqual(reads.map((read) => read.call_id), ["c1"]);
+});
+
+test("the line reader tells a store where it starts, 0 when it discards the cursor", async () => {
+  const dir = mkTmp();
+  const path = join(dir, "t.jsonl");
+  writeFileSync(path, "a\nb\n");
+  const started = [];
+  const store = {
+    getFileCursor: () => ({ inode: 1, offset: 100, size: 100 }),
+    setFileCursor: () => {},
+    startedFrom: (offset) => started.push(offset),
+  };
+  await collect(readAppendedLines({ store, path, full: false }));
+  assert.deepEqual(started, [0]);
 });

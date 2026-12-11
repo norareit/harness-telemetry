@@ -38,7 +38,7 @@ async function collect(generator) {
   return out;
 }
 
-const runAndRole = (events) => events.map((e) => [e.run, e.role]);
+const runAndRole = (events) => events.map((item) => [item.run, item.role]);
 
 test("makeEvent keeps run and role and turns an empty one into null", () => {
   const kept = makeEvent(event({ run: "r1", role: "implementer" }));
@@ -79,46 +79,48 @@ const ccAssistant = (requestId, over = {}) => ({
 const lines = (records) => records.map((record) => JSON.stringify(record) + "\n").join("");
 
 test("CC: a main session's run is its session and its role the agent it was started with", async () => {
-  const s = ccScratch();
-  writeFileSync(s.main, lines([{ type: "agent-setting", agentSetting: "planner", sessionId: "sess1" },
+  const fixture = ccScratch();
+  writeFileSync(fixture.main, lines([{ type: "agent-setting", agentSetting: "planner", sessionId: "sess1" },
     ccAssistant("r1")]));
-  const events = await collect(extractClaudeCode({ store: s.store, config: s.config }));
+  const events = await collect(extractClaudeCode({ store: fixture.store, config: fixture.config }));
   assert.deepEqual(runAndRole(events), [["sess1", "planner"]]);
 });
 
 test("CC: a main session without an agent-setting record has no role", async () => {
-  const s = ccScratch();
-  writeFileSync(s.main, lines([ccAssistant("r1")]));
-  assert.deepEqual(runAndRole(await collect(extractClaudeCode({ store: s.store, config: s.config }))), [["sess1",
+  const fixture = ccScratch();
+  writeFileSync(fixture.main, lines([ccAssistant("r1")]));
+  assert.deepEqual(runAndRole(await collect(extractClaudeCode({ store: fixture.store, config: fixture.config }))),
+    [["sess1",
     null]]);
 });
 
 test("CC: the role is the first agent-setting before the first usage event, and survives a resume", async () => {
-  const s = ccScratch();
+  const fixture = ccScratch();
   writeFileSync(
-    s.main,
+    fixture.main,
     lines([
       { type: "agent-setting", agentSetting: "planner" },
       ccAssistant("r1"),
       { type: "agent-setting", agentSetting: "other" },
     ]),
   );
-  assert.deepEqual(runAndRole(await collect(extractClaudeCode({ store: s.store, config: s.config }))), [["sess1",
+  assert.deepEqual(runAndRole(await collect(extractClaudeCode({ store: fixture.store, config: fixture.config }))),
+    [["sess1",
     "planner"]]);
-  appendFileSync(s.main, lines([{ type: "agent-setting", agentSetting: "later" }, ccAssistant("r2")]));
-  const resumed = await collect(extractClaudeCode({ store: s.store, config: s.config }));
+  appendFileSync(fixture.main, lines([{ type: "agent-setting", agentSetting: "later" }, ccAssistant("r2")]));
+  const resumed = await collect(extractClaudeCode({ store: fixture.store, config: fixture.config }));
   assert.deepEqual(runAndRole(resumed), [["sess1", "planner"]]);
-  assert.deepEqual(resumed.map((e) => e.message_id), ["r2"]);
+  assert.deepEqual(resumed.map((item) => item.message_id), ["r2"]);
 });
 
 test("CC: a subagent's run is its transcript's agent id and its role the agentType of its meta file", async () => {
-  const s = ccScratch();
-  writeFileSync(join(s.subagents, "agent-a1.jsonl"), lines([ccAssistant("r1", { isSidechain: true })]));
-  writeFileSync(join(s.subagents, "agent-a1.meta.json"), JSON.stringify({ agentType: "reviewer" }));
-  writeFileSync(join(s.subagents, "agent-a2.jsonl"), lines([ccAssistant("r2", { isSidechain: true })]));
-  const events = await collect(extractClaudeCode({ store: s.store, config: s.config }));
+  const fixture = ccScratch();
+  writeFileSync(join(fixture.subagents, "agent-a1.jsonl"), lines([ccAssistant("r1", { isSidechain: true })]));
+  writeFileSync(join(fixture.subagents, "agent-a1.meta.json"), JSON.stringify({ agentType: "reviewer" }));
+  writeFileSync(join(fixture.subagents, "agent-a2.jsonl"), lines([ccAssistant("r2", { isSidechain: true })]));
+  const events = await collect(extractClaudeCode({ store: fixture.store, config: fixture.config }));
   assert.deepEqual(
-    events.map((e) => [e.session_id, e.run, e.role]).sort(),
+    events.map((item) => [item.session_id, item.run, item.role]).sort(),
     [["sess1", "a1", "reviewer"], ["sess1", "a2", null]],
   );
 });
@@ -160,7 +162,7 @@ test("OpenCode 1.x: the run is the session and the role the agent of its first a
   const events = await collect(extractOpenCode({ store: new LocalStore({ dataDir: join(dir, "d") }),
     config: ocConfig(path) }));
   assert.deepEqual(
-    events.map((e) => [e.message_id, e.run, e.role]),
+    events.map((item) => [item.message_id, item.run, item.role]),
     [["m1", "ses_a", "reviewer"], ["m2", "ses_a", "reviewer"], ["m3", "ses_child", "explore"], ["m4", "ses_child",
       "explore"]],
   );
@@ -273,19 +275,19 @@ test("Antigravity: the run is the conversation and there is no role", async () =
 
 function archiveLines(dataDir) {
   const dir = join(dataDir, "events");
-  return readdirSync(dir).flatMap((f) => readFileSync(join(dir, f), "utf8").split("\n").filter(Boolean));
+  return readdirSync(dir).flatMap((file) => readFileSync(join(dir, file), "utf8").split("\n").filter(Boolean));
 }
 
 test("the first sync gives the events of a transcript already read their run and role, once, and others none", () => {
-  const s = scratch();
+  const fixture = scratch();
   try {
-    s.writeConfig({ sources: { junie: { enabled: false }, codex: { enabled: false },
+    fixture.writeConfig({ sources: { junie: { enabled: false }, codex: { enabled: false },
       antigravity: { enabled: false } } });
-    s.writeTranscript([{ type: "agent-setting", agentSetting: "planner" }, ccAssistant("r1")]);
-    assert.equal(s.run("sync", "--no-ship").code, 0);
+    fixture.writeTranscript([{ type: "agent-setting", agentSetting: "planner" }, ccAssistant("r1")]);
+    assert.equal(fixture.run("sync", "--no-ship").code, 0);
     // The state of a device that ran the agent before this unit: no run, no role, no migration mark, and an
     // event whose transcript is gone.
-    const db = new DatabaseSync(join(s.dataDir, "state.sqlite"));
+    const db = new DatabaseSync(join(fixture.dataDir, "state.sqlite"));
     const [row] = db.prepare("SELECT pk, payload FROM outbox").all();
     const old = JSON.parse(row.payload);
     delete old.run;
@@ -298,15 +300,16 @@ test("the first sync gives the events of a transcript already read their run and
     db.prepare("DELETE FROM kv WHERE key = 'migration:0012-runs-and-reads'").run();
     db.close();
 
-    assert.equal(s.run("sync", "--no-ship").code, 0);
-    const byMessage = Object.fromEntries(readOutbox(s.dataDir).map((e) => [e.message_id, [e.run, e.role]]));
+    assert.equal(fixture.run("sync", "--no-ship").code, 0);
+    const byMessage = Object.fromEntries(readOutbox(fixture.dataDir).map((item) => [item.message_id, [item.run,
+      item.role]]));
     assert.deepEqual(byMessage, { r1: ["sess1", "planner"], g1: [undefined, undefined] });
-    const lineCount = archiveLines(s.dataDir).length;
+    const lineCount = archiveLines(fixture.dataDir).length;
 
-    assert.equal(s.run("sync", "--no-ship").code, 0);
-    assert.equal(archiveLines(s.dataDir).length, lineCount, "the one-time re-read runs once");
+    assert.equal(fixture.run("sync", "--no-ship").code, 0);
+    assert.equal(archiveLines(fixture.dataDir).length, lineCount, "the one-time re-read runs once");
   } finally {
-    s.cleanup();
+    fixture.cleanup();
   }
 });
 

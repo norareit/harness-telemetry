@@ -21,7 +21,7 @@
 // `model === "<synthetic>"` records (Claude Code's internal pseudo-model, e.g.
 // for quota messages) are dropped — they have no price and are not real usage.
 
-import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
+import { lstat, readdir, readFile, realpath } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileInHome, inputsFor, listInput, wellFormed, wellFormedRead } from "../homes.js";
 import { projectRootOf } from "../project.js";
@@ -202,10 +202,8 @@ function finishRead(read, { project, detectRoot }) {
   return { ...read, project, path: relativePath(rootOf(read.start, detectRoot), read.path) };
 }
 
-function storedContext(store, path, size, inode) {
+function storedContext(store, path) {
   const cursor = store.getFileCursor(path);
-  // The line reader discards a cursor for another file or past the end of this one, and so must the context.
-  if (cursor && (cursor.inode !== inode || cursor.offset > size)) return null;
   const raw = store.getKV(contextKey(path));
   if (!cursor || !raw) return null;
   try {
@@ -250,11 +248,12 @@ async function* readFileIncremental({ store, path, full, accept = acceptAll, sub
   // The cursor is held until the events are handed out: a caller that stops
   // before the last one leaves the file to be read again.
   let storeCursor = () => {};
-  const current = await stat(path);
-  const resumed = full ? null : storedContext(store, path, current.size, current.ino);
+  const resumed = full ? null : storedContext(store, path);
   const context = resumed ?? freshContext();
   const heldStore = {
     getFileCursor: (file) => (resumed ? store.getFileCursor(file) : null),
+    // The line reader discards a cursor of another file or past the end of this one, and the context goes with it.
+    startedFrom: (offset) => offset === 0 && Object.assign(context, freshContext()),
     setFileCursor: (file, cursor) =>
       (storeCursor = () => {
         store.setFileCursor(file, cursor);

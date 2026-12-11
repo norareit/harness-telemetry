@@ -31,7 +31,7 @@ export const HASH_VERSION = "v2:";
 /** The on-disk shape of an archived line: fieldOrder-ordered. */
 export function orderFields(kind, record) {
   const out = {};
-  for (const k of kind.fieldOrder) out[k] = record[k];
+  for (const field of kind.fieldOrder) out[field] = record[field];
   return out;
 }
 
@@ -43,7 +43,7 @@ export function orderFields(kind, record) {
  */
 function sourceOf(kind, record) {
   const out = {};
-  for (const k of kind.fieldOrder) if (!kind.derived.has(k)) out[k] = record[k];
+  for (const field of kind.fieldOrder) if (!kind.derived.has(field)) out[field] = record[field];
   return JSON.stringify(out);
 }
 
@@ -82,10 +82,10 @@ export class Archive {
 
   /** The *.jsonl shard paths, sorted. */
   *files() {
-    for (const f of readdirSync(this.dir)
-      .filter((f) => f.endsWith(".jsonl"))
+    for (const name of readdirSync(this.dir)
+      .filter((candidate) => candidate.endsWith(".jsonl"))
       .sort()) {
-      yield join(this.dir, f);
+      yield join(this.dir, name);
     }
   }
 
@@ -124,7 +124,7 @@ export class Archive {
    * (temp file + rename).
    */
   compact() {
-    const files = readdirSync(this.dir).filter((f) => f.endsWith(".jsonl"));
+    const files = readdirSync(this.dir).filter((name) => name.endsWith(".jsonl"));
     let linesBefore = 0;
     let linesAfter = 0;
 
