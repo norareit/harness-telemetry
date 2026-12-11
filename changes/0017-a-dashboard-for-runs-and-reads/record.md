@@ -48,5 +48,10 @@ timestamp: 2026-12-11T11:25:32Z
   `.reviews/0017-a-dashboard-for-runs-and-reads/review-2026-12-11T143829Z-google-gemini-4-neon.md`. Could not verify
   `npm view agentrite time` (no network), Postgres migration and Grafana queries in containers (no Docker), or browser
   rendering of legends and marker labels
+- 2026-12-11T14:41:40Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, applied the findings of the review
+  of `27bfc94` in `0def9bb`. `P1`: the frontmatter status of the record is now `in-progress`. `P2`: the grouping test of
+  panel 5 now requires the `GROUP BY r.path` line to end there. `C1`: the 123-character line of `dashboards.test.js` is
+  split. `C2`: the em dash of its header comment is a colon. `npm test` in `agent/` reports 569 pass, 0 fail on
+  `0def9bb`. A review after the fix is still needed
 
 ## Amendments
