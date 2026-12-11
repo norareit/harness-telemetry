@@ -104,74 +104,74 @@ at import. Shipping is faked with `mock.method` of `node:test` on `PostgresSink.
 
 ### Tests, written first
 
-- [ ] In `agent/test/helpers.js`, add `features: { reads: true }` to the defaults of `scratch()`. In
+- [x] In `agent/test/helpers.js`, add `features: { reads: true }` to the defaults of `scratch()`. In
   `agent/test/reads-contract.test.js`, give the context of `doctorScratch` `config: { features: { reads: true } }`.
   Both pass on the current code (R4)
-- [ ] In `agent/test/features.test.js`, cover `featureEnabled(config, "reads")`: true for `true`; false for `false`,
+- [x] In `agent/test/features.test.js`, cover `featureEnabled(config, "reads")`: true for `true`; false for `false`,
   missing, `"true"`, `1`, `null`, `features` absent, `features` a string, an array and null (R2, R12)
-- [ ] In the same file, cover `checkFeatureFlags` with `expected` `["reads"]` and a path: passing with `reads` `true`
+- [x] In the same file, cover `checkFeatureFlags` with `expected` `["reads"]` and a path: passing with `reads` `true`
   and with `false`, the detail `reads=true` and `reads=false`; failing with `reads` missing, with `"true"` (the detail
   holds `"true"`), with `features` absent and not an object, each naming `features.reads`, the path and `"features"`;
   with `expected` `["reads", "other"]` and both missing, naming both; with all flags set beside one name and beside
   two names not expected, failing and naming each; with `reads` missing and a name not expected, naming both in one
   detail; and with a comment key `//reads` under `features`, naming it (R3, R13, R12)
-- [ ] In the same file, read `agent/config.example.json`, and assert that `checkFeatureFlags` on its `features` with
+- [x] In the same file, read `agent/config.example.json`, and assert that `checkFeatureFlags` on its `features` with
   `FEATURE_FLAGS` passes, that its `features` holds `reads: true` and nothing else, and that `//features` is a key of
   its top level (R11, R12)
-- [ ] In the same file, cover `disabledReason("reads", "/x/config.json")`: it names `features.reads` and the path
+- [x] In the same file, cover `disabledReason("reads", "/x/config.json")`: it names `features.reads` and the path
   (R8)
-- [ ] In `agent/test/local-store.test.js`, cover `deleteKV`: a key set and deleted reads back as null, and deleting an
+- [x] In `agent/test/local-store.test.js`, cover `deleteKV`: a key set and deleted reads back as null, and deleting an
   absent key is harmless (R7)
-- [ ] In `agent/test/features-sync.test.js`, with a Claude Code transcript holding usage events of two runs with
+- [x] In `agent/test/features-sync.test.js`, with a Claude Code transcript holding usage events of two runs with
   roles and two read calls with their results, an OpenCode 1.x database holding a read part, and an extra home with a
   transcript holding a read: a sync with `reads` `false` records the usage events with their run and role, and no read
   in `outbox_read` or under `reads/`. The same input synced with `reads` `true` in a second data directory gives the
   same event keys with the same tokens, cost, run and role (R5, R12)
-- [ ] In the same file, continuing: a further read call and a usage event appended while the flag is disabled and
+- [x] In the same file, continuing: a further read call and a usage event appended while the flag is disabled and
   synced, then a sync with `reads` `true`: every read of the device's transcript, the database and the home is
   recorded once, each in the archive once, no event key twice, the stored `priced_at` and `cost_usd` of every earlier
   event unchanged and the report's `frozen` counting them; then a sync after it records no read (`reads.new` 0) and
   the marker is gone (R7, R12)
-- [ ] In the same file, a sync with a name `readz` under `features` beside `reads` `true` gives the same report counts
+- [x] In the same file, a sync with a name `readz` under `features` beside `reads` `true` gives the same report counts
   and stored events and reads as one without it (R2, R12)
-- [ ] In the same file, with a read recorded and not shipped, then `reads` set to `false` and a DSN set, with
+- [x] In the same file, with a read recorded and not shipped, then `reads` set to `false` and a DSN set, with
   `upsert`, `upsertScenarios` and `upsertReads` of `PostgresSink.prototype` mocked: the sync calls `upsertReads` with
   that read and the outbox marks it synced (R6, R12)
-- [ ] In `agent/test/reads-contract.test.js`, cover the "reads recorded" check: null with `features.reads` `false` and
+- [x] In `agent/test/reads-contract.test.js`, cover the "reads recorded" check: null with `features.reads` `false` and
   with `features` absent; with the flag enabled, the marker set and a read call in the transcript not recorded, it
   passes with the note of the next sync and the detail names no call id (R9, R12)
-- [ ] In `agent/test/doctor.test.js`, make the registry test expect 28 checks with `feature flags` at index 1 (R3)
-- [ ] In `agent/test/features-cli.test.js`, through `scratch().run`: `sync --no-ship` with `reads` `false` prints the
+- [x] In `agent/test/doctor.test.js`, make the registry test expect 28 checks with `feature flags` at index 1 (R3)
+- [x] In `agent/test/features-cli.test.js`, through `scratch().run`: `sync --no-ship` with `reads` `false` prints the
   line of the disabled flag and no `reads recorded` line; `reads` with `reads` `false` and `--since 2026-11-01`, with
   `--since 2026-02-30` and with no `--since`, each exits with 1, with standard output empty and the same standard error
   naming `features.reads` and the configuration file, also with a DSN of `postgres://u:p@127.0.0.1:1/db` set, whose
   standard error holds no error of a connection; `reads` with
   `reads` `true` and no `--since` still exits with 2; `doctor --only "feature flags"` with `features` removed from the
   file exits with 1 and names `features.reads` (R8, R10, R3, R12)
-- [ ] Run `npm test` in `agent/`: the new tests fail and every other test passes
+- [x] Run `npm test` in `agent/`: the new tests fail and every other test passes
 
 ### Code
 
-- [ ] Write `agent/src/features.js` as the Approach describes, and add the comment on `features` to `config.js` (R1,
+- [x] Write `agent/src/features.js` as the Approach describes, and add the comment on `features` to `config.js` (R1,
   R2, R3, R13)
-- [ ] Add `deleteKV(key)` to `LocalStore` (R7)
-- [ ] In `agent/src/sync.js`, read the flag, export `READS_MISSED_KEY`, set it before extraction when disabled, drop
+- [x] Add `deleteKV(key)` to `LocalStore` (R7)
+- [x] In `agent/src/sync.js`, read the flag, export `READS_MISSED_KEY`, set it before extraction when disabled, drop
   reads in `onRead` when disabled, add the marker to `rereadAll` when enabled, delete it after a completed extraction,
   and set `report.readsDisabled` (R5, R6, R7)
-- [ ] In `agent/src/cli.js`, print the line of the disabled flag in `cmdSync`, refuse in `cmdReads` before `--since`
+- [x] In `agent/src/cli.js`, print the line of the disabled flag in `cmdSync`, refuse in `cmdReads` before `--since`
   is looked at, pass the loaded configuration to `PostgresSink`, and add `(needs features.reads)` to the usage text
   (R8, R10)
-- [ ] In `agent/src/doctor.js`, add the `feature flags` check after `config file`, and make `checkReadsRecorded`
+- [x] In `agent/src/doctor.js`, add the `feature flags` check after `config file`, and make `checkReadsRecorded`
   follow the flag and pass with the note while the marker is set (R3, R9, R13)
-- [ ] In `agent/config.example.json`, add `//features` and `features` after `project` and before `//scenarios`: the
+- [x] In `agent/config.example.json`, add `//features` and `features` after `project` and before `//scenarios`: the
   comment says that `features` holds the feature flags, that every flag `doctor` names must be set to `true` or
   `false`, that a name under `features` that is not a flag fails `doctor`, and that `reads` turns on the recording of
   what Claude Code and OpenCode read, `harness-usage reads` and the "reads recorded" check (R11)
-- [ ] Run `npm test` in `agent/`: every test passes
+- [x] Run `npm test` in `agent/`: every test passes
 
 ### Documentation
 
-- [ ] In `README.md`, add a section `### Feature flags` under `## Agent`, after "Install on a device": the key
+- [x] In `README.md`, add a section `### Feature flags` under `## Agent`, after "Install on a device": the key
   `features` of the device's configuration file and its shape, as an example; that the agent has no built-in value
   for a flag, and a flag without a boolean is disabled and fails `doctor`'s `feature flags` check; that a name under
   `features` the agent does not expect fails that check and has no other effect, a comment key inside `features`
@@ -182,24 +182,24 @@ at import. Shipping is faked with `mock.method` of `node:test` on `PostgresSink.
   again, as a backfill, and records the reads still on disk, while a read whose transcript was pruned meanwhile, as
   Claude Code does after about 30 days, is lost; and that a configuration written before this version needs
   `features` added, without which reads are not recorded and `doctor` fails (R11)
-- [ ] In "Runs and reads", say that reads are recorded only with `features.reads` `true`, with a link to the section,
+- [x] In "Runs and reads", say that reads are recorded only with `features.reads` `true`, with a link to the section,
   and that runs and roles are recorded whatever it says. In `harness-usage reads`, say that with the flag disabled the
   command prints the reason to standard error, nothing to standard output, and exits with 1, whatever `--since` holds
   and without it. In "Commands", mark the `reads` line as needing the flag. In the `doctor` checks, add
   **feature flags** after **config file / device name / data dir**, and say of **reads recorded** that it is absent
   with the flag disabled and passes with a note after a sync that ran with it disabled (R11)
-- [ ] Run `npx agentrite wrap README.md`
+- [x] Run `npx agentrite wrap README.md`
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes, and with `HOME` set to an empty directory too
-- [ ] `npm run check-changes` at the root passes
-- [ ] Every requirement R1 to R13 has a task, and every task names its requirements
-- [ ] `git grep -n '"reads"' agent/src` shows the flag named only by the callers of `featureEnabled` and
+- [x] `npm test` in `agent/` passes, and with `HOME` set to an empty directory too
+- [x] `npm run check-changes` at the root passes
+- [x] Every requirement R1 to R13 has a task, and every task names its requirements
+- [x] `git grep -n '"reads"' agent/src` shows the flag named only by the callers of `featureEnabled` and
   `disabledReason` and by `FEATURE_FLAGS`
 
 ## Commit Points
 
-- [ ] `feature-0015 Add the tests of the feature flags`: the test tasks, with the new tests failing
-- [ ] `feature-0015 Put the recording of reads behind the flag reads`: the code tasks and the example configuration
-- [ ] `feature-0015 Document the feature flags`: the README
+- [x] `feature-0015 Add the tests of the feature flags`: the test tasks, with the new tests failing
+- [x] `feature-0015 Put the recording of reads behind the flag reads`: the code tasks and the example configuration
+- [x] `feature-0015 Document the feature flags`: the README

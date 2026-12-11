@@ -150,6 +150,9 @@ A sandbox home holds the login in `.gemini/antigravity-cli/antigravity-oauth-tok
 Beside the usage of each call, the agent records which **run** a call belongs to and what the run **read**. Both exist
 to follow a harness over time: how much context a run takes in when it starts, per role, and which files runs read.
 
+Reads are recorded only with `features.reads` set to `true`, see [Feature flags](#feature-flags). Runs and roles are
+recorded whatever it says.
+
 ### A run and its role
 
 A run is a main session or one subagent of it. Every usage event carries `run` and `role`:
@@ -243,6 +246,9 @@ AgentRite, which knows nothing of the database:
 
 It exits with 0. When Postgres cannot be reached, or the DSN is missing, it prints the reason to standard error, nothing
 to standard output, and exits with 1. A `--since` that is not an ISO 8601 time exits with 2.
+
+With `features.reads` disabled, the command prints the reason to standard error, nothing to standard output, and exits
+with 1, whatever `--since` holds and also without it, and it does not connect to Postgres.
 
 ### Limits
 
@@ -419,6 +425,33 @@ fails at import with `ERR_UNKNOWN_BUILTIN_MODULE` before the agent can explain i
 never `node src/cli.js` directly — systemd and launchd do not get an nvm `node` on their `PATH`, and a version-pinned
 nvm path breaks on the next `nvm install`.
 
+### Feature flags
+
+The device's configuration file holds the feature flags under the key `features`, an object of flag name to boolean:
+
+```json
+"features": {
+  "reads": true
+}
+```
+
+The agent has no built-in value for a flag. A flag is enabled only when the file holds `true` for it. A flag without a
+boolean, whether missing or holding a string or a number, is disabled, and `doctor`'s `feature flags` check fails and
+names it. A name under `features` that the agent does not expect fails that check too and has no other effect, a
+comment key inside `features` among them, so a comment goes beside the key, as `//features` does in the example. A flag
+is read when a command starts, so a change takes effect with the next run, which for the timer is the next sync.
+
+* **`reads`** covers the recording of reads in a sync, [`harness-usage reads`](#harness-usage-reads) and `doctor`'s
+  "reads recorded" check. It does not cover the run and the role of usage events, the view of runs or the dashboard.
+    * Disabling it removes no recorded read: the reads in the local store, in the archive and in Postgres stay, the
+      reads already queued are shipped, and `restore-archive` and `compact-archive` treat the archive as before
+    * The first sync after enabling it again reads every source again, as a backfill, and records the reads still on
+      disk, those made while it was disabled among them. A read whose transcript was pruned meanwhile, as Claude Code
+      does after about 30 days, is lost
+
+A configuration written before this version has no `features`. Add it, as the example shows: without it reads are
+not recorded and `doctor` fails.
+
 ### Commands
 
 ```sh
@@ -428,7 +461,7 @@ harness-usage backfill --dry-run  # print what a backfill would change, field by
 harness-usage show        # local summary: totals, per-model cost, unsynced backlog
 harness-usage doctor      # preflight + regression checks (see below)
 harness-usage pull-backup # fetch the server's database dumps (see "Backups")
-harness-usage reads --since 2026-11-01  # runs since a time and what they read, as JSON (see "Runs and reads")
+harness-usage reads --since 2026-11-01  # runs since a time and what they read, as JSON (see "Runs and reads"; needs features.reads)
 
 harness-usage sync --no-ship   # write the local archive only, skip Postgres
 
@@ -663,6 +696,9 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 "<name>"` runs one. In order:
 
 * **config file / device name / data dir** — where it is reading and writing
+* **feature flags** — every flag the agent expects must be a boolean in `features`, and no other name may be there. It
+  fails naming each flag that is missing or holds another value, and each name that is not a flag, with the file and
+  the key to set, also without a configuration file; it passes with each flag and its value
 * **installation** — the directory the running agent is in must be a git clone with `master` checked out, and fails
   naming it and what is checked out otherwise. Its `master` must not be behind `origin`'s, read without fetching, and
   fails naming both commits otherwise. When `origin` cannot be read, the comparison is skipped and the detail says why
@@ -695,7 +731,8 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
   had not completed. It names the first call that is neither, with the transcript or database and the call id, and an
   unrecognised result counts as neither, which is how a change of a harness's format would show. A call whose result
   came after the last sync began is not held, since it cannot have been recorded yet. Passes with a note before the
-  first sync; absent when both sources are disabled
+  first sync, and after a sync that ran with `features.reads` disabled, with a note that reads are recorded from the
+  next sync; absent when both sources are disabled or the flag is
 * **extra homes**: each directory the `homes` entries resolve to, with its project, transcript count, OpenCode
   event count, Junie event count, Codex event count and Antigravity event count. Fails when an entry without `*` does
   not exist, when a
