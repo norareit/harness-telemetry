@@ -47,5 +47,13 @@ timestamp: 2026-12-11T10:45:10Z
   at `a221c31` as a delta review from `717a4f3`. Verified `F1` and `F2` of `717a4f3` as corrected. Returned `F3`. The
   findings are in `.reviews/0015-feature-flags/spec-review-2026-12-11T115206Z-google-gemini-4-neon.md`. Could not check
   AgentRite's unit 0150 or the live installation's configuration file
+- 2026-12-11T11:58:08Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, on the human's decisions on the
+  finding of the delta spec review of `a221c31` and on a case left open, revised `spec.md`. `F3`, accepted: the decision
+  on enabling again drops its list of the fields a re-read keeps, which was not true of `master`, and says only that a
+  re-read does to a stored usage event what a `backfill` does to it as `master` stands, with bug 0006 implemented.
+  Decided: with `reads` disabled and no `--since` given, `harness-usage reads` refuses for the disabled flag, with the
+  same message and status 1, as for a `--since` that is not a time, while with the flag enabled a call without `--since`
+  stays a usage error with status 2. Stated in requirement 8, carried into the decision on the status and added to the
+  test of requirement 12. The status stays `draft`
 
 ## Amendments
