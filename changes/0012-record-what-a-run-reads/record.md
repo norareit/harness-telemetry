@@ -139,6 +139,10 @@ timestamp: 2026-12-10T12:44:13Z
   from `15c65cf`. Returned `S3`, `S5`, `P1` and `C2`. Blocking findings: `S3`, `S5`, `C2`. The findings are in
   `.reviews/0012-record-what-a-run-reads/review-2026-12-11T005623Z-openai-gpt-6.2-sol.md`. Did not verify the deployed
   PostgreSQL server or Grafana UI.
+- 2026-12-11T00:58:39Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, proposed to decline `P1`: the
+  planned overlap of two syncs is a case of the same keyed upserts the serial tests exercise, and a test that runs two
+  processes at once would be timing-dependent, as the review's own run shows with one process failing on a locked
+  database, which the sync's single-writer design leaves as it was before this unit
 - 2026-12-11T00:58:40Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S3`, `S5` and `C2` of
   the delta review of `f256bab` by the definition of the orchestrator, not as a decision of the human, and fixed them in
   `e64536c`. `S3`: the line reader tells the Claude Code source where it starts, and the saved context is reset when
