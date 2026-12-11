@@ -60,5 +60,13 @@ timestamp: 2026-12-11T10:45:10Z
   review is in `.reviews/0015-feature-flags/spec-review-2026-12-11T115923Z-google-gemini-4-neon.md`. Could not check
   AgentRite's unit 0150 or the live installation's configuration file
 - 2026-12-11T12:00:28Z [human] approved the spec. The status is `approved`
+- 2026-12-11T12:03:46Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote `plan.md` against the tree of the
+  unit's branch at `c4e1be9`. The flags are read by a new pure module `features.js` from one list; a sync with `reads`
+  disabled drops the reads it extracts and sets a marker in the local store before its extraction, and the first sync
+  with the flag enabled that finds the marker reads every source again, as a backfill, and clears it once its extraction
+  has run to the end; `harness-usage reads` refuses before it looks at `--since`; `doctor` gains the `feature flags`
+  check and its `reads recorded` check follows the flag and the marker. The tests come first in a commit of their own,
+  with the scratch configuration of the existing tests given `reads` `true`. Every requirement has a task. The status
+  stays `approved`
 
 ## Amendments
