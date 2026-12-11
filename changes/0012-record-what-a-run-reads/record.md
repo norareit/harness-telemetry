@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: approved
+status: in-progress
 timestamp: 2026-12-10T12:44:13Z
 ---
 
@@ -79,3 +79,5 @@ timestamp: 2026-12-10T12:44:13Z
   directory as the root of the working directory recorded at the run's start, so that a home run's paths stay relative
   after a `cd`, has the first sync after the change re-read the harnesses once for requirement 5, and lets `doctor` hold
   only the calls completed before the last sync's start. The status stays `approved`
+- 2026-12-11T00:21:38Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
+  `in-progress`
