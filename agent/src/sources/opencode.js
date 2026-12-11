@@ -217,44 +217,60 @@ function readPartTables(db) {
 
 /**
  * The read calls of a database with `time_updated >= since[part]` as
- * `{ part, row, read, outcome }`: `read` is the call as `classifyReadPart`
+ * `{ part, row, read, outcome, callId }`: `read` is the call as `classifyReadPart`
  * gives it, null for a part that is not a completed read. Rows that cannot be
  * parsed are left out. The raw material of the extractor and of `doctor`.
+ *
+ * A converted database keeps its 1.x parts, and a 2.x part of a call whose 1.x
+ * part is stored is left out, so that a call is one read. `isStored(call)` says
+ * whether a 1.x call is stored, by the rules of the caller: the extractor stores
+ * a read, and for a home only a read that is well formed.
  */
-export function* readCalls(db, schema, since = {}) {
+export function* readCalls(db, schema, since = {}, isStored = (call) => call.read !== null) {
   const have = readPartTables(db);
-  const copyInV1 =
-    have.v1 && schema.v1
-      ? db.prepare(`SELECT data FROM part WHERE session_id = ? AND ${jsonOf("data", "$.callID")} = ?`)
-      : null;
+  let storedInV1 = null; // the keys of the 1.x calls that are stored, read when a 2.x part first needs them
+  const hasStoredCopy = (call) => {
+    storedInV1 ??= new Set(
+      [...v1Calls(db, 0)].filter(isStored).map((copy) => `${copy.row.session_id}\u0000${copy.callId}`),
+    );
+    return storedInV1.has(`${call.row.session_id}\u0000${call.callId}`);
+  };
   for (const part of partsOf(schema)) {
     if (!have[part] || (part === "v1" && !schema.v1)) continue;
-    for (const row of db.prepare(readPartQuery(part)).all(since[part] || 0)) {
-      let data;
-      try {
-        data = JSON.parse(row.data);
-      } catch {
-        continue;
-      }
-      const callId = part === "v1" ? data?.callID : row.call_id;
-      if (typeof callId !== "string" || !callId) continue;
-      const classified = classifyReadPart(part, data, callId);
-      if (part === "v2" && copyInV1 && hasUsableCopy(copyInV1, row.session_id, callId)) continue;
-      yield { part, row, outcome: classified.outcome, read: classified.read ?? null, callId };
+    const calls = part === "v1" ? v1Calls(db, since.v1 || 0) : v2Calls(db, since.v2 || 0);
+    for (const call of calls) {
+      if (part === "v2" && have.v1 && schema.v1 && hasStoredCopy(call)) continue;
+      yield call;
     }
   }
 }
 
-// Whether the 1.x part of a call is a read the extractor yields: then its 2.x copy is not a second read.
-function hasUsableCopy(copyInV1, sessionId, callId) {
-  for (const { data } of copyInV1.all(sessionId, callId)) {
-    try {
-      if (classifyReadPart("v1", JSON.parse(data), callId).outcome === "read") return true;
-    } catch {
-      // A part that is not JSON is no copy.
-    }
+function* v1Calls(db, since) {
+  for (const row of db.prepare(readPartQuery("v1")).all(since)) {
+    const data = parseJson(row.data);
+    const callId = data?.callID;
+    if (typeof callId === "string" && callId) yield callOf("v1", row, data, callId);
   }
-  return false;
+}
+
+function* v2Calls(db, since) {
+  for (const row of db.prepare(readPartQuery("v2")).all(since)) {
+    const data = parseJson(row.data);
+    if (data && row.call_id) yield callOf("v2", row, data, row.call_id);
+  }
+}
+
+function parseJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function callOf(part, row, data, callId) {
+  const classified = classifyReadPart(part, data, callId);
+  return { part, row, outcome: classified.outcome, read: classified.read ?? null, callId };
 }
 
 // A completed read as the extractor yields it. The raw working directory is
@@ -423,7 +439,9 @@ export function readHomeDatabase(dbPath, since = {}, sinceRead = {}) {
     const reads = [];
     const readWatermarks = { v1: null, v2: null };
     for (const part of partsOf(schema)) readWatermarks[part] = sinceRead[part] || 0;
-    for (const call of readCalls(db, schema, sinceRead)) {
+    const wellFormedCall = (call) =>
+      call.read !== null && wellFormedRead({ ...toReadItem(call, roles), project: null });
+    for (const call of readCalls(db, schema, sinceRead, wellFormedCall)) {
       readWatermarks[call.part] = Math.max(readWatermarks[call.part], call.row.time_updated);
       if (call.read) reads.push(toReadItem(call, roles));
     }

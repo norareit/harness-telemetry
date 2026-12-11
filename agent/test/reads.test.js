@@ -583,3 +583,26 @@ test("the line reader tells a store where it starts, 0 when it discards the curs
   await collect(readAppendedLines({ store, path, full: false }));
   assert.deepEqual(started, [0]);
 });
+
+test("OpenCode: a home's 1.x copy that is not stored does not hide the 2.x copy of the call", async () => {
+  const dir = mkTmp();
+  const home = join(dir, "home");
+  mkdirSync(join(home, ".local", "share", "opencode"), { recursive: true });
+  openCodeDb(join(home, ".local", "share", "opencode", "opencode.db"), {
+    v1: true,
+    v2: true,
+    sessions: [{ id: "ses_a", directory: "/work" }],
+    sessionsV2: [{ id: "ses_a", directory: "/work" }],
+    messages: [message("m1", "ses_a", 1)],
+    parts: [
+      {
+        id: "p1", session_id: "ses_a", time_updated: 5,
+        data: oc1ReadPart("c1", {}, { input: { filePath: "/work/b\u0000.md" } }),
+      },
+    ],
+    partsV2: [{ session_id: "ses_a", call_id: "c1", time_updated: 6, data: oc2ReadPart("c1") }],
+  });
+  const config = ocConfig(join(dir, "none.db"), { homes: [{ home, project: "container" }] });
+  const reads = readsOf(await collect(extractOpenCode({ store: ocStore(dir), config })));
+  assert.deepEqual(reads.map((read) => read.call_id), ["c1"]);
+});

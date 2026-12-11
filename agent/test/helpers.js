@@ -241,15 +241,16 @@ export function openCodeDb(path, spec = {}) {
       db.prepare("INSERT INTO session_message VALUES (?,?,?,?,?,?,?)").run(
         m.id, m.session_id, m.type ?? "assistant", seq++, m.time_created ?? 0, m.time_updated ?? 0, json(m.data));
     }
-    for (const p of spec.parts || []) {
+    for (const part of spec.parts || []) {
       db.prepare("INSERT INTO part VALUES (?,?,?,?,?,?)").run(
-        p.id, p.message_id ?? "m", p.session_id, p.time_created ?? 0, p.time_updated ?? 0, json(p.data));
+        part.id, part.message_id ?? "m", part.session_id, part.time_created ?? 0, part.time_updated ?? 0,
+        json(part.data));
     }
     let ordinal = 0;
-    for (const p of spec.partsV2 || []) {
+    for (const part of spec.partsV2 || []) {
       db.prepare("INSERT INTO session_part VALUES (?,?,?,?,?,?,?,?)").run(
-        p.message_id ?? "m", p.session_id, ordinal++, "tool", p.call_id, p.time_created ?? 0, p.time_updated ?? 0,
-        json(p.data));
+        part.message_id ?? "m", part.session_id, ordinal++, "tool", part.call_id, part.time_created ?? 0,
+        part.time_updated ?? 0, json(part.data));
     }
     for (const [key, value] of Object.entries(spec.kv || {})) {
       db.prepare("INSERT INTO kv VALUES (?,?,?,?)").run(key, json(value), 0, spec.kvTimeUpdated ?? 0);

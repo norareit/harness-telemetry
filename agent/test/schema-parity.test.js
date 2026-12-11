@@ -52,7 +52,7 @@ test("every column the migrations add exists in the fresh-install schema", () =>
 });
 
 test("UPDATE_SET updates every non-PK FIELD_ORDER column and no PK column", () => {
-  const updated = [...UPDATE_SET.matchAll(/(\w+)\s*=\s*EXCLUDED/g)].map((m) => m[1]);
+  const updated = [...UPDATE_SET.matchAll(/(\w+)\s*=\s*EXCLUDED/g)].map((match) => match[1]);
   const expected = FIELD_ORDER.filter((c) => !["harness", "session_id", "message_id"].includes(c));
   setEq(updated, expected);
 });
@@ -72,6 +72,6 @@ test("usage_read columns == READ_FIELD_ORDER ∪ {synced_at}, in the schema and 
 });
 
 test("UPDATE_READ_SET updates every non-key READ_FIELD_ORDER column", () => {
-  const updated = [...UPDATE_READ_SET.matchAll(/(\w+)\s*=\s*EXCLUDED/g)].map((m) => m[1]);
-  setEq(updated, READ_FIELD_ORDER.filter((c) => !["harness", "session_id", "call_id"].includes(c)));
+  const updated = [...UPDATE_READ_SET.matchAll(/(\w+)\s*=\s*EXCLUDED/g)].map((match) => match[1]);
+  setEq(updated, READ_FIELD_ORDER.filter((column) => !["harness", "session_id", "call_id"].includes(column)));
 });
