@@ -1,6 +1,6 @@
 ---
 kind: task
-status: draft
+status: approved
 timestamp: 2026-12-11T15:23:55Z
 ---
 
@@ -36,5 +36,6 @@ README describes.
 - 2026-12-11T15:23:55Z [Claude Code, anthropic/claude-sonnet-5-5] as the specifier, wrote the record of the task: the
   combination selector of the runs dashboard is ordered by the number of runs, most first, and leaves out a combination
   with fewer than 3 runs. The status is `draft`
+- 2026-12-11T15:26:40Z [human] approved the record. The status is `approved`
 
 ## Amendments
