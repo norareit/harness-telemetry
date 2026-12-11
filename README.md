@@ -145,6 +145,120 @@ Known limits:
 
 A sandbox home holds the login in `.gemini/antigravity-cli/antigravity-oauth-token`, so keep a copy of one private.
 
+## Runs and reads
+
+Beside the usage of each call, the agent records which **run** a call belongs to and what the run **read**. Both exist
+to follow a harness over time: how much context a run takes in when it starts, per role, and which files runs read.
+
+### A run and its role
+
+A run is a main session or one subagent of it. Every usage event carries `run` and `role`:
+
+* **Claude Code**: `run` is a main session's `sessionId`, or a subagent's agent id. `role` is the `agentType` of a
+  subagent's `agent-<id>.meta.json`, and for a main session the `agentSetting` of its first `agent-setting` record
+  before its first usage event
+* **OpenCode**: `run` is the session, a subagent's own child session. `role` is the `agent`, else `mode`, of the
+  session's first assistant message, which a later message of another agent, as `compaction`, does not change
+* **Codex**: `run` is the `thread_id` of the record, else its `session_id`. `role` is a subagent's `agent_role`, and a
+  main session has none
+* **Junie**: `run` is the agent's `id` and `role` its name
+* **Antigravity**: `run` is the conversation and there is no role
+
+A role is what the harness records. It is not told from the prompt, so a main session of Codex or Antigravity that a
+tool starts in a role has none. An event whose transcript the harness had pruned before the first sync of this version
+belongs to no run.
+
+A run starts at its first usage event and exists only with one. Its first call is that event. The first call's input,
+cache read and cache write tokens say what the harness loaded before any work, its own prompt and tools included. They
+follow one harness over time and do not compare harnesses: Codex and Junie have the agent read its instructions after
+the first call, so for the same instructions they show less there than a harness that loads them first.
+
+### What is recorded of a read
+
+For Claude Code and OpenCode, every call of the harness's read tool that returned a file's content is recorded, once:
+`harness`, `device`, `session_id`, `call_id`, `run`, `role`, `ts`, `project`, `path`, `whole`, `chars` and `tokens`. The
+content is not stored. The key is `(harness, session_id, call_id)`, the harness's own id of the call.
+
+* `chars` counts what the tool returned into the context, in Unicode code points: for Claude Code the file's content in
+  the result, for OpenCode the whole text of the result, with what the tool writes around the file's lines. `tokens` is
+  `chars / 4`, rounded up. The estimate is the rule AgentRite uses too
+* `whole` is true only when the call asked for no range of lines and the harness reported the result as not truncated
+* `path` is relative to the run's project directory when the file lies inside it, and absolute otherwise. That
+  directory is the repository root, or the `.harness-split` sub-project, of the working directory recorded at the start
+  of the run, and the working directory itself where there is none or `project.detectRoot` is false. For a run from an
+  extra home it is the same rule on the container's directory, such as `/work`, and a file under it is relative
+* A read of a directory, an image or a PDF, a call that failed and a call not yet completed are not recorded. An
+  OpenCode call that completes after a sync is recorded by a later one
+
+Reads are written to `reads/YYYY-MM-DD.jsonl` beside `events/`, to the outbox and to Postgres, and
+`restore-archive` and `compact-archive` cover them. Shell reads, such as `cat`, are not recorded, and neither are
+Junie's and Antigravity's, so Codex has runs and no reads. `doctor`'s "reads recorded" check holds the device's own
+transcripts and database against the local store.
+
+The first sync after this version reads every transcript and database again, once, so that the events already stored
+get their run and role and the transcripts still on disk give their reads. Each event it changes appends a line to the
+archive, which `compact-archive` folds.
+
+### `harness-usage reads`
+
+```sh
+harness-usage reads --since 2026-11-01
+```
+
+Prints, from Postgres and for every device, the runs that started at or after `--since`, and what each read. `--since`
+is an ISO 8601 date (midnight UTC) or date-time, with `Z` or `±HH:MM`, UTC where it has neither. It is the contract with
+AgentRite, which knows nothing of the database:
+
+```json
+{
+  "version": 1,
+  "since": "2026-11-01T00:00:00Z",
+  "runs": [
+    {
+      "harness": "claude-code",
+      "project": "/home/someone/projects/example",
+      "role": "implementer",
+      "started": "2026-11-02T09:15:00Z",
+      "first_call_input_tokens": 41200,
+      "reads_recorded": true,
+      "reads": [
+        { "path": "node_modules/agentrite/roles/implementer.md", "whole": true, "tokens": 2210 }
+      ]
+    }
+  ]
+}
+```
+
+* `harness` is one of `claude-code`, `opencode`, `codex`, `junie` and `antigravity`
+* `role` is `null` where the harness records no agent for the run
+* `reads_recorded` is false for a harness whose reads are not recorded, whose `reads` is then empty and says nothing
+  about what the run read. Where it is true, `reads` holds the reads recorded so far, and an empty `reads` says that
+  none was recorded: a read of an image or a PDF is never recorded, and a read that completes after the sync that
+  shipped the run's usage comes with a later one
+* `first_call_input_tokens` is the input, cache read and cache write tokens of the run's first call
+* `path` is relative to `project` when the file lies inside it, and absolute otherwise
+* Times have the form `YYYY-MM-DDTHH:MM:SSZ`, with milliseconds only when they are not zero. Runs come ordered by
+  `started`, `harness`, `session_id` and `run`, a run's reads by time and call id
+* A field that is not named here may be added without a new `version`. A change to one that is named raises `version`
+
+It exits with 0. When Postgres cannot be reached, or the DSN is missing, it prints the reason to standard error, nothing
+to standard output, and exits with 1. A `--since` that is not an ISO 8601 time exits with 2.
+
+### Limits
+
+* The first call is the first usage event. For OpenCode a usage event is a message, and none of 9,266 messages with a
+  step's usage in one 1.x database held more than one step. Should a message hold several, OpenCode keeps the tokens of
+  the last one, and `first_call_input_tokens` is that step's input, not the first's
+* A line longer than 2,000 characters in a file is shortened by OpenCode's read tool without the result being reported
+  as truncated, so a read of such a file can be `whole` without the whole file
+* A read that a later sync picks up is missing from the output until then: sync before reading the figures
+* A week of the dashboard is the runs that started in it, counted whole. A run still going counts at its total so far,
+  so the figures of the current week can still rise
+* A run whose transcript was pruned before the first sync of this version is absent, not present with no reads
+* An OpenCode read counts more characters than AgentRite counts for the same file, as it includes what the tool writes
+  around the lines
+* The figures hold for the runs whose events reached Postgres from a device that runs this version
+
 ## Layout
 
 | Path | What |
@@ -307,6 +421,7 @@ harness-usage backfill    # ignore cursors, re-scan everything, drain the outbox
 harness-usage show        # local summary: totals, per-model cost, unsynced backlog
 harness-usage doctor      # preflight + regression checks (see below)
 harness-usage pull-backup # fetch the server's database dumps (see "Backups")
+harness-usage reads --since 2026-11-01  # runs since a time and what they read, as JSON (see "Runs and reads")
 
 harness-usage sync --no-ship   # write the local archive only, skip Postgres
 
@@ -516,6 +631,12 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
   no `response_id` or no step time, or when a database cannot be read, and fails when the rows without token counters
   outnumber those with them over all conversations. That is how a change of Antigravity's format would show. Fails when
   the directory is missing; absent when the source is disabled
+* **reads recorded**: every call of the read tool in the device's own Claude Code transcripts and OpenCode database is
+  either a read in the local store or left out for a reason: it failed, it read a directory, an image or a PDF, or it
+  had not completed. It names the first call that is neither, with the transcript or database and the call id, and an
+  unrecognised result counts as neither, which is how a change of a harness's format would show. A call whose result
+  came after the last sync began is not held, since it cannot have been recorded yet. Passes with a note before the
+  first sync; absent when both sources are disabled
 * **extra homes**: each directory the `homes` entries resolve to, with its project, transcript count, OpenCode
   event count, Junie event count, Codex event count and Antigravity event count. Fails when an entry without `*` does
   not exist, when a
@@ -540,8 +661,8 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 * **no unpriced billable events** — every non-local event carries a rate card
 * **models priced**: every provider/model pair in use resolves, Junie's and Codex's included, those of the extra homes
   too
-* **postgres connection / postgres schema** — the DSN connects; `usage_event` and `usage_scenario` exist with no missing
-  columns
+* **postgres connection / postgres schema** — the DSN connects; `usage_event`, `usage_scenario` and `usage_read` exist
+  with no missing columns, and so does the view `usage_run`
 * **last sync / last ship** — how long since the agent last ran extraction to the end, and last shipped with nothing
   left queued. Both fail past `sync.staleAfterMinutes` (default 60) with the `systemctl`/`journalctl` (or
   `launchctl`/log) hint; this is the check that catches a dead timer, since the outbox and Postgres freeze at the last
@@ -685,7 +806,9 @@ docker compose logs -f grafana
   ```
 
   Migrations are idempotent and non-destructive. Reach for `down -v` only when you actually intend to destroy stored
-  history.
+  history. Migrations `003-add-run-and-role.sql` (the `run` and `role` columns and the view `usage_run`) and
+  `004-add-reads.sql` (the table `usage_read`) go on the server before a device runs the version that records runs
+  and reads, since its first sync ships them.
 * `grafana/grafana:11.4.0` — datasource and the `harness-usage` dashboard are provisioned from `grafana/provisioning/`,
   so it comes up populated. The top row's **Minutes since last ship, per device** stat (green/orange/red on 30/180 min)
   ignores the time range and `$device` so a silent device stays visible; it is the glanceable companion to `doctor`'s
@@ -796,7 +919,12 @@ provider model agent project git_branch is_sidechain
 input_tokens output_tokens reasoning_tokens cache_read_tokens
 cache_write_5m_tokens cache_write_1h_tokens
 cost_usd  billing('api'|'local'|'free')  priced_by('table'|'override'|'none')
+run role
 ```
+
+`run` and `role` say which main session or subagent the event belongs to and what it was started as, as set out under
+[Runs and reads](#runs-and-reads). The view `usage_run` is one row per run, with its first call and its totals, and the
+table `usage_read`, with a primary key of `(harness, session_id, call_id)`, holds the reads.
 
 `project` is **the repository root** the work belongs to: at extraction each event's working directory is resolved to
 its nearest `.git` ancestor (a directory or a file, so a submodule counts), so subdirectories of one repo no longer

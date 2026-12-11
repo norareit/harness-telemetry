@@ -236,7 +236,7 @@ sources are disabled, and passes with a note before the first sync.
 - [x] Add the dashboard row by hand: the three weekly median series per harness and role and the table of files read
   most, honouring `$device` and `$harness`, with the descriptions; check that the file still parses as JSON and that
   no other line changed. (R7)
-- [ ] Update `README.md`: what is recorded of a run and a read, the key of a read, the run's project directory and
+- [x] Update `README.md`: what is recorded of a run and a read, the key of a read, the run's project directory and
   relative paths, `harness-usage reads` and its contract with the document, the limits (the OpenCode multi-step
   first call, the shortened line counted whole, reads a later sync picks up, the current week still rising, roles of
   Codex and Antigravity main sessions, first call and run that follow a harness and do not compare harnesses), the
@@ -262,4 +262,4 @@ sources are disabled, and passes with a note before the first sync.
 - [x] `feature-0012 Test doctor and the reads contract`: their tests, failing
 - [x] `feature-0012 Add the reads command and doctor check`: their code
 - [x] `feature-0012 Show runs and reads on the dashboard`: the dashboard
-- [ ] `feature-0012 Document runs and reads`: the README
+- [x] `feature-0012 Document runs and reads`: the README
