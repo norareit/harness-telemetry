@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-11T10:45:10Z
 ---
 
@@ -130,5 +130,6 @@ timestamp: 2026-12-11T10:45:10Z
   `.reviews/0015-feature-flags/review-2026-12-11T123336Z-openai-gpt-6.2-sol.md`. The agent suite passed with 561 tests,
   also with an empty HOME. Did not verify live Postgres or Grafana, AgentRite unit 0150 against this agent, or the live
   configuration
+- 2026-12-11T12:35:49Z [human] set the unit to implemented, on the review at `bae919b`. The status is `implemented`
 
 ## Amendments
