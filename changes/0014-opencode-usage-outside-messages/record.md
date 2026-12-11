@@ -54,5 +54,9 @@ timestamp: 2026-12-11T01:35:40Z
   remainder where its tokens, provider or model differ, the inputs its valuation follows. `F14`, accepted: the test of
   requirement 11 for messages and a rollup that grow by the same tokens records the new message and leaves the remainder
   event and its stored valuation unchanged, and the decision on what is stored says the same. The status stays `draft`
+- 2026-12-11T16:45:33Z [Codex, openai/gpt-6] as the spec-reviewer, Reviewed spec.md and record.md as a delta from
+  bf82ac5a38dda7cee12382011a765eeddafd9965 at b8bbff3fe9f6b81ec967ab503a91dbaf4470e21f. No new findings. The review is
+  in .reviews/0014-opencode-usage-outside-messages/spec-review-2026-12-11T164533Z-openai-gpt-6.md. Did not independently
+  check the client database, configuration or installed OpenCode bundle.
 
 ## Amendments
