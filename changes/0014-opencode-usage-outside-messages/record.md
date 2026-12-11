@@ -105,5 +105,9 @@ timestamp: 2026-12-11T01:35:40Z
 - 2026-12-11T18:47:28Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, no change for `P1` and `P2`, both
   non-blocking: the copy was deleted as it holds credentials, so its path cannot be restored, and its date and figures
   are logged; the regression test's early stop is already recorded accurately
+- 2026-12-11T18:48:42Z [Codex, openai/gpt-6] as the reviewer, reviewed the unit at `871496a` as a delta review from
+  `f795b2f`. Returned `P1`, `P2`, `P3` and `C5`. Blocking findings: none. The findings are in
+  `.reviews/0014-opencode-usage-outside-messages/review-2026-12-11T184841Z-openai-gpt-6.md`. Could not independently
+  replay the reported client database verification because the copy was deleted.
 
 ## Amendments
