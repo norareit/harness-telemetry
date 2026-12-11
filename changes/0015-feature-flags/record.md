@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-11T10:45:10Z
 ---
 
@@ -59,5 +59,6 @@ timestamp: 2026-12-11T10:45:10Z
   at `4a92dc4` as a delta review from `a221c31`. Verified `F3` of `a221c31` as corrected. Returned no findings. The
   review is in `.reviews/0015-feature-flags/spec-review-2026-12-11T115923Z-google-gemini-4-neon.md`. Could not check
   AgentRite's unit 0150 or the live installation's configuration file
+- 2026-12-11T12:00:28Z [human] approved the spec. The status is `approved`
 
 ## Amendments
