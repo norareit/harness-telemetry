@@ -29,5 +29,9 @@ timestamp: 2026-12-05T19:26:25Z
   `inspectInstallation` passed with the comparison skipped, and after `git switch -c other` it failed naming `other`.
   The task unit of R8 is not written: it is a commit on `master`, outside this branch, so its plan task stays open and
   the status stays `in-progress`
+- 2026-12-11T11:11:42Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `4d991e7` as a full review.
+  Returned `S1`, `S2`, `S3`, `S4`, `C1`, `C2`, `C3` and `C4`. Blocking findings: `S1`, `S2`, `S3`, `S4`, `C1`, `C2`,
+  `C3`, `C4`. The findings are in `.reviews/0007-install-checkout/review-2026-12-11T111050Z-openai-gpt-6.2-sol.md`. Did
+  not verify the native scheduler reloads, the live client migrations or the host default branch for R8.
 
 ## Amendments
