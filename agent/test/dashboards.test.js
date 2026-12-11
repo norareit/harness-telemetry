@@ -73,7 +73,7 @@ test("the charts draw one line per role, with every line named in a right-hand l
     const candidate = panel(runs, id);
     for (const sql of queries(candidate)) {
       assert.ok(sql.includes("COALESCE(role, '(no role)') AS metric"), `panel ${id} does not group by role`);
-      assert.ok(!sql.includes("harness ||"), `panel ${id} puts the harness in the metric`);
+      assert.ok(!/harness \|\|[^,]*AS metric/.test(sql), `panel ${id} puts the harness in the metric`);
     }
     assert.equal(candidate.options.legend.placement, "right");
   }

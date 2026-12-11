@@ -1,0 +1,193 @@
+{
+  "uid": "harness-runs",
+  "title": "Harness Runs and Reads",
+  "tags": ["harness", "agentrite"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "editable": true,
+  "refresh": "5m",
+  "time": { "from": "now-90d", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "combination",
+        "label": "Harness · model",
+        "type": "query",
+        "datasource": { "type": "postgres", "uid": "harness-pg" },
+        "query": "SELECT DISTINCT harness || ' \u00b7 ' || COALESCE(model, '(unknown)') FROM usage_run ORDER BY 1",
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "project",
+        "label": "Project",
+        "type": "query",
+        "datasource": { "type": "postgres", "uid": "harness-pg" },
+        "query": "SELECT DISTINCT regexp_replace(COALESCE(project, '(unknown)'), '^.*/', '') FROM (SELECT project FROM usage_run UNION ALL SELECT project FROM usage_read) p ORDER BY 1",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "AgentRite releases",
+        "enable": true,
+        "iconColor": "orange",
+        "datasource": { "type": "postgres", "uid": "harness-pg" },
+        "filter": { "exclude": false, "ids": [1, 2, 3] },
+        "target": {
+          "refId": "Anno",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT published::timestamptz AS time, version AS text FROM (VALUES\n  ('1.0.0', '2026-10-02T13:27:42Z'),\n  ('6.0.0', '2026-10-09T18:14:41Z'),\n  ('7.0.0', '2026-10-15T21:24:40Z'),\n  ('7.1.0', '2026-10-16T12:43:27Z'),\n  ('7.2.0', '2026-10-20T16:03:42Z'),\n  ('7.3.0', '2026-10-20T19:51:46Z'),\n  ('8.0.0', '2026-10-21T20:36:48Z'),\n  ('8.1.0', '2026-10-23T23:32:00Z'),\n  ('8.2.0', '2026-10-25T11:36:55Z'),\n  ('8.3.0', '2026-11-04T23:26:47Z'),\n  ('8.4.0', '2026-11-07T00:07:30Z'),\n  ('8.5.0', '2026-11-10T15:28:14Z'),\n  ('9.0.0', '2026-12-07T00:38:49Z'),\n  ('9.1.0', '2026-12-09T09:36:45Z'),\n  ('9.2.0', '2026-12-10T21:14:19Z')\n) AS releases(version, published)\nWHERE $__timeFilter(published::timestamptz)\nORDER BY 1"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Median input tokens of a run's first call, per week",
+      "description": "The input, cache read and cache write tokens of the first call of each run, by the week the run started: what a harness loads before any work. Runs with no usage event are not here. Follow one harness over time, such as a step after a change to its instructions. Do not compare harnesses: each loads and reads its instructions in its own way, and Codex and Junie read theirs after the first call. A week in which a role has fewer than 3 runs is not drawn as a point of that role. The chart Runs per week below gives the runs behind each point.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "harness-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": { "mode": "palette-classic-by-name" },
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "always", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT GREATEST(date_trunc('week', started), to_timestamp($__unixEpochFrom())) AS time, COALESCE(role, '(no role)') AS metric, percentile_cont(0.5) WITHIN GROUP (ORDER BY first_call_input_tokens) AS value FROM usage_run WHERE $__timeFilter(started) AND harness || ' \u00b7 ' || COALESCE(model, '(unknown)') = ${combination:sqlstring} AND regexp_replace(COALESCE(project, '(unknown)'), '^.*/', '') IN ($project) GROUP BY 1, 2 HAVING count(*) >= 3 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Median tokens of a whole run, per week",
+      "description": "The sum of every token counter over all the events of each run, by the week the run started. A run still going counts at its total so far. Follow one harness over time, such as a step after a change to its instructions. Do not compare harnesses: each loads and reads its instructions in its own way, and Codex and Junie read theirs after the first call. A week in which a role has fewer than 3 runs is not drawn as a point of that role. The chart Runs per week below gives the runs behind each point.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 10 },
+      "datasource": { "type": "postgres", "uid": "harness-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": { "mode": "palette-classic-by-name" },
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "always", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT GREATEST(date_trunc('week', started), to_timestamp($__unixEpochFrom())) AS time, COALESCE(role, '(no role)') AS metric, percentile_cont(0.5) WITHIN GROUP (ORDER BY tokens) AS value FROM usage_run WHERE $__timeFilter(started) AND harness || ' \u00b7 ' || COALESCE(model, '(unknown)') = ${combination:sqlstring} AND regexp_replace(COALESCE(project, '(unknown)'), '^.*/', '') IN ($project) GROUP BY 1, 2 HAVING count(*) >= 3 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Median cost of a whole run, per week",
+      "description": "The potential cost of all the events of each run, by the week the run started. Follow one harness over time, such as a step after a change to its instructions. Do not compare harnesses: each loads and reads its instructions in its own way, and Codex and Junie read theirs after the first call. A week in which a role has fewer than 3 runs is not drawn as a point of that role. The chart Runs per week below gives the runs behind each point.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 20 },
+      "datasource": { "type": "postgres", "uid": "harness-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 3,
+          "color": { "mode": "palette-classic-by-name" },
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "always", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT GREATEST(date_trunc('week', started), to_timestamp($__unixEpochFrom())) AS time, COALESCE(role, '(no role)') AS metric, percentile_cont(0.5) WITHIN GROUP (ORDER BY cost_usd) AS value FROM usage_run WHERE $__timeFilter(started) AND harness || ' \u00b7 ' || COALESCE(model, '(unknown)') = ${combination:sqlstring} AND regexp_replace(COALESCE(project, '(unknown)'), '^.*/', '') IN ($project) GROUP BY 1, 2 HAVING count(*) >= 3 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Runs per week",
+      "description": "The number of runs of each role, by the week the run started: the runs behind each point of the three charts above, which draw a role's week only from 3 runs.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 30 },
+      "datasource": { "type": "postgres", "uid": "harness-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": { "mode": "palette-classic-by-name" },
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "always", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT GREATEST(date_trunc('week', started), to_timestamp($__unixEpochFrom())) AS time, COALESCE(role, '(no role)') AS metric, count(*) AS value FROM usage_run WHERE $__timeFilter(started) AND harness || ' \u00b7 ' || COALESCE(model, '(unknown)') = ${combination:sqlstring} AND regexp_replace(COALESCE(project, '(unknown)'), '^.*/', '') IN ($project) GROUP BY 1, 2 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Files read most",
+      "description": "The files the read tool returned most often in the range, with the number of reads and the tokens they put into the context, estimated as characters / 4, summed over the selected projects, with the number of those projects that read the file. Only Claude Code and OpenCode record reads. A read of an image or a PDF is not recorded.",
+      "type": "table",
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 40 },
+      "datasource": { "type": "postgres", "uid": "harness-pg" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "tokens" }, "properties": [ { "id": "unit", "value": "short" } ] }
+        ]
+      },
+      "options": { "sortBy": [ { "displayName": "reads", "desc": true } ] },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  r.path,\n  count(*) AS reads,\n  sum(r.tokens) AS tokens,\n  count(DISTINCT regexp_replace(COALESCE(r.project, '(unknown)'), '^.*/', '')) AS projects,\n  round(sum(r.tokens)::numeric / count(*)) AS tokens_per_read\nFROM usage_read r\nJOIN usage_run u USING (harness, session_id, run)\nWHERE $__timeFilter(r.ts) AND u.harness || ' \u00b7 ' || COALESCE(u.model, '(unknown)') = ${combination:sqlstring} AND regexp_replace(COALESCE(r.project, '(unknown)'), '^.*/', '') IN ($project)\nGROUP BY r.path\nORDER BY reads DESC, tokens DESC\nLIMIT 100"
+        }
+      ]
+    }
+  ]
+}

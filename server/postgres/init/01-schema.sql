@@ -79,7 +79,8 @@ SELECT
       + first.cache_write_5m_tokens + first.cache_write_1h_tokens AS first_call_input_tokens,
     totals.started,
     totals.tokens,
-    totals.cost_usd
+    totals.cost_usd,
+    first.model AS model
 FROM (
     SELECT DISTINCT ON (harness, session_id, run) *
     FROM usage_event
