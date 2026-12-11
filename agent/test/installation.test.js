@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { execFileSync, spawnSync } from "node:child_process";
 import { inspectInstallation } from "../src/installation.js";
 
@@ -152,7 +153,7 @@ test("doctor --only installation, run through the link from another directory, c
     for (const name of ["bin", "src", "package.json"]) {
       cpSync(new URL(`../${name}`, import.meta.url), join(clone, "agent", name), { recursive: true });
     }
-    symlinkSync(new URL("../node_modules", import.meta.url).pathname, join(clone, "agent", "node_modules"));
+    symlinkSync(fileURLToPath(new URL("../node_modules", import.meta.url)), join(clone, "agent", "node_modules"));
     execFileSync("git", ["init", "-q", "-b", "master", clone], { env: GIT_ENV });
     git(clone, "add", "agent/bin", "agent/src", "agent/package.json");
     git(clone, "commit", "-q", "-m", "agent");

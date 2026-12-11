@@ -46,7 +46,7 @@ export function inspectInstallation(dir) {
   if (current !== "master") return { ok: false, detail: `${top} has ${current} checked out, not master` };
 
   const local = git(top, ["rev-parse", "--short", MASTER]).output;
-  const remote = git(top, ["ls-remote", "origin", "refs/heads/master"], {
+  const remote = git(top, ["ls-remote", "origin", MASTER], {
     timeout: REMOTE_TIMEOUT_MS,
     env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
   });

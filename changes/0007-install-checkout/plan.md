@@ -16,8 +16,11 @@ The check is named `installation` and runs fourth, directly after `data dir`, wi
 the agent reads and writes. It decides, in this order:
 
 1. `git -C <agent dir> rev-parse --show-toplevel` fails: the directory is not a git clone. It fails and names the
-   directory
-2. `git symbolic-ref --quiet --short HEAD` in the top level is not `master`: it fails and names the top level and what
+   directory. It also fails when the top level it prints is not the directory itself, since a copy of the agent inside
+   another repository is no installation (added after the review of 4d991e7)
+2. `git symbolic-ref --quiet HEAD`, the full ref, in the top level is not `refs/heads/master`, so that a tag named
+   `master` cannot confuse it, and the comparisons use `refs/heads/master` too: it fails and names the top level and
+   what
    is checked out, the branch's name, or `detached at <short commit>` when `HEAD` is detached
 3. `git ls-remote origin refs/heads/master`, run with `GIT_TERMINAL_PROMPT=0` and a timeout of 20 seconds, so that an
    offline remote or one that asks for a password cannot hang `doctor`, reads the commit of `origin`'s `master`
@@ -127,6 +130,11 @@ the agent reads and writes. It decides, in this order:
   committed on `master`, in a commit that holds nothing but that unit's documents, as `process.md` requires of a unit
   before its approval, and not on this unit's branch. Tick this task once that commit is on `master`, and log the
   task unit's directory in this unit's `record.md` (R8)
+
+- [x] Added after the review of `4d991e7`: `mkdir -p ~/.local/bin` before the link in the README, `systemctl --user
+  restart harness-usage.timer` and the macOS `bootout` in "Updating the installation", canonical fixture paths in
+  `installation.test.js`, the tests of a same-named tag and of a directory inside another repository, and an
+  end-to-end test of `doctor --only installation` through a link from another directory
 
 ## Verification
 
