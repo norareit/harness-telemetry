@@ -27,9 +27,9 @@ Presentation of the dry run, decided here:
   unchanged=<n>`, then `  fields: <field>=<n> …` for each field that would change in at least one event, sorted by
   name, and `  nothing written`
 
-A dry run holds a write transaction while it reads, as a backfill does per source. A sync started by the timer
-meanwhile waits up to the store's busy timeout and may fail that run; the usage decision of the spec already excludes
-runs during a dry run.
+A dry run takes no lock on the installation's store: it copies the database and its write-ahead log, and never opens
+the original. The copy needs the two files to stay consistent while they are copied, which is why the usage decision
+of the spec excludes runs that write to the data directory during a dry run.
 
 ## Files
 

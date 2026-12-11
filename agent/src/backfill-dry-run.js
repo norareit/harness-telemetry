@@ -70,7 +70,7 @@ async function rehearseBackfill({ store, config, pricing }) {
  * its final payload with its initial one, not by each write, so that a value
  * that goes out and comes back is no change.
  */
-function summarize({ store, before }) {
+export function summarize({ store, before }) {
   const newKeys = [];
   const changed = [];
   const fieldCounts = {};

@@ -32,9 +32,9 @@ function archiveLines(dataDir, dir) {
   );
 }
 
-test("backfill keeps the stored project of a Claude Code event it reads again", (t) => {
+test("backfill keeps the stored project of a Claude Code event it reads again", (context) => {
   const sandbox = scratch();
-  t.after(sandbox.cleanup);
+  context.after(sandbox.cleanup);
   sandbox.writeTranscript([rec("r1"), rec("r2")]);
   assert.equal(sandbox.run("sync", "--no-ship").code, 0);
 
@@ -57,9 +57,9 @@ test("backfill keeps the stored project of a Claude Code event it reads again", 
   assert.deepEqual(appended.map((line) => line.message_id).sort(), ["r1", "r3"]);
 });
 
-test("sync and backfill keep the stored project of an OpenCode event", (t) => {
+test("sync and backfill keep the stored project of an OpenCode event", (context) => {
   const sandbox = scratch();
-  t.after(sandbox.cleanup);
+  context.after(sandbox.cleanup);
   const db = join(sandbox.dir, "opencode.db");
   openCodeDb(db, {
     sessions: [{ id: "ses1", directory: "/oc" }],
@@ -105,9 +105,9 @@ function snapshot(dataDir) {
   return { tables, files };
 }
 
-test("backfill --dry-run reports what a backfill would change and writes nothing", (t) => {
+test("backfill --dry-run reports what a backfill would change and writes nothing", (context) => {
   const sandbox = scratch();
-  t.after(sandbox.cleanup);
+  context.after(sandbox.cleanup);
   sandbox.writeTranscript([rec("r1"), rec("r2")]);
   assert.equal(sandbox.run("sync", "--no-ship").code, 0);
   const moveR2 = (ev) => (ev.message_id === "r2" ? { ...ev, project: "/elsewhere" } : null);
@@ -134,9 +134,9 @@ test("backfill --dry-run reports what a backfill would change and writes nothing
   assert.match(real.stdout, /recorded new=1 changed=1 unchanged=1/);
 });
 
-test("backfill --dry-run leaves an installation without a data directory without one", (t) => {
+test("backfill --dry-run leaves an installation without a data directory without one", (context) => {
   const sandbox = scratch();
-  t.after(sandbox.cleanup);
+  context.after(sandbox.cleanup);
   sandbox.writeTranscript([rec("r1")]);
   const dry = sandbox.run("backfill", "--dry-run");
   assert.equal(dry.code, 0, dry.stderr);
@@ -144,9 +144,9 @@ test("backfill --dry-run leaves an installation without a data directory without
   assert.equal(existsSync(sandbox.dataDir), false);
 });
 
-test("backfill --dry-run does not migrate a store of an older schema", (t) => {
+test("backfill --dry-run does not migrate a store of an older schema", (context) => {
   const sandbox = scratch();
-  t.after(sandbox.cleanup);
+  context.after(sandbox.cleanup);
   sandbox.writeTranscript([rec("r1")]);
   assert.equal(sandbox.run("sync", "--no-ship").code, 0);
   const db = new DatabaseSync(join(sandbox.dataDir, "state.sqlite"));
@@ -160,9 +160,9 @@ test("backfill --dry-run does not migrate a store of an older schema", (t) => {
   assert.deepEqual(Object.keys(before.tables).filter((name) => name.endsWith("_read")), []);
 });
 
-test("backfill --dry-run reports a key read twice by its final payload, and counts each write", (t) => {
+test("backfill --dry-run reports a key read twice by its final payload, and counts each write", (context) => {
   const sandbox = scratch();
-  t.after(sandbox.cleanup);
+  context.after(sandbox.cleanup);
   sandbox.writeTranscript([rec("r1")]);
   assert.equal(sandbox.run("sync", "--no-ship").code, 0);
   // Read before sess1.jsonl: the pass writes 2000 tokens, then 1000 again.
