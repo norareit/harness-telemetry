@@ -131,6 +131,7 @@ timestamp: 2026-12-10T12:44:13Z
   objects are split, but the descriptions and SQL are JSON strings, which cannot be wrapped, and the file's existing
   queries are of the same kind, so eight lines still exceed 120 characters. `npm test` in `agent/` ran 494 tests, all
   passing, on `38a0172`
+- 2026-12-11T00:53:52Z [human] decided the proposed decline of `C1`: declined
 - 2026-12-11T00:53:53Z [human] decided on `C3` that SQL and description strings in the dashboard JSON may exceed 120
   characters, as JSON strings cannot be wrapped and the file's existing queries are of the same kind. The finding is
   settled as an exception to the line length of `AGENTS.md`
