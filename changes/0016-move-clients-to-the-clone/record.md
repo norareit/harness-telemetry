@@ -35,5 +35,11 @@ timestamp: 2026-12-11T11:20:23Z
   `opencode reconciliation`, with 403 of 434 sessions of the 2.x tables reconciling, which is what the draft bug 0014
   describes, and `no unpriced billable events`, with 4 events of `anthropic/claude-sonnet-5-5-low` without a rate card.
   Whether the two failed before the move was not checked. The laptop is still to be moved
+- 2026-12-11T13:58:06Z [Claude Code, anthropic/claude-fable-5-2] recorded the move of the laptop, a macOS device, which
+  the human carried out by the steps of the README's "Moving an existing device to the clone" with the `launchctl` steps
+  it names for macOS, after pulling `master` in the development checkout there and setting `features.reads` to `true` in
+  its configuration. The human reported that `harness-usage doctor` on the laptop passed with every check, the
+  `installation` check among them. This session cannot reach the laptop and saw none of its output, so the count of
+  checks, the commit of its clone and its device name are not recorded. Both client devices are moved
 
 ## Amendments
