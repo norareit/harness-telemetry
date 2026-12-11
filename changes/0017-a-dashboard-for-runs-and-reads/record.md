@@ -21,5 +21,9 @@ timestamp: 2026-12-11T11:25:32Z
   harness-usage dashboard, recorded with its limitation. F2: the minimum is 3 runs, recorded with the data it rests on.
   F3: the run counts are a fourth chart below the three. F4: the list holds every release of agentrite on npm, the first
   of which is later than the earliest run. BTR1 and BTR2 are left out. The status stays `draft`
+- 2026-12-11T12:15:09Z [Antigravity CLI, google/gemini-4-neon] as the spec-reviewer, reviewed spec.md and record.md as a
+  delta at 9ea21bd from b6376a9. Verified F1, F2, F3, F4 as corrected. No findings, saved in
+  .reviews/0017-a-dashboard-for-runs-and-reads/spec-review-2026-12-11T121426Z-google-gemini-4-neon.md. Could not check
+  npm view agentrite time or live Postgres figures (no network or live DB access)
 
 ## Amendments
