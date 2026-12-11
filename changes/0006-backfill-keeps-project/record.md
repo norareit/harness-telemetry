@@ -43,5 +43,9 @@ timestamp: 2026-12-05T13:56:26Z
   assertions of `P1`. Renamed the one-character names, removed the em dashes and wrapped the long lines of the lines the
   unit touched, and ticked the boxes of the plan. `npm test` in `agent/` (512 tests) and `npm run check-changes` pass on
   `20fb2bc`. The review of `5c85362` is not of this tree, so the unit needs a new review
+- 2026-12-11T10:53:04Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `e86870b` as a delta review
+  from `5c85362`. Returned `P3`, `C1` and `C6`. Blocking findings: `C1`, `C6`. The findings are in
+  `.reviews/0006-backfill-keeps-project/review-2026-12-11T105235Z-openai-gpt-6.2-sol.md`. Did not verify R4 on the
+  desktop client.
 
 ## Amendments
