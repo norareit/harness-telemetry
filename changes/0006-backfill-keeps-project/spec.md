@@ -66,8 +66,34 @@ event that is not stored yet.
    keeps and what it corrects.
 6. The unit suite has a test for Claude Code and one for OpenCode in which a stored event's project differs from the
    one its re-read would derive. Each fails before the fix and passes after it.
+7. `harness-usage backfill --dry-run` reports what a backfill would change and changes nothing (was BTR1):
+   * Every event, cursor, watermark, key and scenario row of the store, and every line of the archive, is the same
+     after the run as before it, and nothing is sent to Postgres
+   * For each event that would be new, it prints the event's key. For each event that would change, it prints the
+     key and every field whose value would differ, with the stored value and the value a backfill would store. A
+     field present on one side and absent on the other is a difference
+   * It ends with the counts a backfill prints, events extracted per source and new, changed and unchanged, and with
+     the number of events in which each field would change
+   * What it reports is what `backfill` without the flag would store, the stored project of R1 and the frozen
+     valuation of plan 004 included
+   * The README and the command's usage text describe it
+   * The unit suite has a test that runs it over a store holding one event whose re-read differs from it and with one
+     event not stored yet, and checks both the report and that the store and the archive are unchanged
 
 ## Decisions
+
+* **Usage.** The maintainer runs `backfill` and `sync` on a client, over the data directory of its own installation,
+  and runs `backfill --dry-run` there to see what a backfill would do before running it. The requirements hold when
+  no other run writes to the data directory while the dry run reads it. A sync started by the timer during a dry run
+  may make the report differ from what a backfill run afterwards does.
+* **The dry run reports events, not scenario rows.** Scenario rows follow from the events: those of an event whose
+  tokens change are dropped and priced again, which the event's changed token fields already show. Rejected:
+  reporting the scenario rows too, which would mean pricing them without storing them, for no decision the event
+  report does not already support.
+* **`--dry-run` is the flag `reprice` already has.** The option parser accepts it for every command, and the sync
+  path ignores it, so today `backfill --dry-run` runs a real backfill (read from the code, not run against live data).
+  R7 gives it a meaning for `backfill`. Rejected: a flag of its own, which would leave the existing one silently
+  ignored there.
 
 * **The stored project wins over a new derivation, in one place for every harness.** The rule is about the store,
   not about any harness, and the harnesses that are being added (units 0001 to 0003) get it without code of their
@@ -88,11 +114,13 @@ event that is not stored yet.
   is stable.
 * A repair of events whose project was already overwritten by an earlier backfill. None is known; the repair
   scripts move them if one turns up.
+* A dry run of `sync`. A sync reads only what is new since the cursors, and its effect is the routine one.
 * What `backfill` does in Postgres beyond the events it re-reads, such as overwriting a fix made in Postgres alone,
   which the README already describes.
 
 ## Beyond the request
 
-1. A `--dry-run` for `backfill` that reports what it would change, field by field, without writing. It costs a
-   reporting path through the sync and tests. Without it, a backfill is tried first on a scratch copy of the data
-   directory, as was done for this spec.
+1. BTR1: taken, now R7
+2. `--dry-run` refused, with an error that names the command, by every command that does not honour it, `sync`
+   included. It costs a check in the option parser and a test. Without it, `sync --dry-run` runs a real sync, which
+   is the routine run and changes nothing a later sync would not.
