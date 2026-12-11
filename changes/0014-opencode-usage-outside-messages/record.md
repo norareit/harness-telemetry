@@ -45,5 +45,9 @@ timestamp: 2026-12-11T01:35:40Z
   database, and the decision leaves how to the plan. `F12`, accepted: requirement 3 reads the remainder's model by the
   rule a 2.x message's model is read by, unchanged by this unit, with a decision rejecting a stricter rule. Requirement
   11 covers the new cases. The status stays `draft`
+- 2026-12-11T16:39:34Z [Codex, openai/gpt-6] as the spec-reviewer, Reviewed spec.md and record.md as a delta from
+  d2c80d2ac08f56130651dac55527351522bcfa55 at bf82ac5a38dda7cee12382011a765eeddafd9965. Findings F13 and F14 are in
+  .reviews/0014-opencode-usage-outside-messages/spec-review-2026-12-11T163933Z-openai-gpt-6.md. Did not independently
+  check the client database, configuration or installed OpenCode bundle. The record was the source for the request.
 
 ## Amendments
