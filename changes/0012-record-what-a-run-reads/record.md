@@ -68,3 +68,7 @@ timestamp: 2026-12-10T12:44:13Z
   `2005ec6` as a delta from `13e8ecc`. Returned `F15` in
   `.reviews/0012-record-what-a-run-reads/spec-review-2026-12-11T000814Z-openai-gpt-6.2-sol.md`. Did not independently
   check the historic OpenCode sample, copied or live harness payloads, or OpenCode 2.x read parts or conversion.
+- 2026-12-11T00:09:42Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on the human's decision on the third
+  delta spec review, revised `spec.md`: the decision on AgentRite's unit 0150 states the mismatch of the two exceptions
+  as an accepted limitation, not yet seen in the data the report is for, and no longer says that 0150's report excludes
+  them, `F15`. The human decided that this revision gets no further spec review. The status stays `draft`

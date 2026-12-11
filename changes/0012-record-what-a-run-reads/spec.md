@@ -133,9 +133,11 @@ so the reads grow more slowly than the usage the server already holds.
   of the device, while its files lie under the container's working directory, so requirement 2 maps that directory
   to `project`: a file under it is the same file under `project`, and its path is relative under both contracts.
   The two exceptions the contract states, for `first_call_input_tokens` and for `whole`, are not in 0150, which is
-  left as approved: neither falls in what its report is for, since AgentRite's instruction files have no line longer
-  than 2,000 characters and no OpenCode message of several steps has been seen. Should either occur, aligning 0150 is
-  a change to AgentRite then
+  left as approved, and the mismatch is accepted as a limitation. Both cases would enter 0150's report under its
+  definitions, as a multi-step first message in the first-call median of OpenCode or a shortened line among its whole
+  reads, but neither has been seen in the data the report is for: no OpenCode message of several steps was found, and
+  AgentRite's instruction files have no line longer than 2,000 characters. Should either occur, aligning 0150 is a
+  change to AgentRite then
 - The estimate of 4 characters per token is the rule AgentRite uses too. No tokenizer covers every model the
   harnesses use
 - A read counts the characters the tool returned into the context, not the file's own text. That is what the run took
