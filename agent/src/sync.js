@@ -29,6 +29,11 @@ const SOURCES = {
   antigravity: extractAntigravity,
 };
 
+// The first sync after feature 0012 reads every transcript again, once, so that
+// the events already stored get a run and a role and the reads of the
+// transcripts on disk are recorded. Set when that pass has run to the end.
+const MIGRATION_KEY = "migration:0012-runs-and-reads";
+
 // Epoch seconds as a number, stored as a string by setKV like the OpenCode
 // watermark. doctor reads it back and diffs against now().
 const nowEpoch = () => Math.floor(Date.now() / 1000);
@@ -67,7 +72,10 @@ export async function runSync({ full = false, noShip = false } = {}) {
     prunedScenarios: [],
   };
 
-  if (full) store.resetCursors();
+  // A backfill, and the one-time re-read of the migration, ignore the cursors.
+  const migrating = store.getKV(MIGRATION_KEY) === null;
+  const rereadAll = full || migrating;
+  if (rereadAll) store.resetCursors();
 
   // Event keys whose pricing inputs changed on this run (an OpenCode boundary
   // row self-corrected, say). Their frozen scenario rows are now stale and must
@@ -89,7 +97,7 @@ export async function runSync({ full = false, noShip = false } = {}) {
       // LocalStore.transactionAsync for why committing them separately could
       // permanently skip events.
       await store.transactionAsync(async () => {
-        for await (const raw of extract({ store, config, full })) {
+        for await (const raw of extract({ store, config, full: rereadAll })) {
           // plans/004: an event is valued ONCE. valueAtIngest reuses the stored
           // valuation when the pricing inputs are unchanged and prices afresh
           // otherwise — which matters because re-extraction is routine, not
@@ -125,6 +133,8 @@ export async function runSync({ full = false, noShip = false } = {}) {
       });
       report.extracted[name] = count;
     }
+
+    if (migrating) store.setKV(MIGRATION_KEY, nowEpoch());
 
     // Liveness stamp (plans/007). The agent ran to the end of extraction —
     // written on `--no-ship` runs too, because extraction is the half that

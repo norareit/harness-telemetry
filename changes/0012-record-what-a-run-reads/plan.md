@@ -208,7 +208,7 @@ sources are disabled, and passes with a note before the first sync.
   change giving the events of a transcript already read their run and role, once, while an event whose transcript is
   gone keeps none; `restore-archive` and `compact-archive` keeping both fields; the schema parity of the new columns
   and of the migration. (R3, R4, R5, R10)
-- [ ] Add `run` and `role` to `record.js`, the bounds to `wellFormed`, the run and role to each of the five sources,
+- [x] Add `run` and `role` to `record.js`, the bounds to `wellFormed`, the run and role to each of the five sources,
   the Claude Code per-transcript context, the one-time re-read to `runSync`, and migration 003 with the columns,
   index and `usage_run` view, mirrored in `01-schema.sql`. (R3, R4, R5)
 - [ ] Write the tests of reads: the read record, its key and `tokens` rounding up, code points counted for text
@@ -256,7 +256,7 @@ sources are disabled, and passes with a note before the first sync.
 
 - [x] `feature-0012 Archive and outbox per record kind`: the refactor
 - [x] `feature-0012 Test runs and roles`: their tests, failing
-- [ ] `feature-0012 Record the run and role of usage events`: their code and migration 003
+- [x] `feature-0012 Record the run and role of usage events`: their code and migration 003
 - [ ] `feature-0012 Test reads`: their tests, failing
 - [ ] `feature-0012 Record the reads of Claude Code and OpenCode`: their code and migration 004
 - [ ] `feature-0012 Test doctor and the reads contract`: their tests, failing

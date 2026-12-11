@@ -271,7 +271,7 @@ export function readConversation(dbPath, { conversationId, project = null }) {
     const time = timeOf(lastStepIndex);
     result.problems.push(...problems, ...(time === null ? ["no step time"] : []));
     if (!event || time === null) continue;
-    result.events.push({ ...event, session_id: conversationId, ts: new Date(time).toISOString(), project });
+    result.events.push({ ...event, session_id: conversationId, run: conversationId, role: null, ts: new Date(time).toISOString(), project });
   }
   return result;
 }

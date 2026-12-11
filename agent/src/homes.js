@@ -201,8 +201,9 @@ const TOKEN_FIELDS = [
 ];
 // provider and model are indexed together in Postgres, agent and git_branch
 // are not: see the bounds below.
-const INDEXED_LABELS = ["provider", "model"];
-const PLAIN_LABELS = ["agent", "git_branch"];
+// `run` is indexed too, with the session and the harness (migration 003).
+const INDEXED_LABELS = ["provider", "model", "run"];
+const PLAIN_LABELS = ["agent", "git_branch", "role"];
 
 // Bounds on what a home may put in an event. They are far beyond anything a
 // harness writes, and exist because of what lies downstream: Postgres refuses a

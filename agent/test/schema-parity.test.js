@@ -43,7 +43,7 @@ test("usage_scenario columns == SCENARIO_COLUMNS ∪ {synced_at}", () => {
 
 test("every column the migrations add exists in the fresh-install schema", () => {
   const present = new Set([...columnsOf(schema, "usage_event"), ...columnsOf(schema, "usage_scenario")]);
-  for (const file of ["001-add-rates.sql", "002-add-priced-at.sql"]) {
+  for (const file of ["001-add-rates.sql", "002-add-priced-at.sql", "003-add-run-and-role.sql"]) {
     const sql = readFileSync(join(PG, "migrations", file), "utf8");
     for (const m of sql.matchAll(/ADD COLUMN IF NOT EXISTS\s+(\w+)/g)) {
       assert.ok(present.has(m[1]), `${file} adds ${m[1]} but 01-schema.sql lacks it`);
@@ -55,4 +55,11 @@ test("UPDATE_SET updates every non-PK FIELD_ORDER column and no PK column", () =
   const updated = [...UPDATE_SET.matchAll(/(\w+)\s*=\s*EXCLUDED/g)].map((m) => m[1]);
   const expected = FIELD_ORDER.filter((c) => !["harness", "session_id", "message_id"].includes(c));
   setEq(updated, expected);
+});
+
+test("the usage_run view of the migration is the one of the fresh-install schema", () => {
+  const view = (sql) => sql.match(/CREATE OR REPLACE VIEW usage_run AS[\s\S]*?\) totals USING \(harness, session_id, run\);/)?.[0];
+  const fresh = view(schema);
+  assert.ok(fresh, "01-schema.sql has no usage_run view");
+  assert.equal(view(readFileSync(join(PG, "migrations", "003-add-run-and-role.sql"), "utf8")), fresh);
 });

@@ -21,6 +21,8 @@ const FIELD_ORDER = [
   "project", // repository root when one is detectable, else the working directory (plans/008)
   "git_branch",
   "is_sidechain",
+  "run", // the main session or subagent the event belongs to (feature 0012), or null
+  "role", // the agent the run was started as, where the harness records one, or null
   "input_tokens",
   "output_tokens", // EXCLUDES reasoning/thinking tokens for every harness (normalized at extraction)
   "reasoning_tokens",
@@ -105,6 +107,8 @@ export function makeEvent(partial) {
   e.project = e.project ? String(e.project) : null;
   e.git_branch = e.git_branch ? String(e.git_branch) : null;
   e.is_sidechain = Boolean(e.is_sidechain);
+  e.run = e.run ? String(e.run) : null;
+  e.role = e.role ? String(e.role) : null;
 
   for (const k of INT_FIELDS) e[k] = int(e[k]);
 

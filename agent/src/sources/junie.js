@@ -94,6 +94,8 @@ function responseEvents(record, { sessionId, offset, projectDir }) {
       project: projectDir,
       git_branch: null,
       is_sidechain: agent.kind !== "MainAgent",
+      run: typeof agent.id === "string" && agent.id ? agent.id : null,
+      role: agent.name,
       ...tokensOf(usage),
       reasoning_tokens: 0,
       cache_write_1h_tokens: 0,

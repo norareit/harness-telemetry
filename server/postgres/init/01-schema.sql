@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS usage_event (
     project                 text,
     git_branch              text,
     is_sidechain            boolean     NOT NULL DEFAULT false,
+    run                     text,        -- the main session or subagent, NULL before migration 003 (feature 0012)
+    role                    text,        -- the agent the run was started as, where the harness records one
 
     input_tokens            bigint      NOT NULL DEFAULT 0,
     output_tokens           bigint      NOT NULL DEFAULT 0,  -- excludes reasoning
@@ -59,6 +61,41 @@ CREATE INDEX IF NOT EXISTS usage_event_ts_idx        ON usage_event (ts);
 CREATE INDEX IF NOT EXISTS usage_event_device_ts_idx ON usage_event (device, ts);
 CREATE INDEX IF NOT EXISTS usage_event_project_idx   ON usage_event (project);
 CREATE INDEX IF NOT EXISTS usage_event_model_idx     ON usage_event (provider, model);
+CREATE INDEX IF NOT EXISTS usage_event_run_idx       ON usage_event (harness, session_id, run);
+
+-- One row per run (feature 0012): a main session or one subagent of it. The one
+-- definition of a run's start, first call and totals, which `harness-usage
+-- reads` and the dashboard use. A run starts at its first usage event, by ts
+-- and then message_id, and exists only with one.
+CREATE OR REPLACE VIEW usage_run AS
+SELECT
+    first.harness,
+    first.session_id,
+    first.run,
+    first.device,
+    first.project,
+    first.role,
+    first.input_tokens + first.cache_read_tokens
+      + first.cache_write_5m_tokens + first.cache_write_1h_tokens AS first_call_input_tokens,
+    totals.started,
+    totals.tokens,
+    totals.cost_usd
+FROM (
+    SELECT DISTINCT ON (harness, session_id, run) *
+    FROM usage_event
+    WHERE run IS NOT NULL
+    ORDER BY harness, session_id, run, ts, message_id
+) first
+JOIN (
+    SELECT harness, session_id, run,
+           min(ts) AS started,
+           sum(input_tokens + output_tokens + reasoning_tokens
+               + cache_read_tokens + cache_write_5m_tokens + cache_write_1h_tokens) AS tokens,
+           sum(cost_usd) AS cost_usd
+    FROM usage_event
+    WHERE run IS NOT NULL
+    GROUP BY harness, session_id, run
+) totals USING (harness, session_id, run);
 
 -- Per-session rollup.
 CREATE OR REPLACE VIEW usage_session AS

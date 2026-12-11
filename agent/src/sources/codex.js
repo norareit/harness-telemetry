@@ -114,6 +114,8 @@ function sessionFields(payload) {
     cwd: textOrNull(payload?.cwd),
     gitBranch: textOrNull(payload?.git?.branch),
     agent: textOrNull(source) ?? textOrNull(source?.subagent?.thread_spawn?.agent_role),
+    // `source` of a main session ("cli") is where it was started, not a role.
+    role: textOrNull(source?.subagent?.thread_spawn?.agent_role),
   };
 }
 
@@ -184,6 +186,8 @@ function usageEvent({ timestamp, payload }, context) {
     project: context.cwd ?? null,
     git_branch: context.gitBranch ?? null,
     is_sidechain: isId(payload.thread_id) && payload.thread_id !== payload.session_id,
+    run: isId(payload.thread_id) ? payload.thread_id : payload.session_id,
+    role: context.role ?? null,
     input_tokens: Math.max(0, counts.input_tokens - cached - written),
     output_tokens: Math.max(0, counts.output_tokens - reasoning),
     reasoning_tokens: reasoning,

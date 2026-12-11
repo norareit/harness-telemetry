@@ -131,7 +131,7 @@ test("CC: a home's meta file that links outside the home is ignored", async () =
   const store = new LocalStore({ dataDir: join(dir, "data") });
   const config = {
     sources: { "claude-code": { root: join(dir, "none") } },
-    homes: [{ path: home, project: "container", harnesses: ["claude-code"] }],
+    homes: [{ home, project: "container" }],
   };
   const events = await collect(extractClaudeCode({ store, config }));
   assert.deepEqual(runAndRole(events), [["a1", null]]);
@@ -139,7 +139,7 @@ test("CC: a home's meta file that links outside the home is ignored", async () =
 
 // --- OpenCode ------------------------------------------------------------------
 
-const ocConfig = (path) => ({ sources: { opencode: { path } }, homes: [] });
+const ocConfig = (path) => ({ sources: { opencode: { db: path } }, homes: [] });
 
 test("OpenCode 1.x: the run is the session and the role the agent of its first assistant message", async () => {
   const dir = mkTmp();
@@ -289,4 +289,22 @@ test("the first sync gives the events of a transcript already read their run and
   } finally {
     s.cleanup();
   }
+});
+
+// --- the archive and the schema ------------------------------------------------
+
+test("restore-archive and compact-archive keep the run and role of an event", () => {
+  const dir = mkTmp();
+  const store = new LocalStore({ dataDir: join(dir, "d") });
+  store.record(event({ run: "r1", role: "implementer" }));
+  store.close();
+  rmSync(join(dir, "d", "state.sqlite"));
+  const restored = new LocalStore({ dataDir: join(dir, "d") });
+  assert.equal(restored.importArchive().restored, 1);
+  restored.compactArchive();
+  const [stored] = [...restored.allEvents()];
+  assert.deepEqual([stored.run, stored.role], ["r1", "implementer"]);
+  const [line] = archiveLines(join(dir, "d"));
+  assert.deepEqual([JSON.parse(line).run, JSON.parse(line).role], ["r1", "implementer"]);
+  restored.close();
 });

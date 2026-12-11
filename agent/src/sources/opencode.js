@@ -135,6 +135,35 @@ function homeMessageQuery(part, schema) {
    ORDER BY time_updated ASC`;
 }
 
+// The role of a run is fixed by its first assistant message, over both parts,
+// by time_created and then id: a later message of another agent, as
+// `compaction`, does not change it. The query is the same for a home, where
+// `data` may be anything, so it keeps only rows it can read.
+const ROLE_QUERIES = {
+  v1: `SELECT session_id, id, time_created, json_extract(data, '$.agent') AS agent, json_extract(data, '$.mode') AS mode
+       FROM message
+       WHERE typeof(id) = 'text' AND typeof(session_id) = 'text' AND typeof(time_created) = 'integer'
+         AND typeof(data) = 'text' AND json_valid(data) AND json_extract(data, '$.role') = 'assistant'`,
+  v2: `SELECT session_id, id, time_created, json_extract(data, '$.agent') AS agent, json_extract(data, '$.mode') AS mode
+       FROM session_message
+       WHERE type = 'assistant' AND typeof(id) = 'text' AND typeof(session_id) = 'text'
+         AND typeof(time_created) = 'integer' AND typeof(data) = 'text' AND json_valid(data)`,
+};
+
+/** The role of each session of a database, as a Map from session id. */
+function rolesOf(db, schema) {
+  const first = new Map();
+  for (const part of partsOf(schema)) {
+    for (const row of db.prepare(ROLE_QUERIES[part]).all()) {
+      const kept = first.get(row.session_id);
+      if (kept && (kept.time_created < row.time_created || (kept.time_created === row.time_created && kept.id < row.id))) continue;
+      first.set(row.session_id, row);
+    }
+  }
+  const textOnly = (value) => (typeof value === "string" && value ? value : null);
+  return new Map([...first].map(([session, row]) => [session, textOnly(row.agent) ?? textOnly(row.mode)]));
+}
+
 const partsOf = (schema) => ["v1", "v2"].filter((p) => schema[p]);
 
 export async function* extractOpenCode({ store, config, full = false }) {
@@ -166,12 +195,13 @@ async function* extractDatabase({ store, config, full, input }) {
     // `config` is available. See extractClaudeCode for why not inside toEvent.
     const detectRoot = config.project?.detectRoot !== false;
     const branchless = isBranchless(schema);
+    const roles = rolesOf(db, schema);
     for (const part of partsOf(schema)) {
       const since = full ? 0 : Number(store.getKV(WATERMARK_KEY[part]) || 0);
       let maxWatermark = since;
       for (const row of db.prepare(messageQuery(part, schema)).all(since)) {
         maxWatermark = Math.max(maxWatermark, row.time_updated);
-        const ev = toEvent(row, part);
+        const ev = toEvent(row, part, roles);
         if (ev) {
           if (branchless) keepStoredBranch(store, ev);
           if (detectRoot) ev.project = projectRootOf(ev.project);
@@ -237,12 +267,13 @@ export function readHomeDatabase(dbPath, since = {}) {
     const schema = schemaOf(db);
     if (!schema.v1 && !schema.v2) throw new Error(NOT_OPENCODE);
     const events = [];
+    const roles = rolesOf(db, schema);
     const watermarks = { v1: null, v2: null };
     for (const part of partsOf(schema)) {
       let max = since[part] || 0;
       for (const row of db.prepare(homeMessageQuery(part, schema)).all(since[part] || 0)) {
         max = Math.max(max, row.time_updated);
-        const ev = toEvent(row, part);
+        const ev = toEvent(row, part, roles);
         if (ev && wellFormed(ev)) events.push(ev);
       }
       watermarks[part] = max;
@@ -270,15 +301,15 @@ function keepStoredBranch(store, ev) {
 
 // Never throws: a row it cannot make an event of is null, like a row it would
 // ignore. One such row must not end the read of the database.
-function toEvent(row, part) {
+function toEvent(row, part, roles) {
   try {
-    return toEventUnguarded(row, part);
+    return toEventUnguarded(row, part, roles);
   } catch {
     return null;
   }
 }
 
-function toEventUnguarded(row, part) {
+function toEventUnguarded(row, part, roles) {
   let d;
   try {
     d = JSON.parse(row.data);
@@ -310,6 +341,8 @@ function toEventUnguarded(row, part) {
     project: row.session_dir || d.path?.cwd || null,
     git_branch: row.branch || null,
     is_sidechain: Boolean(row.parent_id),
+    run: row.session_id,
+    role: roles.get(row.session_id) ?? null,
     input_tokens: t.input ?? 0,
     output_tokens: t.output ?? 0, // already exclusive of reasoning
     reasoning_tokens: t.reasoning ?? 0,

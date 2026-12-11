@@ -21,9 +21,9 @@
 // `model === "<synthetic>"` records (Claude Code's internal pseudo-model, e.g.
 // for quota messages) are dropped — they have no price and are not real usage.
 
-import { lstat, readdir, realpath } from "node:fs/promises";
-import { join } from "node:path";
-import { inputsFor, listInput, wellFormed } from "../homes.js";
+import { lstat, readdir, readFile, realpath } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
+import { fileInHome, inputsFor, listInput, wellFormed } from "../homes.js";
 import { projectRootOf } from "../project.js";
 import { NO_CURSORS, readAppendedLines } from "./appended-lines.js";
 
@@ -39,10 +39,10 @@ export async function* extractClaudeCode({ store, config, full = false }) {
   for (const input of inputsFor(HARNESS, config)) {
     for (const path of await listInput(input, listTranscripts)) {
       if (input.home) {
-        yield* readHomeTranscript({ store, path, full, project: input.project });
+        yield* readHomeTranscript({ store, path, full, project: input.project, home: input.home });
         continue;
       }
-      for await (const ev of readFileIncremental({ store, path, full })) {
+      for await (const ev of readFileIncremental({ store, path, full, subagent: await subagentOf(path) })) {
         if (detectRoot) ev.project = projectRootOf(ev.project);
         yield ev;
       }
@@ -58,9 +58,10 @@ export async function* extractClaudeCode({ store, config, full = false }) {
 // cursor is only stored after a complete read, so such a file is retried. The
 // shape check comes before the dedupe, so a malformed record of a request
 // cannot displace its well-formed one (bug 0004).
-async function* readHomeTranscript({ store, path, full, project }) {
+async function* readHomeTranscript({ store, path, full, project, home }) {
   try {
-    for await (const ev of readFileIncremental({ store, path, full, accept: wellFormed })) {
+    const subagent = await subagentOf(path, (file) => fileInHome(home, file));
+    for await (const ev of readFileIncremental({ store, path, full, accept: wellFormed, subagent })) {
       ev.project = project;
       yield ev;
     }
@@ -147,8 +148,68 @@ function jsonlFilesIn(directory, entries, directoryViaLink) {
     .map((entry) => ({ path: join(directory, entry.name), viaLink: directoryViaLink || entry.isSymbolicLink() }));
 }
 
-// `accept` decides which events may take part in the dedupe at all.
-async function* readFileIncremental({ store, path, full, accept = acceptAll }) {
+/**
+ * What a subagent's transcript path says of its run: `{ run, role }`, or null
+ * for a main transcript. The run is the agent id of the file name, the role the
+ * `agentType` of the `agent-<id>.meta.json` beside it. `readable` decides
+ * whether the meta file may be read at all (a home's only when it is a file of
+ * the home); a missing or unreadable one, or one of another shape, gives no role.
+ */
+async function subagentOf(path, readable = () => true) {
+  if (basename(dirname(path)) !== "subagents") return null;
+  const name = basename(path, ".jsonl");
+  const run = name.startsWith("agent-") ? name.slice("agent-".length) : name;
+  const metaPath = join(dirname(path), `${name}.meta.json`);
+  try {
+    if (!readable(metaPath)) return { run, role: null };
+    const agentType = JSON.parse(await readFile(metaPath, "utf8"))?.agentType;
+    return { run, role: typeof agentType === "string" && agentType ? agentType : null };
+  } catch {
+    return { run, role: null };
+  }
+}
+
+// What a resume needs of the lines already read: the role of a main session,
+// told by its first `agent-setting` record before its first usage event, and
+// whether a usage event has been seen. Kept under `watermark:` so that a
+// backfill deletes it with the cursors, and valid only for the cursor it was
+// stored with: any other cursor reads the file again from its start, which is
+// safe since every key is the harness's own id.
+const contextKey = (path) => `watermark:${HARNESS}:${path}`;
+
+const freshContext = () => ({ role: null, usageSeen: false });
+
+function storedContext(store, path) {
+  const cursor = store.getFileCursor(path);
+  const raw = store.getKV(contextKey(path));
+  if (!cursor || !raw) return null;
+  try {
+    const saved = JSON.parse(raw);
+    return saved.inode === cursor.inode && saved.offset === cursor.offset ? saved.context : null;
+  } catch {
+    return null;
+  }
+}
+
+function observe(context, line, parsed) {
+  if (parsed) {
+    context.usageSeen = true;
+    return;
+  }
+  if (context.usageSeen || context.role !== null || !line.includes('"agent-setting"')) return;
+  try {
+    const record = JSON.parse(line);
+    if (record?.type === "agent-setting" && typeof record.agentSetting === "string" && record.agentSetting) {
+      context.role = record.agentSetting;
+    }
+  } catch {
+    // Not JSON: ignored like any other line.
+  }
+}
+
+// `accept` decides which events may take part in the dedupe at all. `subagent`
+// is { run, role } of a subagent's transcript, null for a main one.
+async function* readFileIncremental({ store, path, full, accept = acceptAll, subagent = null }) {
   // Dedupe within this batch. Cross-run dupes (a turn split across two syncs)
   // are caught by the idempotent PK upsert downstream, and a fuller record read
   // on a later run updates the stored event. An unterminated last line is parsed
@@ -157,14 +218,24 @@ async function* readFileIncremental({ store, path, full, accept = acceptAll }) {
   // The cursor is held until the events are handed out: a caller that stops
   // before the last one leaves the file to be read again.
   let storeCursor = () => {};
+  const resumed = full ? null : storedContext(store, path);
+  const context = resumed ?? freshContext();
   const heldStore = {
-    getFileCursor: (file) => store.getFileCursor(file),
-    setFileCursor: (file, cursor) => (storeCursor = () => store.setFileCursor(file, cursor)),
+    getFileCursor: (file) => (resumed ? store.getFileCursor(file) : null),
+    setFileCursor: (file, cursor) =>
+      (storeCursor = () => {
+        store.setFileCursor(file, cursor);
+        store.setKV(contextKey(file), JSON.stringify({ inode: cursor.inode, offset: cursor.offset, context }));
+      }),
   };
   for await (const { line } of readAppendedLines({ store: heldStore, path, full })) {
-    keepFullest(byRequest, parseRecord(line), accept);
+    const parsed = parseRecord(line);
+    observe(context, line, parsed);
+    keepFullest(byRequest, parsed, accept);
   }
-  for (const rec of byRequest.values()) yield rec.event;
+  for (const rec of byRequest.values()) {
+    yield subagent ? { ...rec.event, ...subagent } : { ...rec.event, role: context.role };
+  }
   storeCursor();
 }
 
@@ -252,6 +323,10 @@ function parseRecordUnguarded(line) {
     project: rec.cwd || null,
     git_branch: rec.gitBranch || null,
     is_sidechain: Boolean(rec.isSidechain),
+    // A main session is its own run. A subagent's transcript overrides both,
+    // and the role of a main session comes from its first agent-setting record.
+    run: rec.sessionId || rec.session_id,
+    role: null,
     input_tokens: u.input_tokens ?? 0,
     output_tokens: output,
     reasoning_tokens: thinking,
