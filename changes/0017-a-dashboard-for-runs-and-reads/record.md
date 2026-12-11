@@ -43,5 +43,10 @@ timestamp: 2026-12-11T11:25:32Z
   error. The release list matches `npm view agentrite time` for the 15 releases from 1.0.0 to 9.2.0. Not verified: the
   rendering in a browser, so the legends and the marker labels were not seen. Nothing was applied to the live
   installation
+- 2026-12-11T14:39:34Z [Antigravity CLI, google/gemini-4-neon] as the reviewer, reviewed the unit at `27bfc94` as a full
+  review. Returned `P1`, `P2`, `C1` and `C2`. Blocking findings: `P1`, `C1`, `C2`. The findings are in
+  `.reviews/0017-a-dashboard-for-runs-and-reads/review-2026-12-11T143829Z-google-gemini-4-neon.md`. Could not verify
+  `npm view agentrite time` (no network), Postgres migration and Grafana queries in containers (no Docker), or browser
+  rendering of legends and marker labels
 
 ## Amendments
