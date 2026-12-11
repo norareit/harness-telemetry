@@ -55,5 +55,9 @@ timestamp: 2026-12-11T10:45:10Z
   same message and status 1, as for a `--since` that is not a time, while with the flag enabled a call without `--since`
   stays a usage error with status 2. Stated in requirement 8, carried into the decision on the status and added to the
   test of requirement 12. The status stays `draft`
+- 2026-12-11T12:00:00Z [Antigravity CLI, google/gemini-4-neon] as the spec-reviewer, reviewed `spec.md` and `record.md`
+  at `4a92dc4` as a delta review from `a221c31`. Verified `F3` of `a221c31` as corrected. Returned no findings. The
+  review is in `.reviews/0015-feature-flags/spec-review-2026-12-11T115923Z-google-gemini-4-neon.md`. Could not check
+  AgentRite's unit 0150 or the live installation's configuration file
 
 ## Amendments
