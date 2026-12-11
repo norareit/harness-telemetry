@@ -5,8 +5,12 @@
 // so this is safe against a running OpenCode (verified against the live DB, 984
 // messages, no locking issue).
 //
-// One row per assistant message; no dedupe needed — per-message token sums
-// reconcile exactly with the session rollup columns.
+// One row per assistant message; no dedupe needed. A 1.x session's per-message
+// token sums reconcile exactly with its rollup columns. A 2.x session's do not
+// always: OpenCode 2.4.5 adds the usage of a session's title, a compaction's
+// summary and a generation request to the rollup and to no message. The source
+// records that as one further event per session, the remainder: the rollup less
+// the sum of the session's messages (bug 0014, sources/opencode-remainder.js).
 //
 // A database has a 1.x part, a 2.x part, or both (plans/025):
 //
@@ -44,9 +48,10 @@ import { DatabaseSync } from "node:sqlite";
 import { expandHome } from "../config.js";
 import { databaseInHome, inputsFor, wellFormed, wellFormedRead } from "../homes.js";
 import { projectRootOf } from "../project.js";
-import { eventKey } from "../record.js";
+import { eventKey, tokenCount } from "../record.js";
 import { relativePath, rootOf } from "../reads-path.js";
 import { classifyReadPart } from "./opencode-reads.js";
+import { COUNTERS, addEvent, emptySums, remainderMessageId, remainderOf, toRecord } from "./opencode-remainder.js";
 
 const HARNESS = "opencode";
 // The 1.x keys are the original ones, so nothing is re-read after an upgrade.
@@ -161,7 +166,7 @@ const ROLE_QUERIES = {
 };
 
 /** The role of each session of a database, as a Map from session id. */
-function rolesOf(db, schema) {
+export function rolesOf(db, schema) {
   const first = new Map();
   for (const part of partsOf(schema)) {
     for (const row of db.prepare(ROLE_QUERIES[part]).all()) {
@@ -174,6 +179,130 @@ function rolesOf(db, schema) {
   }
   const textOnly = (value) => (typeof value === "string" && value ? value : null);
   return new Map([...first].map(([session, row]) => [session, textOnly(row.agent) ?? textOnly(row.mode)]));
+}
+
+// A `session_v2` row, kept only where node:sqlite can hand it over and it can be used: SQLite does not enforce column
+// types, and node:sqlite throws on an integer beyond what JavaScript represents while it fetches the row. `directory`,
+// `parent_id` and `model` are passed on when they are text and read as NULL otherwise. The one guard serves the
+// device's database and a home's.
+const ROLLUP_COLUMNS = Object.keys(COUNTERS);
+const SESSION_V2_GUARD = `typeof(id) = 'text'
+  AND typeof(time_created) = 'integer' AND time_created BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER}
+  ${ROLLUP_COLUMNS.map(
+    (column) =>
+      `AND typeof(${column}) = 'integer' AND ${column} BETWEEN -${Number.MAX_SAFE_INTEGER} AND ${Number.MAX_SAFE_INTEGER}`,
+  ).join("\n  ")}`;
+const SESSION_V2_QUERY = `SELECT id, time_created, ${ROLLUP_COLUMNS.join(", ")},
+    CASE WHEN typeof(directory) = 'text' THEN directory END AS directory,
+    CASE WHEN typeof(parent_id) = 'text' THEN parent_id END AS parent_id,
+    CASE WHEN typeof(model) = 'text' THEN model END AS model
+  FROM session_v2 WHERE ${SESSION_V2_GUARD}`;
+const UNREADABLE_SESSIONS_QUERY = `SELECT CAST(id AS TEXT) AS id FROM session_v2 WHERE NOT (${SESSION_V2_GUARD})`;
+
+/**
+ * Runs `work` in one read transaction, so that every query of it reads one state of the database while OpenCode
+ * writes. Never nested.
+ */
+function inOneState(db, work) {
+  db.exec("BEGIN");
+  try {
+    return work();
+  } finally {
+    db.exec("ROLLBACK");
+  }
+}
+
+/**
+ * Per part, a Map from session id to the token sums of the events extraction makes of that part's message rows: the
+ * rows of `messageQuery`, or for a home of `homeMessageQuery` and only the well-formed events, each through `toEvent`.
+ * A field counts as `tokenCount` stores it, so the sums are those of the events recorded. The raw material of the
+ * extractor's remainders and of `doctor`.
+ */
+function messageSums(db, schema, roles, { home = false } = {}) {
+  const sums = { v1: new Map(), v2: new Map() };
+  for (const part of partsOf(schema)) {
+    const query = home ? homeMessageQuery(part, schema) : messageQuery(part, schema);
+    for (const row of db.prepare(query).all(0)) {
+      const event = toEvent(row, part, roles);
+      if (!event || (home && !wellFormed(event))) continue;
+      const counted = emptySums();
+      for (const field of Object.keys(counted)) counted[field] = tokenCount(event[field]);
+      const total = sums[part].get(row.session_id) ?? emptySums();
+      addEvent(total, counted);
+      sums[part].set(row.session_id, total);
+    }
+  }
+  return sums;
+}
+
+/**
+ * For each readable `session_v2` row: `{ row, sums, remainder }`, the sums of its messages over both parts, as a
+ * converted session is extracted from both, and the rollup less them, null where they exceed it. Makes no
+ * transaction of its own.
+ */
+function sessionRemainders(db, sums) {
+  return db.prepare(SESSION_V2_QUERY).all().map((row) => {
+    const messages = emptySums();
+    for (const part of ["v1", "v2"]) {
+      const sessionSums = sums[part].get(row.id);
+      if (sessionSums) addEvent(messages, sessionSums);
+    }
+    return { row, sums: messages, remainder: remainderOf(row, messages) };
+  });
+}
+
+// The model of a remainder: the session's own, read by the rule of a 2.x message, else the latest assistant message
+// that names one, else none.
+function remainderModelOf(db, session) {
+  const own = modelOf({ model: parseJson(session.model) }, "v2");
+  if (own.model) return own;
+  const rows = db
+    .prepare(
+      `SELECT data FROM session_message
+       WHERE session_id = ? AND type = 'assistant' AND typeof(data) = 'text' ORDER BY seq DESC`,
+    )
+    .all(session.id);
+  for (const { data } of rows) {
+    const parsed = parseJson(data);
+    if (!parsed || typeof parsed !== "object") continue;
+    const found = modelOf(parsed, "v2");
+    if (found.model) return found;
+  }
+  return { provider: null, model: null };
+}
+
+function remainderEvent({ row, remainder }, roles, { provider, model }) {
+  return {
+    harness: HARNESS,
+    session_id: row.id,
+    message_id: remainderMessageId(row.id),
+    ts: row.time_created,
+    provider,
+    model,
+    agent: null,
+    // Raw working directory, as for a message; the extractor resolves it.
+    project: row.directory,
+    git_branch: null,
+    is_sidechain: Boolean(row.parent_id),
+    run: row.id,
+    role: roles.get(row.id) ?? null,
+    ...(remainder ?? emptySums()),
+  };
+}
+
+/**
+ * The remainder event of every readable `session_v2` session, all 0 where the messages exceed the rollup, whose
+ * stored event is then brought to zero. For a home only the well-formed ones. Reads in one state of the database. A
+ * database without a 2.x part has none.
+ */
+export function remainderEvents(db, schema, roles, { home = false } = {}) {
+  if (!schema.v2) return [];
+  return inOneState(db, () => {
+    const events = sessionRemainders(db, messageSums(db, schema, roles, { home })).map((entry) =>
+      remainderEvent(entry, roles, remainderModelOf(db, entry.row)),
+    );
+    return home ? events.filter(wellFormed) : events;
+  });
 }
 
 // The parts of the read tool (feature 0012), 1.x in `part` and 2.x in
@@ -344,6 +473,13 @@ async function* extractDatabase({ store, config, full, input }) {
       if (maxWatermark > since) store.setKV(WATERMARK_KEY[part], maxWatermark);
     }
 
+    // Recomputed on every sync, with no watermark: a title's usage does not move the session's time_updated.
+    for (const ev of remainderEvents(db, schema, roles)) {
+      if (!toRecord(ev, store.storedEvent(eventKey(ev)))) continue;
+      if (detectRoot) ev.project = projectRootOf(ev.project);
+      yield ev;
+    }
+
     const sinceRead = {};
     for (const part of partsOf(schema)) sinceRead[part] = full ? 0 : Number(store.getKV(READ_WATERMARK_KEY[part]) || 0);
     const maxRead = { ...sinceRead };
@@ -389,6 +525,10 @@ async function* extractHomeDatabase({ store, full, input, detectRoot }) {
     if (read.branchless) keepStoredBranch(store, ev);
     yield ev;
   }
+  for (const ev of read.remainders) {
+    if (!toRecord(ev, store.storedEvent(eventKey(ev)))) continue;
+    yield { ...ev, project: input.project };
+  }
   for (const item of read.reads) yield { ...item, project: input.project };
   for (const part of ["v1", "v2"]) {
     if (read.watermarks[part] != null && read.watermarks[part] > since[part]) {
@@ -415,7 +555,9 @@ async function* extractHomeDatabase({ store, full, input, detectRoot }) {
  * `branchless`: the database has a 1.x part but no `workspace.branch` any more
  * (OpenCode 2 replaced it), so the extractor keeps stored branches.
  *
- * @returns {{events: object[], watermarks: {v1: number|null, v2: number|null}, branchless: boolean}}
+ * `remainders`: the well-formed remainder events of its 2.x sessions (bug 0014), read in one state of the database.
+ *
+ * @returns {{events: object[], remainders: object[], watermarks: {v1: number|null, v2: number|null}, branchless: boolean}}
  */
 export function readHomeDatabase(dbPath, since = {}, sinceRead = {}, { detectRoot = true } = {}) {
   const db = new DatabaseSync(dbPath, { readOnly: true });
@@ -445,7 +587,8 @@ export function readHomeDatabase(dbPath, since = {}, sinceRead = {}, { detectRoo
       readWatermarks[call.part] = Math.max(readWatermarks[call.part], call.row.time_updated);
       if (isStored(call)) reads.push(filed(call));
     }
-    return { events, reads, watermarks, readWatermarks, branchless: isBranchless(schema) };
+    const remainders = remainderEvents(db, schema, roles, { home: true });
+    return { events, reads, remainders, watermarks, readWatermarks, branchless: isBranchless(schema) };
   } finally {
     db.close();
   }
@@ -561,79 +704,77 @@ export function listModels(dbPath) {
   return [...combos].map((c) => c.split("\t"));
 }
 
+// The counters as `doctor` names them, from an event's token fields or from a rollup row.
+const DOCTOR_COUNTERS = {
+  input: ["tokens_input", "input_tokens"],
+  output: ["tokens_output", "output_tokens"],
+  reasoning: ["tokens_reasoning", "reasoning_tokens"],
+  cache_read: ["tokens_cache_read", "cache_read_tokens"],
+  cache_write: ["tokens_cache_write", "cache_write_5m_tokens"],
+};
+const ofRollup = (row) => Object.fromEntries(Object.entries(DOCTOR_COUNTERS).map(([name, [column]]) => [name, row[column]]));
+const ofSums = (sums) => Object.fromEntries(Object.entries(DOCTOR_COUNTERS).map(([name, [, field]]) => [name, sums[field]]));
+
 /**
- * Read-only helper for `doctor`: per-session sums vs the session rollup
- * columns, per part. 1.x is checked over `session`. 2.x over every
- * `session_v2` session, summing what extraction reads for it (review finding
- * R3): its 1.x assistant messages, which alone still hold a converted session's
- * compaction tokens, plus its 2.x assistant rows whose id is not in `message`.
- * So a converted session that resumed under OpenCode 2 is checked too.
+ * Read-only helper for `doctor`, in one state of the database: per-session sums
+ * vs the session rollup columns, per part, from the sums extraction records
+ * (`messageSums`). 1.x is checked over `session`. 2.x over every `session_v2`
+ * session, summing what extraction reads for it (review finding R3): its 1.x
+ * assistant messages, which alone still hold a converted session's compaction
+ * tokens, plus its 2.x assistant rows whose id is not in `message`, plus the
+ * remainder the source records (bug 0014). A 2.x session reconciles unless its
+ * messages hold more than its rollup in some counter, or its row cannot be read
+ * (`unreadable`).
  *
- * @returns {{v1: object|null, v2: object|null}} each {total, ok, mismatches},
- *   null for a part the database does not have.
+ * @returns {{v1: object|null, v2: object|null}} each {total, ok, mismatches};
+ *   v2 also {remainders, remainderTokens}. null for a part the database does not have.
  */
 export function reconcile(dbPath) {
   const db = new DatabaseSync(expandHome(dbPath), { readOnly: true });
   try {
     const schema = schemaOf(db);
-    return {
-      v1: schema.v1 ? reconcilePart(db, "SELECT * FROM session", [V1_MESSAGES]) : null,
-      v2: schema.v2
-        ? reconcilePart(db, "SELECT * FROM session_v2", [
-            ...(schema.v1 ? [V1_MESSAGES] : []),
-            {
-              part: "v2",
-              sql: `SELECT data FROM session_message m WHERE session_id = ? AND type = 'assistant'
-                    ${schema.v1 ? "AND NOT EXISTS (SELECT 1 FROM message o WHERE o.id = m.id)" : ""}`,
-            },
-          ])
-        : null,
-    };
+    return inOneState(db, () => {
+      const sums = messageSums(db, schema, rolesOf(db, schema));
+      return {
+        v1: schema.v1 ? reconcileV1(db, sums.v1) : null,
+        v2: schema.v2 ? reconcileV2(db, sums) : null,
+      };
+    });
   } finally {
     db.close();
   }
 }
 
-const V1_MESSAGES = { part: "v1", sql: "SELECT data FROM message WHERE session_id = ?" };
-
-function reconcilePart(db, sessionsSql, sources) {
-  const sessions = db.prepare(sessionsSql).all();
-  const queries = sources.map(({ part, sql }) => ({ part, stmt: db.prepare(sql) }));
-  let ok = 0;
+function reconcileV1(db, sums) {
+  const sessions = db.prepare("SELECT * FROM session").all();
   const mismatches = [];
-  for (const s of sessions) {
-    const msgs = queries.flatMap(({ part, stmt }) =>
-      stmt
-        .all(s.id)
-        .map((r) => {
-          try {
-            return JSON.parse(r.data);
-          } catch {
-            return null;
-          }
-        })
-        .filter((d) => d && d.tokens && (part === "v2" || d.role === "assistant")),
-    );
-
-    const sum = (f) => msgs.reduce((a, d) => a + (f(d.tokens) || 0), 0);
-    const got = {
-      input: sum((t) => t.input),
-      output: sum((t) => t.output),
-      reasoning: sum((t) => t.reasoning),
-      cache_read: sum((t) => t.cache?.read),
-      cache_write: sum((t) => t.cache?.write),
-    };
-    const want = {
-      input: s.tokens_input,
-      output: s.tokens_output,
-      reasoning: s.tokens_reasoning,
-      cache_read: s.tokens_cache_read,
-      cache_write: s.tokens_cache_write,
-    };
-    if (Object.keys(got).every((k) => got[k] === want[k])) ok++;
-    else mismatches.push({ session: s.id, got, want });
+  for (const session of sessions) {
+    const got = ofSums(sums.get(session.id) ?? emptySums());
+    const want = ofRollup(session);
+    if (!Object.keys(got).every((name) => got[name] === want[name])) mismatches.push({ session: session.id, got, want });
   }
-  return { total: sessions.length, ok, mismatches };
+  return { total: sessions.length, ok: sessions.length - mismatches.length, mismatches };
+}
+
+function reconcileV2(db, sums) {
+  const entries = sessionRemainders(db, sums);
+  const unreadable = db.prepare(UNREADABLE_SESSIONS_QUERY).all();
+  const mismatches = [];
+  const remainderTokens = Object.fromEntries(Object.keys(DOCTOR_COUNTERS).map((name) => [name, 0]));
+  let remainders = 0;
+  for (const { row, sums: messages, remainder } of entries) {
+    if (!remainder) {
+      mismatches.push({ session: row.id, got: ofSums(messages), want: ofRollup(row) });
+      continue;
+    }
+    const counted = ofSums(remainder);
+    if (Object.values(counted).every((count) => count === 0)) continue;
+    remainders++;
+    for (const name of Object.keys(counted)) remainderTokens[name] += counted[name];
+  }
+  for (const { id } of unreadable) mismatches.push({ session: id, unreadable: true });
+  const total = entries.length + unreadable.length;
+  return { total, ok: total - mismatches.length, mismatches, remainders, remainderTokens };
 }
 
 /**

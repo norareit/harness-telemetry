@@ -32,6 +32,15 @@ message twice. OpenCode 2 no longer writes `models.json`: it keeps the price cat
 uses whichever of the two is fresher. OpenCode 2 also keeps its logins in that database, so a copy of an OpenCode 2
 home holds credentials: keep such a copy private.
 
+OpenCode 2 adds the usage of a session's title, compaction and generation requests to the session's rollup in
+`session_v2` and to no message. The source records it as one event per session, the remainder: the rollup less the
+messages the source records for the session (bug 0014). Its message id is `remainder:` and the session id, its time is
+the session's start, and its provider and model are the session's current model, or those of the session's latest
+message that names one, so a title or an earlier model of a session that switched may be priced at the wrong rate. A
+sync computes it for every session, records it only where it is new or its tokens or model differ from the stored
+event, and brings a stored remainder to zero where the messages come to hold what the rollup does. The title,
+compaction and generation requests are not told apart.
+
 ## The Junie source
 
 The agent reads Junie CLI's sessions in `~/.junie/sessions` (`sources.junie.root`), which is also where the Junie that
@@ -711,7 +720,9 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 * **opencode db / opencode reconciliation** — the DB opens, with its 1.x and 2.x row counts and, after OpenCode 2 has
   converted it, the conversion phase; per-message token sums match the rollup columns: `session` for 1.x, and
   `session_v2` for every 2.x session, summing its 1.x messages (which alone still hold a converted session's compaction
-  calls' tokens) and its messages that exist only in 2.x
+  calls' tokens), its messages that exist only in 2.x and its remainder. The 2.x part fails only for a session whose
+  messages hold more than its rollup in some counter, or whose row cannot be read, and reports how many sessions have a
+  remainder and the sum of their tokens
 * **junie sessions**: the number of sessions and response events, and per session with a `summary.json` the response
   events summed per agent and model against its totals: the main agent's and each subagent's. A mismatch fails and
   names the session, as does a summary with usage and no response in `events.jsonl`, or no such file, which is how a

@@ -65,5 +65,10 @@ timestamp: 2026-12-11T01:35:40Z
   recomputed for every session on each sync without a further bound, and recorded where it differs from the stored event
 - 2026-12-11T18:29:20Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work from plan.md at
   f8c4121. The status is `in-progress`
+- 2026-12-11T18:33:55Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added to plan.md before the fix:
+  `sessionRemainders` takes the sums of `messageSums` as a parameter, so that `reconcile` parses the messages once, and
+  `rolesOf` is exported for the test of one state. The regression test was seen to fail without the fix on the worktree
+  of `1e54b95`, with only its own CLI test and helpers copied: the sync recorded no remainder event, so its first
+  assertion failed. Its doctor assertion, which comes after, was not reached there
 
 ## Amendments

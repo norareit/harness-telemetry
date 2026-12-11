@@ -110,7 +110,7 @@ export function makeEvent(partial) {
   e.run = e.run ? String(e.run) : null;
   e.role = e.role ? String(e.role) : null;
 
-  for (const k of INT_FIELDS) e[k] = int(e[k]);
+  for (const k of INT_FIELDS) e[k] = tokenCount(e[k]);
 
   e.cost_usd = Number.isFinite(e.cost_usd) ? e.cost_usd : 0;
   e.billing = e.billing ?? "free";
@@ -147,7 +147,8 @@ export function totalTokens(e) {
   );
 }
 
-function int(v) {
+/** A token count as an event stores it: a whole number, never negative, 0 for anything else. */
+export function tokenCount(v) {
   const n = Math.round(Number(v));
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
@@ -199,7 +200,7 @@ export function makeRead(partial) {
   read.project = read.project ? String(read.project) : null;
   read.path = String(read.path);
   read.whole = Boolean(read.whole);
-  read.chars = int(read.chars);
+  read.chars = tokenCount(read.chars);
   read.tokens = estimateTokens(read.chars);
   return read;
 }

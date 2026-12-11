@@ -55,9 +55,10 @@ A new module, beside `opencode-reads.js`, holds what needs no database:
   from 0, each through `toEvent`, and for a home kept only where `wellFormed`. Each field is added as
   `tokenCount(value)`, the rule `makeEvent` stores a token count by, which `record.js` now exports under that name
   (its `int`). So the sums are of exactly the rows extraction records, with the values it stores
-* `sessionRemainders(db, schema, roles, { home })` returns, for each row of `SESSION_V2_QUERY`, the row, its message
-  sums (its 1.x sums plus its 2.x sums, as extraction reads both parts for a converted session) and its
-  `remainderOf`. It makes no transaction of its own
+* `sessionRemainders(db, sums)` takes the result of `messageSums`, so that `reconcile` parses the messages once for
+  both parts, and returns, for each row of `SESSION_V2_QUERY`, the row, its message sums (its 1.x sums plus its 2.x
+  sums, as extraction reads both parts for a converted session) and its `remainderOf`. It makes no transaction of its
+  own
 * `remainderModelOf(db, session)`: `modelOf({ model: parseJson(session.model) }, "v2")`, the rule of a 2.x message,
   unchanged. Where that names no model, the assistant rows of `session_message` of the session whose `data` is text,
   by `seq` descending, each through the same rule, the first that names a model. Else a null provider and model
@@ -187,17 +188,17 @@ the fix changes are updated there in the same commit, and import nothing new.
 
 ### The fix
 
-- [ ] Write `sources/opencode-remainder.js` as the Approach describes, and export `int` from `record.js` as
+- [x] Write `sources/opencode-remainder.js` as the Approach describes, and export `int` from `record.js` as
   `tokenCount`. (R1, R2, R5, R7)
-- [ ] In `sources/opencode.js`, add `inOneState`, `SESSION_V2_QUERY`, `messageSums`, `sessionRemainders`,
+- [x] In `sources/opencode.js`, add `inOneState`, `SESSION_V2_QUERY`, `messageSums`, `sessionRemainders`,
   `remainderModelOf`, `remainderEvent` and `remainderEvents`. (R1, R2, R3, R4, R7, R8, R14)
-- [ ] Yield the remainders in `extractDatabase` after the message loop, and return them from `readHomeDatabase` as
+- [x] Yield the remainders in `extractDatabase` after the message loop, and return them from `readHomeDatabase` as
   `remainders` and yield them in `extractHomeDatabase`, each through `toRecord` against the stored event. (R5, R6, R7,
   R8, R10)
-- [ ] Rewrite `reconcile` on `messageSums` and `sessionRemainders` in one `inOneState`, remove `V1_MESSAGES` and
+- [x] Rewrite `reconcile` on `messageSums` and `sessionRemainders` in one `inOneState`, remove `V1_MESSAGES` and
   `reconcilePart`, and write the new 2.x detail in `checkOpenCodeReconciliation`. Update the comments of both and the
   header comment of `opencode.js`. (R9)
-- [ ] Run `npm test` in `agent/`, and again with `HOME` an empty temporary directory: every test passes. (R10, R11)
+- [x] Run `npm test` in `agent/`, and again with `HOME` an empty temporary directory: every test passes. (R10, R11)
 
 ### The documentation
 

@@ -339,7 +339,11 @@ function holdOpenCodeDatabase(path, hold) {
 // plans/025: 1.x over `session`; 2.x over every `session_v2` session, on what
 // extraction reads for it — its 1.x messages (a converted session's 2.x copy
 // lacks its compaction calls' tokens) plus its 2.x-only messages, so a session
-// that resumed under OpenCode 2 is checked too (review finding R3).
+// that resumed under OpenCode 2 is checked too (review finding R3). Bug 0014:
+// OpenCode 2 also adds the usage of a title, a compaction and a generation
+// request to the rollup alone, which the source records as the session's
+// remainder, so the 2.x part adds it and fails only where the messages hold
+// more than the rollup.
 function checkOpenCodeReconciliation(ctx) {
   if (!ctx.ocEnabled || !existsSync(ctx.ocDb)) return null;
   const rec = reconcile(ctx.ocDb);
@@ -348,19 +352,28 @@ function checkOpenCodeReconciliation(ctx) {
   let firstMismatch = null;
   for (const [part, label] of [
     ["v1", "1.x: %s sessions reconcile per-message sums vs rollup columns"],
-    ["v2", "2.x: %s sessions reconcile (1.x messages plus 2.x-only messages vs session_v2 rollups)"],
+    ["v2", "2.x: %s sessions reconcile (1.x messages plus 2.x-only messages plus the remainder vs session_v2 rollups)"],
   ]) {
     const r = rec[part];
     if (!r) continue;
     if (r.ok !== r.total) ok = false;
     firstMismatch ??= r.mismatches[0] ?? null;
     parts.push(label.replace("%s", `${r.ok}/${r.total}`));
+    if (part === "v2") parts.push(remainderDetail(r));
   }
   if (!parts.length) return { ok: false, detail: `no OpenCode tables in ${ctx.ocDb}` };
   return {
     ok,
     detail: parts.join("; ") + (firstMismatch ? ` — first mismatch: ${JSON.stringify(firstMismatch)}` : ""),
   };
+}
+
+function remainderDetail({ remainders, remainderTokens: t }) {
+  const total = t.input + t.output + t.reasoning + t.cache_read + t.cache_write;
+  return (
+    `${remainders} with a remainder of ${total} tokens (input ${t.input}, output ${t.output}, ` +
+    `reasoning ${t.reasoning}, cache read ${t.cache_read}, cache write ${t.cache_write})`
+  );
 }
 
 // The response events summed per agent and model against Junie's own totals

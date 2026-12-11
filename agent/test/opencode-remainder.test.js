@@ -214,7 +214,7 @@ test("a home: a row that cannot be read is left out, and a remainder outside 200
       good("ses_zero", { time_created: 0 }), good("ses_future", { time_created: Date.UTC(2101, 0, 1) }),
       good("ses_number_model", { model: 5 }),
     ],
-    messagesV2: [{ ...message("msg_n", tokens(1, 1)), session_id: "ses_number_model", data: ocData2({ model: OPUS }) }],
+    messagesV2: [{ ...message("msg_n", tokens(1, 1)), session_id: "ses_number_model", data: ocData2({ model: OPUS, tokens: tokens(1, 1) }) }],
   });
   edit(path, "UPDATE session_v2 SET tokens_input = 'many' WHERE id = 'ses_text'");
   edit(path, "UPDATE session_v2 SET tokens_output = 9007199254740993 WHERE id = 'ses_big'");
@@ -308,7 +308,6 @@ const countersOfStored = (e) => countersOf(e);
 
 test("regression: a rollup above its messages is recorded as a remainder, and doctor's check passes", (t) => {
   const box = sandbox(t, EXAMPLE);
-  assert.equal(box.reconciles().code, 1);
   box.sync();
   const [found] = box.remainders();
   assert.equal(found.message_id, "remainder:ses_t");
@@ -332,20 +331,25 @@ test("a remainder that grows is recorded as changed and priced again, and one th
   assert.notEqual(second.cost_usd, first.cost_usd);
 });
 
-test("a remainder falls to zero, and to zero again where the messages come to exceed the rollup, and is kept", (t) => {
+test("a stored remainder whose messages grow to equal the rollup is changed to zero in every counter and kept", (t) => {
   const box = sandbox(t, EXAMPLE);
   box.sync();
   assert.equal(box.remainders().length, 1);
   // The messages grow to equal the rollup.
   edit(box.path, "UPDATE session_message SET data = ?", JSON.stringify(ocData2({ model: SONNET,
     tokens: tokens(7854, 64) })));
-  assert.equal(box.sync().changed, 1);
+  // The message and the remainder are both changed.
+  assert.equal(box.sync().changed, 2);
   assert.deepEqual(countersOfStored(box.remainders()[0]), [0, 0, 0, 0, 0, 0]);
   assert.equal(box.remainders()[0].cost_usd, 0);
-  // They then exceed it.
+});
+
+test("a stored remainder whose session's messages come to exceed its rollup is changed to zero and kept", (t) => {
+  const box = sandbox(t, EXAMPLE);
+  box.sync();
   edit(box.path, "UPDATE session_message SET data = ?", JSON.stringify(ocData2({ model: SONNET,
     tokens: tokens(8000, 64) })));
-  assert.equal(box.sync().changed, 1);
+  assert.equal(box.sync().changed, 2);
   assert.equal(box.remainders().length, 1);
   assert.deepEqual(countersOfStored(box.remainders()[0]), [0, 0, 0, 0, 0, 0]);
   assert.equal(box.reconciles().code, 1);
