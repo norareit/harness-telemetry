@@ -12,22 +12,10 @@ import { loadConfig } from "./config.js";
 import { loadPricing, hasTokens } from "./pricing.js";
 import { LocalStore } from "./local-store.js";
 import { PostgresSink } from "./sink-postgres.js";
-import { extractClaudeCode } from "./sources/claude-code.js";
-import { extractOpenCode } from "./sources/opencode.js";
-import { extractJunie } from "./sources/junie.js";
-import { extractCodex } from "./sources/codex.js";
-import { extractAntigravity } from "./sources/antigravity.js";
 import { scenarioRows } from "./counterfactual.js";
+import { extractAll } from "./extraction.js";
 import { valueAtIngest } from "./valuation.js";
 import { eventKey } from "./record.js";
-
-const SOURCES = {
-  "claude-code": extractClaudeCode,
-  opencode: extractOpenCode,
-  junie: extractJunie,
-  codex: extractCodex,
-  antigravity: extractAntigravity,
-};
 
 // The first sync after feature 0012 reads every transcript again, once, so that
 // the events already stored get a run and a role and the reads of the
@@ -87,62 +75,47 @@ export async function runSync({ full = false, noShip = false } = {}) {
   const invalidated = new Set();
 
   try {
-    for (const [name, extract] of Object.entries(SOURCES)) {
-      const srcCfg = config.sources[name];
-      if (!srcCfg || srcCfg.enabled === false) continue;
+    report.extracted = await extractAll({
+      store,
+      config,
+      full: rereadAll,
+      // One transaction around the whole extraction pass of a source, cursors
+      // included. record() is ~12.5ms per event unbatched because WAL fsyncs
+      // each implicit transaction: a cold start cost 53.7s, of which only ~0.5s
+      // was actually reading the sources. Cursors must be inside the same
+      // transaction — see LocalStore.transactionAsync for why committing them
+      // separately could permanently skip events.
+      transact: (work) => store.transactionAsync(work),
+      onRead: (raw) => {
+        report.reads[store.recordRead({ ...raw, device: config.device })]++;
+      },
+      onEvent: (raw, billing) => {
+        // plans/004: an event is valued ONCE. ingestEvent reuses the stored
+        // valuation when the pricing inputs are unchanged and prices afresh
+        // otherwise — which matters because re-extraction is routine, not
+        // exceptional: `backfill` re-yields the entire history, and OpenCode
+        // re-yields its watermark boundary row on every single run.
+        // Deliberate re-valuation is `harness-usage reprice`, never a side
+        // effect of reading.
+        const key = eventKey(raw);
+        const { priced, frozen } = valueAtIngest({ stored: store.storedEvent(key), pricing, raw, billing });
+        if (frozen) report.frozen++;
 
-      const billing = srcCfg.billing || "free";
-      let count = 0;
-
-      // One transaction around the whole extraction pass, cursors included.
-      // record() is ~12.5ms per event unbatched because WAL fsyncs each implicit
-      // transaction: a cold start cost 53.7s, of which only ~0.5s was actually
-      // reading the sources. Cursors must be inside the same transaction — see
-      // LocalStore.transactionAsync for why committing them separately could
-      // permanently skip events.
-      await store.transactionAsync(async () => {
-        for await (const raw of extract({ store, config, full: rereadAll })) {
-          // A read comes from the same pass over the same lines as the usage
-          // events, under one cursor. It is not priced.
-          if (raw.kind === "read") {
-            report.reads[store.recordRead({ ...raw, device: config.device })]++;
-            continue;
-          }
-          // plans/004: an event is valued ONCE. valueAtIngest reuses the stored
-          // valuation when the pricing inputs are unchanged and prices afresh
-          // otherwise — which matters because re-extraction is routine, not
-          // exceptional: `backfill` re-yields the entire history, and OpenCode
-          // re-yields its watermark boundary row on every single run.
-          // Deliberate re-valuation is `harness-usage reprice`, never a side
-          // effect of reading.
-          const { priced, frozen } = valueAtIngest({ store, pricing, raw, billing });
-          if (frozen) report.frozen++;
-
-          // A zero-token event costs $0 under any rate, so it is not reported (plan 024).
-          if (priced.priced_by === "none" && priced.billing !== "local" && hasTokens(raw)) {
-            report.unpriced.add(`${raw.provider}/${raw.model}`);
-          }
-
-          // Spread the whole priced result: cost, billing, priced_by, and the
-          // applied rate card (cache_model / tier_applied / rate_*). An earlier
-          // version cherry-picked three fields and silently dropped the rest.
-          const state = store.record({
-            ...raw,
-            device: config.device,
-            ...priced,
-          });
-          report.recorded[state]++;
-          // An EXISTING event that re-priced (valueAtIngest did not reuse a
-          // stored valuation, so `frozen` is false) means its pricing inputs
-          // moved. Its scenario rows are keyed off the same event and are now
-          // stale — mark for invalidation. A 'changed' with `frozen` true is a
-          // non-pricing field (project, branch) moving, which scenarios ignore.
-          if (state === "changed" && !frozen) invalidated.add(eventKey(raw));
-          count++;
+        // A zero-token event costs $0 under any rate, so it is not reported (plan 024).
+        if (priced.priced_by === "none" && priced.billing !== "local" && hasTokens(raw)) {
+          report.unpriced.add(`${raw.provider}/${raw.model}`);
         }
-      });
-      report.extracted[name] = count;
-    }
+
+        const state = store.record({ ...raw, device: config.device, ...priced });
+        report.recorded[state]++;
+        // An EXISTING event that re-priced (the stored valuation was not
+        // reused, so `frozen` is false) means its pricing inputs moved. Its
+        // scenario rows are keyed off the same event and are now stale — mark
+        // for invalidation. A 'changed' with `frozen` true is a non-pricing
+        // field (project, branch) moving, which scenarios ignore.
+        if (state === "changed" && !frozen) invalidated.add(key);
+      },
+    });
 
     if (migrating) store.setKV(MIGRATION_KEY, nowEpoch());
 

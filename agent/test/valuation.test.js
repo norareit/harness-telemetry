@@ -65,9 +65,8 @@ test("valuationChanged: identical valuations do not move; cost/billing/null-rate
 
 const PRICING = new Pricing(table({ "anthropic/claude-sonnet-5": { input: 2, output: 10, cache_read: 0.2, cache_write: 2.5 } }), {});
 
-test("valueAtIngest: no stored row prices fresh (frozen=false)", (t) => {
-  const store = withStore(t);
-  const { priced, frozen } = valueAtIngest({ store, pricing: PRICING, raw: event({ input_tokens: 1_000_000 }), billing: "free" });
+test("valueAtIngest: no stored row prices fresh (frozen=false)", () => {
+  const { priced, frozen } = valueAtIngest({ stored: null, pricing: PRICING, raw: event({ input_tokens: 1_000_000 }), billing: "free" });
   assert.equal(frozen, false);
   assert.equal(priced.priced_by, "table");
   assert.equal(priced.cost_usd, 2);
@@ -82,7 +81,7 @@ test("valueAtIngest: unchanged inputs reuse exactly the stored DERIVED_FIELDS", 
     priced_at: "2026-09-01T10:00:05.000Z",
   });
   store.record(ev);
-  const { priced, frozen } = valueAtIngest({ store, pricing: PRICING, raw: ev, billing: "free" });
+  const { priced, frozen } = valueAtIngest({ stored: store.storedEvent(eventKey(ev)), pricing: PRICING, raw: ev, billing: "free" });
   assert.equal(frozen, true);
   const expected = {};
   const made = makeEvent(ev);
@@ -94,7 +93,7 @@ test("valueAtIngest: a pre-freeze row is reused with priced_at still null", (t) 
   const store = withStore(t);
   const ev = event({ cost_usd: 1, priced_by: "table", priced_at: null });
   store.record(ev);
-  const { priced, frozen } = valueAtIngest({ store, pricing: PRICING, raw: ev, billing: "free" });
+  const { priced, frozen } = valueAtIngest({ stored: store.storedEvent(eventKey(ev)), pricing: PRICING, raw: ev, billing: "free" });
   assert.equal(frozen, true);
   assert.equal(priced.priced_at, null);
 });
@@ -103,7 +102,7 @@ test("valueAtIngest: a changed token count re-prices (frozen=false)", (t) => {
   const store = withStore(t);
   const ev = event({ input_tokens: 100, cost_usd: 1, priced_by: "table" });
   store.record(ev);
-  const { frozen } = valueAtIngest({ store, pricing: PRICING, raw: { ...ev, input_tokens: 999 }, billing: "free" });
+  const { frozen } = valueAtIngest({ stored: store.storedEvent(eventKey(ev)), pricing: PRICING, raw: { ...ev, input_tokens: 999 }, billing: "free" });
   assert.equal(frozen, false);
 });
 

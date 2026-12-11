@@ -6,7 +6,7 @@
 // sync.js and cli.js, next to I/O and console.log, and untested — review
 // finding C2 lived there.
 
-import { eventKey, DERIVED_FIELDS } from "./record.js";
+import { DERIVED_FIELDS } from "./record.js";
 
 // Everything a valuation actually depends on. Deliberately NOT the whole source
 // record: project, branch and sidechain can change without affecting cost, and
@@ -38,7 +38,8 @@ function str(v) {
 
 /**
  * Ingest valuation (plans/004): reuse the stored valuation when the pricing
- * inputs are unchanged, otherwise price now. Returns { priced, frozen }.
+ * inputs are unchanged, otherwise price now. `stored` is the stored event, or
+ * null. Returns { priced, frozen }.
  *
  * This is what actually ENFORCES the freeze. Pricing happens in the extraction
  * loop, which runs over every row a source yields — and `backfill` yields all
@@ -62,7 +63,7 @@ function str(v) {
  * Note `billing` is frozen too, since it is part of the valuation. Changing a
  * source's billing in config.json therefore needs an explicit `reprice`.
  */
-export function valueAtIngest({ store, pricing, raw, billing }) {
+export function valueAtIngest({ stored, pricing, raw, billing }) {
   const inputs = {
     provider: raw.provider,
     model: raw.model,
@@ -74,12 +75,11 @@ export function valueAtIngest({ store, pricing, raw, billing }) {
     cache_write_1h_tokens: raw.cache_write_1h_tokens,
   };
 
-  const prev = store.storedEvent(eventKey(raw));
-  if (prev && samePricingInputs(prev, inputs)) {
+  if (stored && samePricingInputs(stored, inputs)) {
     // DERIVED_FIELDS is precisely the valuation: cost, billing, priced_by, the
     // applied rate card, and priced_at.
     const frozen = {};
-    for (const k of DERIVED_FIELDS) frozen[k] = prev[k];
+    for (const k of DERIVED_FIELDS) frozen[k] = stored[k];
     return { priced: frozen, frozen: true };
   }
 

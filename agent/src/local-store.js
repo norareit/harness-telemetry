@@ -167,6 +167,21 @@ export class LocalStore {
    * be stale; Postgres is authoritative for cost.
    */
   record(partial) {
+    const { state, event } = this.#upsertOutbox(partial);
+    this.#archiveIfNew("archived", this.archive, eventKey(event), event);
+    return state;
+  }
+
+  /**
+   * The outbox half of record(), for a rehearsal (`backfill --dry-run`): the
+   * outbox and the archive disagree after this alone, so a caller that keeps
+   * what it wrote must use record().
+   */
+  recordInOutbox(partial) {
+    return this.#upsertOutbox(partial).state;
+  }
+
+  #upsertOutbox(partial) {
     const ev = makeEvent(partial);
     const key = eventKey(ev);
     const payload = JSON.stringify(this.archive.orderFields(ev));
@@ -190,8 +205,7 @@ export class LocalStore {
       )
       .run(key, ev.harness, ev.device, eventDay(ev), ev.ts, payload);
 
-    this.#archiveIfNew("archived", this.archive, key, ev);
-    return state;
+    return { state, event: ev };
   }
 
   /**
