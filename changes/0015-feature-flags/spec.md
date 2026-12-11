@@ -57,10 +57,11 @@ without them.
    no new read.
 8. With `reads` disabled, `harness-usage reads` prints to standard error that the feature is disabled, with the
    configuration file and the key that enables it, prints nothing to standard output, exits with status 1, and does
-   not connect to Postgres. It does so whatever `--since` holds: where the flag is disabled and `--since` is not an
-   ISO 8601 time, the command refuses for the disabled flag, with that message and status 1, and not for the time.
-   With it enabled, the command is that of requirement 6 of unit 0012, and its
-   document is unchanged, with `version` 1.
+   not connect to Postgres. It does so whatever `--since` holds and also without it: where the flag is disabled and
+   `--since` is not an ISO 8601 time or is not given at all, the command refuses for the disabled flag, with that
+   message and status 1, and not for the time. With it enabled, the command is that of requirement 6 of unit 0012,
+   its document is unchanged, with `version` 1, and a call without `--since` stays the usage error with status 2 it
+   is today.
 9. With `reads` disabled, `doctor` leaves out the "reads recorded" check, as it leaves out the check of a source that
    is disabled. With `reads` enabled and the last sync run with it disabled, the check passes with a note that reads
    are recorded from the next sync, and names no call.
@@ -88,8 +89,9 @@ without them.
     it again, which records the reads made meanwhile, and the one after, which records none; a queued read shipped
     while the flag is disabled; and the "reads recorded" check left out, and passing with its note. Tests through the
     command's entry point, as the project's end-to-end tests of the command line are, cover `sync`'s output and
-    `harness-usage reads` with the flag disabled, which exits with status 1 with a valid `--since` and with one that
-    is not an ISO 8601 time, with the same message and nothing on standard output, and `doctor` with the flag missing.
+    `harness-usage reads` with the flag disabled, which exits with status 1 with a valid `--since`, with one that is
+    not an ISO 8601 time and with none, with the same message and nothing on standard output, and `doctor` with the
+    flag missing.
 13. `doctor`'s `feature flags` check also fails when `features` holds a name that the agent does not expect, whatever
     its value, and its detail names every such name, all of them when there are several. Where expected flags also lack
     a boolean, the one detail names those flags and these names. (was BTR1)
@@ -156,13 +158,16 @@ without them.
   seems to: for the runs of this device made while the flag was disabled it would give `reads_recorded` as true and
   no reads. Rejected: answering from Postgres whatever the flag says, which keeps AgentRite's report working on a
   device that does not record, with those empty runs in its figures.
-- **The status of the refusal is 1, whatever `--since` holds.** It is the status the command has today when
+- **The status of the refusal is 1, whatever `--since` holds and without it.** It is the status the command has today
+  when
   Postgres cannot be reached or no DSN is configured, and the decision below has a disabled flag look to AgentRite
-  like Postgres not answering. Status 2 is the command's status for a usage error, as a time that is not ISO 8601,
+  like Postgres not answering. Status 2 is the command's status for a usage error, as a time that is not ISO 8601 or a
+  call without `--since`,
   and a disabled feature is not one: the command was called correctly on a device that does not offer it. Rejected:
   status 2, which `pull-backup` gives when its key is not set; and a status of its own, which nothing that calls the
   command tells apart. The flag is held before the time, so that a device with the flag disabled answers the same
-  whatever `--since` holds, and a caller is not told to correct a time for a command that would refuse anyway.
+  whatever `--since` holds, a call without `--since` included, and a caller is not told to correct or add a time for
+  a command that would refuse anyway. With the flag enabled the two usage errors keep status 2.
 - **The contract with AgentRite is kept.** With the flag enabled nothing AgentRite sees changes: the document, its
   fields and `version` 1 are those of unit 0012, and no field the contract names changes, so `version` is not raised.
   With it disabled AgentRite sees what it sees when Postgres cannot be reached, a reason on standard error and
@@ -183,8 +188,7 @@ without them.
   that when the flag is enabled again is lost: accepted as a limitation, which the README states. How the sync knows
   that the one before it ran with the flag disabled, and whether it reads the sources again in full, is left to the
   plan. Should it read them again, what that does to a stored usage event beyond requirement 7 is what a `backfill`
-  does to it as `master` stands, with bug 0006 implemented: the event keeps its stored `project`, and every other
-  field is taken from the read.
+  does to it as `master` stands, with bug 0006 implemented.
 - **The dashboard is not behind the flag.** The panels are on the server, which a device's file does not reach, and
   they show what is in Postgres from every device. The panels of a run's first call and of a whole run rest on the run
   and the role, which stay on. The panel of the files read most shows the reads recorded, and for a time in which no
