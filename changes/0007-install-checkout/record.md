@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: draft
+status: approved
 timestamp: 2026-12-05T19:26:25Z
 ---
 
@@ -15,5 +15,6 @@ timestamp: 2026-12-05T19:26:25Z
   `origin`. Added R8 on the human's request: before the unit is set to `implemented`, a task unit exists that moves the
   desktop client and the laptop to the new installation. Added the usage decision and two decisions on R7 and R8, and
   narrowed the non-goal on moving the devices. The status stays `draft`
+- 2026-12-11T00:30:56Z [human] approved the spec. The status is `approved`
 
 ## Amendments
