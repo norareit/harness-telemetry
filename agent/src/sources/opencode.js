@@ -51,7 +51,7 @@ import { projectRootOf } from "../project.js";
 import { eventKey, tokenCount } from "../record.js";
 import { relativePath, rootOf } from "../reads-path.js";
 import { classifyReadPart } from "./opencode-reads.js";
-import { COUNTERS, addEvent, emptySums, remainderMessageId, remainderOf, toRecord } from "./opencode-remainder.js";
+import { COUNTERS, emptySums, withEvent, remainderMessageId, remainderOf, toRecord } from "./opencode-remainder.js";
 
 const HARNESS = "opencode";
 // The 1.x keys are the original ones, so nothing is re-read after an upgrade.
@@ -186,12 +186,11 @@ export function rolesOf(db, schema) {
 // `parent_id` and `model` are passed on when they are text and read as NULL otherwise. The one guard serves the
 // device's database and a home's.
 const ROLLUP_COLUMNS = Object.keys(COUNTERS);
+const integerWithin = (column, low) =>
+  `typeof(${column}) = 'integer' AND ${column} BETWEEN ${low} AND ${Number.MAX_SAFE_INTEGER}`;
 const SESSION_V2_GUARD = `typeof(id) = 'text'
-  AND typeof(time_created) = 'integer' AND time_created BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER}
-  ${ROLLUP_COLUMNS.map(
-    (column) =>
-      `AND typeof(${column}) = 'integer' AND ${column} BETWEEN -${Number.MAX_SAFE_INTEGER} AND ${Number.MAX_SAFE_INTEGER}`,
-  ).join("\n  ")}`;
+  AND ${integerWithin("time_created", 0)}
+  ${ROLLUP_COLUMNS.map((column) => `AND ${integerWithin(column, -Number.MAX_SAFE_INTEGER)}`).join("\n  ")}`;
 const SESSION_V2_QUERY = `SELECT id, time_created, ${ROLLUP_COLUMNS.join(", ")},
     CASE WHEN typeof(directory) = 'text' THEN directory END AS directory,
     CASE WHEN typeof(parent_id) = 'text' THEN parent_id END AS parent_id,
@@ -225,11 +224,8 @@ function messageSums(db, schema, roles, { home = false } = {}) {
     for (const row of db.prepare(query).all(0)) {
       const event = toEvent(row, part, roles);
       if (!event || (home && !wellFormed(event))) continue;
-      const counted = emptySums();
-      for (const field of Object.keys(counted)) counted[field] = tokenCount(event[field]);
-      const total = sums[part].get(row.session_id) ?? emptySums();
-      addEvent(total, counted);
-      sums[part].set(row.session_id, total);
+      const counted = Object.fromEntries(Object.keys(emptySums()).map((field) => [field, tokenCount(event[field])]));
+      sums[part].set(row.session_id, withEvent(sums[part].get(row.session_id) ?? emptySums(), counted));
     }
   }
   return sums;
@@ -242,11 +238,10 @@ function messageSums(db, schema, roles, { home = false } = {}) {
  */
 function sessionRemainders(db, sums) {
   return db.prepare(SESSION_V2_QUERY).all().map((row) => {
-    const messages = emptySums();
-    for (const part of ["v1", "v2"]) {
-      const sessionSums = sums[part].get(row.id);
-      if (sessionSums) addEvent(messages, sessionSums);
-    }
+    const messages = ["v1", "v2"].reduce(
+      (total, part) => withEvent(total, sums[part].get(row.id) ?? emptySums()),
+      emptySums(),
+    );
     return { row, sums: messages, remainder: remainderOf(row, messages) };
   });
 }
@@ -557,7 +552,8 @@ async function* extractHomeDatabase({ store, full, input, detectRoot }) {
  *
  * `remainders`: the well-formed remainder events of its 2.x sessions (bug 0014), read in one state of the database.
  *
- * @returns {{events: object[], remainders: object[], watermarks: {v1: number|null, v2: number|null}, branchless: boolean}}
+ * @returns {{events: object[], remainders: object[], watermarks: {v1: number|null, v2: number|null},
+ *   branchless: boolean}}
  */
 export function readHomeDatabase(dbPath, since = {}, sinceRead = {}, { detectRoot = true } = {}) {
   const db = new DatabaseSync(dbPath, { readOnly: true });
@@ -704,16 +700,11 @@ export function listModels(dbPath) {
   return [...combos].map((c) => c.split("\t"));
 }
 
-// The counters as `doctor` names them, from an event's token fields or from a rollup row.
-const DOCTOR_COUNTERS = {
-  input: ["tokens_input", "input_tokens"],
-  output: ["tokens_output", "output_tokens"],
-  reasoning: ["tokens_reasoning", "reasoning_tokens"],
-  cache_read: ["tokens_cache_read", "cache_read_tokens"],
-  cache_write: ["tokens_cache_write", "cache_write_5m_tokens"],
-};
-const ofRollup = (row) => Object.fromEntries(Object.entries(DOCTOR_COUNTERS).map(([name, [column]]) => [name, row[column]]));
-const ofSums = (sums) => Object.fromEntries(Object.entries(DOCTOR_COUNTERS).map(([name, [, field]]) => [name, sums[field]]));
+// The counters as `doctor` names them (the rollup column without `tokens_`), from a rollup row or from event fields.
+const doctorName = (column) => column.replace(/^tokens_/, "");
+const ofRollup = (row) => Object.fromEntries(Object.keys(COUNTERS).map((column) => [doctorName(column), row[column]]));
+const ofSums = (sums) =>
+  Object.fromEntries(Object.entries(COUNTERS).map(([column, field]) => [doctorName(column), sums[field]]));
 
 /**
  * Read-only helper for `doctor`, in one state of the database: per-session sums
@@ -751,7 +742,8 @@ function reconcileV1(db, sums) {
   for (const session of sessions) {
     const got = ofSums(sums.get(session.id) ?? emptySums());
     const want = ofRollup(session);
-    if (!Object.keys(got).every((name) => got[name] === want[name])) mismatches.push({ session: session.id, got, want });
+    const reconciles = Object.keys(got).every((name) => got[name] === want[name]);
+    if (!reconciles) mismatches.push({ session: session.id, got, want });
   }
   return { total: sessions.length, ok: sessions.length - mismatches.length, mismatches };
 }
@@ -760,7 +752,7 @@ function reconcileV2(db, sums) {
   const entries = sessionRemainders(db, sums);
   const unreadable = db.prepare(UNREADABLE_SESSIONS_QUERY).all();
   const mismatches = [];
-  const remainderTokens = Object.fromEntries(Object.keys(DOCTOR_COUNTERS).map((name) => [name, 0]));
+  const remainderTokens = Object.fromEntries(Object.keys(COUNTERS).map((column) => [doctorName(column), 0]));
   let remainders = 0;
   for (const { row, sums: messages, remainder } of entries) {
     if (!remainder) {

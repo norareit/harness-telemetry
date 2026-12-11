@@ -6,7 +6,8 @@
 import { hasTokens } from "../pricing.js";
 import { samePricingInputs } from "../valuation.js";
 
-// Each rollup column of `session_v2` and the field of the event it fills. OpenCode has no cache TTL, so its cache
+// Each rollup column of `session_v2` and the field of the event it fills. The one table of the mapping: `doctor` names
+// a counter by its column without the `tokens_` prefix. OpenCode has no cache TTL, so its cache
 // write is the 5-minute one, as for a message.
 export const COUNTERS = {
   tokens_input: "input_tokens",
@@ -21,10 +22,9 @@ const TOKEN_FIELDS = [...Object.values(COUNTERS), "cache_write_1h_tokens"];
 /** The token fields of an event, all 0. */
 export const emptySums = () => Object.fromEntries(TOKEN_FIELDS.map((field) => [field, 0]));
 
-/** Adds the token fields of `event` to `sums`, which it mutates. */
-export function addEvent(sums, event) {
-  for (const field of TOKEN_FIELDS) sums[field] += event[field];
-}
+/** The sums with the token fields of `event` added: a new object, `sums` is left as it was. */
+export const withEvent = (sums, event) =>
+  Object.fromEntries(TOKEN_FIELDS.map((field) => [field, sums[field] + event[field]]));
 
 /**
  * The token fields of the rollup less `sums`, or null where the sums exceed the rollup in any counter. All 0 where

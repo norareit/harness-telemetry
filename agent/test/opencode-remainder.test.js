@@ -14,7 +14,7 @@ import {
   extractOpenCode, readHomeDatabase, reconcile, remainderEvents, rolesOf, schemaOf,
 } from "../src/sources/opencode.js";
 import {
-  addEvent, emptySums, remainderMessageId, remainderOf, toRecord,
+  emptySums, remainderMessageId, remainderOf, toRecord, withEvent,
 } from "../src/sources/opencode-remainder.js";
 import { event, ocData1, ocData2, openCodeDb, readOutbox, scratch } from "./helpers.js";
 
@@ -65,9 +65,9 @@ async function collect(generator) {
   for await (const item of generator) out.push(item);
   return out;
 }
-const remaindersOf = (events) => events.filter((e) => e.message_id.startsWith("remainder:"));
-const countersOf = (e) => [e.input_tokens, e.output_tokens, e.reasoning_tokens, e.cache_read_tokens,
-  e.cache_write_5m_tokens, e.cache_write_1h_tokens];
+const remaindersOf = (events) => events.filter((item) => item.message_id.startsWith("remainder:"));
+const countersOf = (item) => [item.input_tokens, item.output_tokens, item.reasoning_tokens,
+  item.cache_read_tokens, item.cache_write_5m_tokens, item.cache_write_1h_tokens];
 const edit = (path, sql, ...params) => {
   const db = new DatabaseSync(path);
   try {
@@ -91,12 +91,14 @@ test("remainderOf: the rollup less the sums, null where the sums exceed it in an
   assert.equal(remainderOf(rollup(99, 99), sums), null);
 });
 
-test("emptySums and addEvent sum the five token fields of events", () => {
-  const sums = emptySums();
-  addEvent(sums, event({ input_tokens: 1, output_tokens: 2, reasoning_tokens: 3, cache_read_tokens: 4,
+test("emptySums and withEvent sum the token fields of events into a new object", () => {
+  const empty = emptySums();
+  const sums = withEvent(empty, event({ input_tokens: 1, output_tokens: 2, reasoning_tokens: 3, cache_read_tokens: 4,
     cache_write_5m_tokens: 5 }));
-  addEvent(sums, event({ input_tokens: 10 }));
-  assert.deepEqual(countersOf(sums), [11, 2, 3, 4, 5, 0]);
+  const more = withEvent(sums, event({ input_tokens: 10 }));
+  assert.deepEqual(countersOf(more), [11, 2, 3, 4, 5, 0]);
+  assert.deepEqual(countersOf(sums), [1, 2, 3, 4, 5, 0]);
+  assert.deepEqual(countersOf(empty), [0, 0, 0, 0, 0, 0]);
 });
 
 test("remainderMessageId: derived from the session alone, and no message id of OpenCode can equal it", () => {
@@ -140,11 +142,13 @@ test("a session with a title: one remainder event with the session's fields, and
     assert.deepEqual([found.provider, found.model], ["anthropic", "claude-sonnet-5"]);
     assert.deepEqual(countersOf(found), [448, 10, 2, 473, 2, 0]);
     // The message is recorded as before.
-    assert.deepEqual(events.filter((e) => e.message_id === "msg_a").map((e) => countersOf(e)),
+    assert.deepEqual(events.filter((item) => item.message_id === "msg_a").map(countersOf),
       [[100, 10, 5, 1000, 50, 0]]);
 
     const again = remaindersOf(await collect(extractOpenCode({ store: storeIn(), config: config(path) })));
     assert.deepEqual(again, [found]);
+    const { v2 } = reconcile(path);
+    assert.deepEqual([v2.total, v2.ok, v2.remainders], [1, 1, 1]);
   });
 
 test("a session whose rollup equals its messages, and one whose messages exceed it, have no remainder event",
@@ -160,6 +164,7 @@ test("a session whose rollup equals its messages, and one whose messages exceed 
     const events = await collect(extractOpenCode({ store: storeIn(), config: config(path) }));
     assert.deepEqual(remaindersOf(events), []);
     assert.equal(events.length, 2);
+    assert.deepEqual(reconcile(path).v2.mismatches.map((mismatch) => mismatch.session), ["ses_over"]);
   });
 
 test("a session's model is the session's, else the latest assistant message that names one, else none", async () => {
@@ -191,9 +196,11 @@ test("a converted session whose 2.x rollup exceeds its 1.x messages gains a rema
     messagesV2: [{ ...message("msg_c", tokens(0, 0)), session_id: "ses_c" }],
   });
   const events = await collect(extractOpenCode({ store: storeIn(), config: config(path) }));
-  assert.deepEqual(events.map((e) => e.message_id).sort(), ["msg_c", "remainder:ses_c"]);
+  assert.deepEqual(events.map((item) => item.message_id).sort(), ["msg_c", "remainder:ses_c"]);
   assert.deepEqual(countersOf(remaindersOf(events)[0]), [48, 0, 0, 0, 0, 0]);
-  assert.deepEqual(countersOf(events.find((e) => e.message_id === "msg_c")), [100, 10, 5, 1000, 50, 0]);
+  assert.deepEqual(countersOf(events.find((item) => item.message_id === "msg_c")), [100, 10, 5, 1000, 50, 0]);
+  const { v1, v2 } = reconcile(path);
+  assert.deepEqual([v1.ok, v1.total, v2.ok, v2.total, v2.remainders], [1, 1, 1, 1, 1]);
 });
 
 // --- the home of a device ------------------------------------------------------------------------------------------
@@ -214,20 +221,28 @@ test("a home: a row that cannot be read is left out, and a remainder outside 200
       good("ses_zero", { time_created: 0 }), good("ses_future", { time_created: Date.UTC(2101, 0, 1) }),
       good("ses_number_model", { model: 5 }),
     ],
-    messagesV2: [{ ...message("msg_n", tokens(1, 1)), session_id: "ses_number_model", data: ocData2({ model: OPUS, tokens: tokens(1, 1) }) }],
+    messagesV2: [{
+      ...message("msg_n", tokens(1, 1), { model: OPUS }), session_id: "ses_number_model",
+    }],
   });
   edit(path, "UPDATE session_v2 SET tokens_input = 'many' WHERE id = 'ses_text'");
   edit(path, "UPDATE session_v2 SET tokens_output = 9007199254740993 WHERE id = 'ses_big'");
   edit(path, "UPDATE session_v2 SET time_created = 'yesterday' WHERE id = 'ses_time_text'");
   edit(path, "UPDATE session_v2 SET time_created = 1.5 WHERE id = 'ses_time_real'");
 
+  // The check counts the four rows that cannot be read, and the sessions whose remainder a home does not keep reconcile.
+  const { v2 } = reconcile(path);
+  assert.deepEqual([v2.total, v2.ok], [8, 4]);
+  assert.deepEqual(v2.mismatches.map((mismatch) => mismatch.session).sort(),
+    ["ses_big", "ses_text", "ses_time_real", "ses_time_text"]);
+
   const read = readHomeDatabase(path);
-  assert.deepEqual(read.remainders.map((e) => e.session_id).sort(), ["ses_good", "ses_number_model"]);
-  assert.equal(read.remainders.find((e) => e.session_id === "ses_number_model").model, "claude-opus-5");
+  assert.deepEqual(read.remainders.map((item) => item.session_id).sort(), ["ses_good", "ses_number_model"]);
+  assert.equal(read.remainders.find((item) => item.session_id === "ses_number_model").model, "claude-opus-5");
 
   const events = await collect(extractOpenCode({ store: storeIn(), config: config(join(mkTmp(), "none.db"),
     [{ home, project: "/p/x" }]) }));
-  assert.deepEqual(remaindersOf(events).map((e) => [e.session_id, e.project]).sort(),
+  assert.deepEqual(remaindersOf(events).map((item) => [item.session_id, item.project]).sort(),
     [["ses_good", "/p/x"], ["ses_number_model", "/p/x"]]);
 });
 
@@ -278,9 +293,9 @@ test("the messages and the rollup of a remainder come from one state of the data
 
 // --- the sync, through the command ---------------------------------------------------------------------------------
 
-function sandbox(t, spec, { billing = "api" } = {}) {
+function sandbox(context, spec, { billing = "api" } = {}) {
   const work = scratch();
-  t.after(() => work.cleanup());
+  context.after(() => work.cleanup());
   const path = openCodeDb(join(work.dir, "opencode.db"), spec);
   work.writeConfig({
     sources: {
@@ -304,21 +319,20 @@ function sandbox(t, spec, { billing = "api" } = {}) {
   return { work, path, sync, remainders, archived, reconciles };
 }
 
-const countersOfStored = (e) => countersOf(e);
 
-test("regression: a rollup above its messages is recorded as a remainder, and doctor's check passes", (t) => {
-  const box = sandbox(t, EXAMPLE);
+test("regression: a rollup above its messages is recorded as a remainder, and doctor's check passes", (context) => {
+  const box = sandbox(context, EXAMPLE);
   box.sync();
   const [found] = box.remainders();
   assert.equal(found.message_id, "remainder:ses_t");
-  assert.deepEqual(countersOfStored(found), [477, 49, 0, 0, 0, 0]);
+  assert.deepEqual(countersOf(found), [477, 49, 0, 0, 0, 0]);
   const check = box.reconciles();
   assert.equal(check.code, 0, check.stdout + check.stderr);
   assert.match(check.stdout, /2\.x: 1\/1 sessions reconcile/);
 });
 
-test("a remainder that grows is recorded as changed and priced again, and one that is unchanged is not", (t) => {
-  const box = sandbox(t, EXAMPLE);
+test("a remainder that grows is recorded as changed and priced again, and one that is unchanged is not", (context) => {
+  const box = sandbox(context, EXAMPLE);
   box.sync();
   const [first] = box.remainders();
   const quiet = box.sync();
@@ -329,10 +343,11 @@ test("a remainder that grows is recorded as changed and priced again, and one th
   const [second] = box.remainders();
   assert.equal(second.input_tokens, 577);
   assert.notEqual(second.cost_usd, first.cost_usd);
+  assert.equal(box.reconciles().code, 0);
 });
 
-test("a stored remainder whose messages grow to equal the rollup is changed to zero in every counter and kept", (t) => {
-  const box = sandbox(t, EXAMPLE);
+test("a stored remainder whose messages grow to equal the rollup is changed to zero in every counter and kept", (context) => {
+  const box = sandbox(context, EXAMPLE);
   box.sync();
   assert.equal(box.remainders().length, 1);
   // The messages grow to equal the rollup.
@@ -340,23 +355,24 @@ test("a stored remainder whose messages grow to equal the rollup is changed to z
     tokens: tokens(7854, 64) })));
   // The message and the remainder are both changed.
   assert.equal(box.sync().changed, 2);
-  assert.deepEqual(countersOfStored(box.remainders()[0]), [0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(countersOf(box.remainders()[0]), [0, 0, 0, 0, 0, 0]);
   assert.equal(box.remainders()[0].cost_usd, 0);
+  assert.equal(box.reconciles().code, 0);
 });
 
-test("a stored remainder whose session's messages come to exceed its rollup is changed to zero and kept", (t) => {
-  const box = sandbox(t, EXAMPLE);
+test("a stored remainder whose session's messages come to exceed its rollup is changed to zero and kept", (context) => {
+  const box = sandbox(context, EXAMPLE);
   box.sync();
   edit(box.path, "UPDATE session_message SET data = ?", JSON.stringify(ocData2({ model: SONNET,
     tokens: tokens(8000, 64) })));
   assert.equal(box.sync().changed, 2);
   assert.equal(box.remainders().length, 1);
-  assert.deepEqual(countersOfStored(box.remainders()[0]), [0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(countersOf(box.remainders()[0]), [0, 0, 0, 0, 0, 0]);
   assert.equal(box.reconciles().code, 1);
 });
 
-test("a session with no remainder, and one whose messages exceed its rollup, record no remainder", (t) => {
-  const box = sandbox(t, {
+test("a session with no remainder, and one whose messages exceed its rollup, record no remainder", (context) => {
+  const box = sandbox(context, {
     v1: false, v2: true,
     sessionsV2: [session({ id: "ses_equal", ...rollup(10, 1) }), session({ id: "ses_over", ...rollup(9, 1) })],
     messagesV2: [
@@ -366,10 +382,14 @@ test("a session with no remainder, and one whose messages exceed its rollup, rec
   });
   box.sync();
   assert.deepEqual(box.remainders(), []);
+  // The session whose messages exceed its rollup fails the check, and names it.
+  const check = box.reconciles();
+  assert.equal(check.code, 1);
+  assert.match(check.stdout, /1\/2 sessions reconcile.*"ses_over"/);
 });
 
-test("a session whose model changes with its tokens the same is changed to the new model and priced again", (t) => {
-  const box = sandbox(t, EXAMPLE);
+test("a session whose model changes with its tokens the same is changed to the new model and priced again", (context) => {
+  const box = sandbox(context, EXAMPLE);
   box.sync();
   const [before] = box.remainders();
   edit(box.path, "UPDATE session_v2 SET model = ?", JSON.stringify(OPUS));
@@ -377,11 +397,12 @@ test("a session whose model changes with its tokens the same is changed to the n
   const [after] = box.remainders();
   assert.equal(after.model, "claude-opus-5");
   assert.notEqual(after.cost_usd, before.cost_usd);
-  assert.deepEqual(countersOfStored(after), countersOfStored(before));
+  assert.deepEqual(countersOf(after), countersOf(before));
+  assert.equal(box.reconciles().code, 0);
 });
 
-test("messages and a rollup that grow by the same tokens record the message and leave the remainder as stored", (t) => {
-  const box = sandbox(t, EXAMPLE);
+test("messages and a rollup that grow by the same tokens record the message and leave the remainder as stored", (context) => {
+  const box = sandbox(context, EXAMPLE);
   box.sync();
   const [before] = box.remainders();
   const archivedBefore = box.archived().length;
@@ -394,18 +415,20 @@ test("messages and a rollup that grow by the same tokens record the message and 
   assert.deepEqual([run.added, run.changed], [1, 0]);
   assert.deepEqual(box.remainders(), [before]);
   assert.equal(box.archived().length, archivedBefore);
+  assert.equal(box.reconciles().code, 0);
 });
 
-test("a rollup raised with no message updated is recorded by the next ordinary sync", (t) => {
-  const box = sandbox(t, EXAMPLE);
+test("a rollup raised with no message updated is recorded by the next ordinary sync", (context) => {
+  const box = sandbox(context, EXAMPLE);
   box.sync();
   edit(box.path, "UPDATE session_v2 SET tokens_cache_read = 300");
   assert.equal(box.sync().changed, 1);
   assert.equal(box.remainders()[0].cache_read_tokens, 300);
+  assert.equal(box.reconciles().code, 0);
 });
 
-test("a session with no model is recorded with a null provider and model, and reported as unpriced", (t) => {
-  const box = sandbox(t, {
+test("a session with no model is recorded with a null provider and model, and reported as unpriced", (context) => {
+  const box = sandbox(context, {
     ...EXAMPLE,
     sessionsV2: [session({ model: null, ...rollup(7854, 64) })],
     messagesV2: [message("msg_a", tokens(7377, 15), { model: {} })],
@@ -413,8 +436,9 @@ test("a session with no model is recorded with a null provider and model, and re
   const run = box.sync();
   const [found] = box.remainders();
   assert.deepEqual([found.provider, found.model], [null, null]);
-  assert.deepEqual(countersOfStored(found), [477, 49, 0, 0, 0, 0]);
+  assert.deepEqual(countersOf(found), [477, 49, 0, 0, 0, 0]);
   assert.match(run.stdout, /unpriced models: null\/null/);
+  assert.equal(box.reconciles().code, 0);
 });
 
 // --- doctor --------------------------------------------------------------------------------------------------------
@@ -423,7 +447,8 @@ test("reconcile: the messages plus the remainder against the rollup, with the se
   const path = dbPath({
     ...TITLED,
     sessionsV2: [
-      ...TITLED.sessionsV2, session({ id: "ses_equal", ...rollup(10, 1) }), session({ id: "ses_over", ...rollup(9, 1) }),
+      ...TITLED.sessionsV2, session({ id: "ses_equal", ...rollup(10, 1) }),
+      session({ id: "ses_over", ...rollup(9, 1) }),
       session({ id: "ses_unreadable", ...rollup(0, 0) }),
     ],
     messagesV2: [
@@ -438,10 +463,10 @@ test("reconcile: the messages plus the remainder against the rollup, with the se
   assert.deepEqual([v2.total, v2.ok], [4, 2]);
   assert.equal(v2.remainders, 1);
   assert.deepEqual(v2.remainderTokens, { input: 448, output: 10, reasoning: 2, cache_read: 473, cache_write: 2 });
-  assert.deepEqual(v2.mismatches.map((m) => m.session).sort(), ["ses_over", "ses_unreadable"]);
-  const over = v2.mismatches.find((m) => m.session === "ses_over");
+  assert.deepEqual(v2.mismatches.map((mismatch) => mismatch.session).sort(), ["ses_over", "ses_unreadable"]);
+  const over = v2.mismatches.find((mismatch) => mismatch.session === "ses_over");
   assert.deepEqual([over.got.input, over.want.input], [10, 9]);
-  assert.equal(v2.mismatches.find((m) => m.session === "ses_unreadable").unreadable, true);
+  assert.equal(v2.mismatches.find((mismatch) => mismatch.session === "ses_unreadable").unreadable, true);
 });
 
 test("reconcile: the 1.x part counts a message as extraction stores it", () => {

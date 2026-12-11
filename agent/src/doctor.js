@@ -368,11 +368,11 @@ function checkOpenCodeReconciliation(ctx) {
   };
 }
 
-function remainderDetail({ remainders, remainderTokens: t }) {
-  const total = t.input + t.output + t.reasoning + t.cache_read + t.cache_write;
+function remainderDetail({ remainders, remainderTokens: tokens }) {
+  const total = Object.values(tokens).reduce((sum, count) => sum + count, 0);
   return (
-    `${remainders} with a remainder of ${total} tokens (input ${t.input}, output ${t.output}, ` +
-    `reasoning ${t.reasoning}, cache read ${t.cache_read}, cache write ${t.cache_write})`
+    `${remainders} with a remainder of ${total} tokens (input ${tokens.input}, output ${tokens.output}, ` +
+    `reasoning ${tokens.reasoning}, cache read ${tokens.cache_read}, cache write ${tokens.cache_write})`
   );
 }
 
