@@ -102,10 +102,14 @@ so the reads grow more slowly than the usage the server already holds.
   says that none was recorded, not that the run read nothing: a read of an image or a PDF is never recorded, and a
   read that completes after the sync that shipped the run's usage comes with a later one
 * `first_call_input_tokens` is the input, cache read and cache write tokens of the run's first call to the model, which
-  is its first usage event
+  is its first usage event. The exception: where the first usage event of an OpenCode run is a message of several
+  steps, it is the input of the last of those steps and not of the first
 * `path` is relative to `project` when the file lies inside it, and absolute otherwise. A file under the run's project
   directory of requirement 2 lies inside `project`, also when the run came from an extra home whose files lie under
-  the container's working directory. `whole` and `tokens` are those of requirements 1 and 2
+  the container's working directory. `tokens` is that of requirement 1
+* `whole` is true when the read returned the whole file, by the test of requirement 2. The exception: an OpenCode read
+  of a file with a line longer than 2,000 characters, which OpenCode shortens without reporting the result as
+  truncated, can be `whole` without the whole file
 * A field this document does not name may be added without a new `version`. A change to a field it names raises
   `version`, since AgentRite refuses a version it does not know
 
@@ -127,7 +131,11 @@ so the reads grow more slowly than the usage the server already holds.
   this spec gives the names the agent stores, and its example's `claude` is only an example. 0150 makes a path
   relative to `project` when the file lies inside it. A run from an extra home has a `project` that is a path or label
   of the device, while its files lie under the container's working directory, so requirement 2 maps that directory
-  to `project`: a file under it is the same file under `project`, and its path is relative under both contracts
+  to `project`: a file under it is the same file under `project`, and its path is relative under both contracts.
+  The two exceptions the contract states, for `first_call_input_tokens` and for `whole`, are not in 0150, which is
+  left as approved: neither falls in what its report is for, since AgentRite's instruction files have no line longer
+  than 2,000 characters and no OpenCode message of several steps has been seen. Should either occur, aligning 0150 is
+  a change to AgentRite then
 - The estimate of 4 characters per token is the rule AgentRite uses too. No tokenizer covers every model the
   harnesses use
 - A read counts the characters the tool returned into the context, not the file's own text. That is what the run took
@@ -148,8 +156,9 @@ so the reads grow more slowly than the usage the server already holds.
   agent read its instructions after the first call, as Codex and Junie do, shows less in its first call than one that
   loads them before it, for the same instructions. The README and the dashboard say so where they show the figures
 - A run's first call is its first usage event, which is what the agent stores. For OpenCode a usage event is a
-  message, and a message holds one step, one call to the model: in the 1.x database of the desktop client, none of
-  9,266 messages with a step's usage had more than one. Should a message hold several steps, OpenCode keeps the
+  message, and in what was observed a message holds one step, one call to the model: in the 1.x database of the
+  desktop client, none of 9,266 messages with a step's usage had more than one. OpenCode does not guarantee it. Should
+  a message hold several steps, OpenCode keeps the
   tokens of the last of them on the message, and its usage event gives that step's input and not the first's. That
   is accepted as a limitation and the README says so. Reading OpenCode's usage per step was rejected, as a change to
   how its usage is recorded for a case not seen

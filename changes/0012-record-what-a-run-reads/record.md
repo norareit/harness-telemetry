@@ -59,3 +59,8 @@ timestamp: 2026-12-10T12:44:13Z
   `13e8ecc` as a delta from `6b6d119`. Returned `F3` and `F6` in
   `.reviews/0012-record-what-a-run-reads/spec-review-2026-12-11T000358Z-openai-gpt-6.2-sol.md`. Did not independently
   check the OpenCode sample count, copied or live harness payloads, or OpenCode 2.x read parts or conversion.
+- 2026-12-11T00:07:14Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on the human's decision on the second
+  delta spec review, revised `spec.md`: the contract states the exceptions of `F3` and `F6` where it defines
+  `first_call_input_tokens` and `whole`, the one-step OpenCode message is worded as an observation and not a guarantee,
+  and a decision records that AgentRite's approved unit 0150 is left as it is, since neither exception falls in what its
+  report is for. The status stays `draft`
