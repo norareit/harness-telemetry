@@ -79,5 +79,19 @@ timestamp: 2026-12-11T10:45:10Z
   are in `.reviews/0015-feature-flags/review-2026-12-11T121001Z-openai-gpt-6.2-sol.md`. The agent suite passed with 555
   tests, also with an empty HOME. Did not verify live Postgres or Grafana, AgentRite unit 0150 against this agent, or
   the live configuration
+- 2026-12-11T12:11:43Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted by the definition of the
+  orchestrator, not by a decision of the human, and fixed in `0ebb694`: `S2` (the option parser no longer rejects a
+  `--since` of `reads` before the flag is held; tests for `-bad` and a bare `--since`, with status 1 when disabled and 2
+  when enabled), `S3` (`features` is taken from the file as it holds it, so `__proto__` is named; the two new tests fail
+  without the source change), `P1` (the unknown-name sync test compares stored events and read payloads), `C1` (the long
+  lines are wrapped) and `C2` (one `flagValue` lookup for the reading of a flag and for the check). The suite reported
+  557 passed and 0 failed on `0ebb694`, also with an empty `HOME`, and the change check passes
+- 2026-12-11T12:11:43Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, proposed to decline `S1`: R7 says
+  the sync prices no stored event again, which holds for an event whose pricing inputs are unchanged, as `ingestEvent`
+  keeps the stored valuation then. The reviewer's case changed the token count in the source itself, so the inputs
+  changed, and the spec's decision says a re-read does to a stored event what a backfill does as master stands
+- 2026-12-11T12:11:44Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, proposed to decline `P2`:
+  `featureEnabled` is a lookup by name with the one caller naming `reads`, and a membership test in it would add a check
+  with no case that reaches it; the list drives `doctor`, which is the consumer that iterates over it
 
 ## Amendments
