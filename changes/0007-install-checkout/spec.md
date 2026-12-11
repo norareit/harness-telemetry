@@ -54,9 +54,28 @@ human after a merge. The units name that path, and the README and `AGENTS.md` de
    that updating the clone is the human's step.
 6. The install tests check that each shipped unit and the plist run the agent from the clone's path, so a unit that
    names the development checkout again fails the suite.
+7. `harness-usage doctor` has a check that fails when the agent it runs is not in the installation it is meant to be
+   (was BTR1):
+   * It fails when the directory the running agent is in is not a git clone with `master` checked out, and names the
+     directory and what is checked out there
+   * It fails when the clone's `master` is behind the `master` of its `origin`, and names both commits
+   * When `origin` cannot be read, it does not fail on that alone, and its detail says that the comparison was skipped
+     and why
+   * The README's list of `doctor` checks describes it, and the README's steps of R3 and R4 end with it passing
+   * The unit suite has tests over throwaway repositories for a clone on `master` and level with `origin`, which passes,
+     for a checkout on another branch, for a clone behind `origin`, both of which fail, and for an `origin` that cannot
+     be read
+8. Before the unit is set to `implemented`, a task unit exists in `changes/` whose record describes moving the human's
+   desktop client and laptop to the new installation, by the README's steps of R4, and checking on each that
+   `harness-usage doctor` passes, the check of R7 included. The task is carried out after this unit is reviewed and
+   merged, by the rule that a change is put to use only after review.
 
 ## Decisions
 
+* **Usage.** The maintainer installs and updates the agent on each of their own devices, the desktop client with the
+  development checkout and the laptop, and works on units in the development checkout meanwhile. The requirements hold
+  for that one user on their own devices. The clone guards against mistakes, such as an agent switching the
+  development checkout to a branch, and not against someone who edits the clone or the units on purpose.
 * **A clone, not a git worktree.** A worktree shares the development repository and cannot check out `master` while
   the development checkout has it checked out, so it would have to run detached and be moved by a command that is
   easy to get wrong. A clone has `master` checked out, updates with `git pull --ff-only`, which refuses anything
@@ -69,19 +88,25 @@ human after a merge. The units name that path, and the README and `AGENTS.md` de
   apart from the agent's data in `~/.local/share/harness-usage`, so removing one never touches the other. The path is
   the default the units name; a device that installs elsewhere edits them, as the README already says for the
   repository's path today.
+* **The check of R7 compares with `origin`, read without fetching into the clone.** `origin` is the development
+  checkout on a device that has one, and the remote otherwise, so it is where `master` is merged. Reading it changes
+  nothing in the clone. An unreadable `origin`, such as a remote while the device is offline, skips the comparison
+  rather than failing, so that `doctor` stays usable without network. Rejected: comparing with a path set in the
+  config, which would be a second place to name the development checkout.
+* **The installation of the devices is a task of its own (R8).** Installing on them puts the change to use, which the
+  project allows only after the review and the human's decisions on its findings, so it cannot be part of this unit's
+  implementation. Requiring the task before the unit is `implemented` keeps the move from being forgotten.
 * **No command of the agent's own for updating.** The update is a pull and, now and then, `npm ci` and re-copying
   units: three commands the README lists. A command for it would need tests and a second way to fail, for a step that
   is run a few times a month.
 
 ## Non-goals
 
-* Moving the desktop client and the laptop to the new installation. The human does that with the README's steps,
-  after the unit is reviewed and merged.
+* Moving the desktop client and the laptop to the new installation. This unit only requires the task that does it
+  (R8), which is carried out after this unit is reviewed and merged.
 * Releases, tags or version numbers for the agent.
 * The server's stack in `server/`, which is deployed by its own steps.
 
 ## Beyond the request
 
-1. A `doctor` check that fails when the running agent is not in a clone on `master`, or is behind the development
-   checkout's `master`. It costs a check that reads git state and its tests. Without it, an installation that drifts
-   is noticed only by its behaviour.
+1. BTR1: taken, now R7
