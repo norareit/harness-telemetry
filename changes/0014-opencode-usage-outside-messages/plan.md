@@ -202,7 +202,7 @@ the fix changes are updated there in the same commit, and import nothing new.
 
 ### The documentation
 
-- [ ] In the README's OpenCode paragraph, state that OpenCode 2 adds the usage of a session's title, compaction and
+- [x] In the README's OpenCode paragraph, state that OpenCode 2 adds the usage of a session's title, compaction and
   generation requests to the session's rollup and to no message, and that the source records it as one event per
   session, the rollup less the messages, under the session's model and at its start. In the `doctor` entry, state
   that the 2.x part now compares the messages plus the remainder with the rollup, fails only where the messages exceed
@@ -210,31 +210,30 @@ the fix changes are updated there in the same commit, and import nothing new.
 
 ### The verification on a copy
 
-- [ ] Copy the client's OpenCode database with node:sqlite's `backup()` from a read-only connection into a scratch
+- [x] Copy the client's OpenCode database with node:sqlite's `backup()` from a read-only connection into a scratch
   directory outside the repository. Write a scratch config whose only enabled source is OpenCode on the copy, with
   the `billing` of the client's own configuration, `pricing.catalogDb` the copy and `postgres.dsn` null, and a
   scratch data directory, through `HARNESS_USAGE_CONFIG` and `HARNESS_USAGE_DATA_DIR`. Run the checkout's
   `bin/harness-usage`, never the installed one. (R12)
-- [ ] `sync --no-ship`, then compare, for each `session_v2` session that has no `session` row, the sum of its stored
+- [x] `sync --no-ship`, then compare, for each `session_v2` session that has no `session` row, the sum of its stored
   events with its rollup, counter by counter, with a script that is not kept. Each of those sessions matches. (R12)
-- [ ] `doctor --only "opencode reconciliation"` passes, 1.x and 2.x. (R9, R12)
-- [ ] A second `sync --no-ship` records 0 new and 0 changed, and `backfill --no-ship` records 0 new and 0 changed,
+- [x] `doctor --only "opencode reconciliation"` passes, 1.x and 2.x. (R9, R12)
+- [x] A second `sync --no-ship` records 0 new and 0 changed, and `backfill --no-ship` records 0 new and 0 changed,
   so no stored event changes key or value. Time the second sync. If it takes over 5 s, stop and log it for the human.
   (R5, R10, R12)
-- [ ] Log in `record.md` the copy's path and time, the machine, the number of sessions with a remainder and their
+- [x] Log in `record.md` the copy's path and time, the machine, the number of sessions with a remainder and their
   tokens, the doctor detail, the counts of the second sync and the backfill, and the time of the second sync. (R12)
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes, and passes with `HOME` an empty temporary directory
-- [ ] The copy's checks of "The verification on a copy" hold, as logged in `record.md`
+- [x] `npm test` in `agent/` passes, and passes with `HOME` an empty temporary directory
+- [x] The copy's checks of "The verification on a copy" hold, as logged in `record.md`
 - [ ] `npm run check-changes` at the root passes
 
 ## Commit Points
 
-- [ ] `bugfix-0014 Add the tests of the remainder of a session's rollup`: the helper, the new test file and the updated
+- [x] `bugfix-0014 Add the tests of the remainder of a session's rollup`: the helper, the new test file and the updated
   assertions. Only those fail
-- [ ] `bugfix-0014 Record the usage OpenCode 2 adds to a session's rollup alone`: the fix and the ticked tasks
-- [ ] `bugfix-0014 Describe the remainder in the README`
+- [x] `bugfix-0014 Record the usage OpenCode 2 adds to a session's rollup alone`: the fix and the ticked tasks
 - [ ] `bugfix-0014 Record the verification on a copy of the client's database`: the record entry, with `npx agentrite
   log --message`

@@ -70,5 +70,20 @@ timestamp: 2026-12-11T01:35:40Z
   `rolesOf` is exported for the test of one state. The regression test was seen to fail without the fix on the worktree
   of `1e54b95`, with only its own CLI test and helpers copied: the sync recorded no remainder event, so its first
   assertion failed. Its doctor assertion, which comes after, was not reached there
+- 2026-12-11T18:34:37Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, removed the commit point of the
+  README from plan.md: the README change went into the commit of the fix, `c94c127`, so no commit of its own exists. The
+  suites on the final code tree, after the last code edit: `npm test` in `agent/` reported 591 tests, 591 pass, 0 fail,
+  and again with `HOME` an empty temporary directory, 591 pass, 0 fail
+- 2026-12-11T18:34:37Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, verified on a copy of the client's
+  OpenCode database, made on the client on 2026-12-11 with node:sqlite's `backup()` from a read-only connection into a
+  scratch directory outside the repository, with a scratch configuration (OpenCode the only enabled source, `billing`
+  free as in the client's configuration, `pricing.catalogDb` the copy, no Postgres) and the checkout's
+  `bin/harness-usage`. The copy was deleted afterwards. `sync --no-ship` recorded 10009 new events in 1.4 s. Each of the
+  33 `session_v2` sessions with no `session` row had stored events summing to its rollup in all five counters (33 of 33
+  matched), and 31 remainder events were stored. `doctor --only "opencode reconciliation"` passed: 1.x 401/401, 2.x
+  434/434, 31 with a remainder of 149819 tokens (input 13245, output 9416, reasoning 0, cache read 127158, cache write
+  0). A second `sync --no-ship` recorded 0 new and 0 changed and took 0.37 s, and `backfill --no-ship` recorded 0 new
+  and 0 changed, with 9978 events kept at their stored valuation (the 31 remainders were not yielded again, as they
+  equal the stored ones)
 
 ## Amendments
