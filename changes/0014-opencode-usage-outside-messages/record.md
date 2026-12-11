@@ -49,5 +49,10 @@ timestamp: 2026-12-11T01:35:40Z
   d2c80d2ac08f56130651dac55527351522bcfa55 at bf82ac5a38dda7cee12382011a765eeddafd9965. Findings F13 and F14 are in
   .reviews/0014-opencode-usage-outside-messages/spec-review-2026-12-11T163933Z-openai-gpt-6.md. Did not independently
   check the client database, configuration or installed OpenCode bundle. The record was the source for the request.
+- 2026-12-11T16:45:12Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on the human's decisions on the
+  findings of the delta spec review of `bf82ac5`, revised `spec.md`. `F13`, accepted: requirement 5 records a changed
+  remainder where its tokens, provider or model differ, the inputs its valuation follows. `F14`, accepted: the test of
+  requirement 11 for messages and a rollup that grow by the same tokens records the new message and leaves the remainder
+  event and its stored valuation unchanged, and the decision on what is stored says the same. The status stays `draft`
 
 ## Amendments

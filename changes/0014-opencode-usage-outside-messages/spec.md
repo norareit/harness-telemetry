@@ -98,7 +98,8 @@ message rows count where today it has rules of its own, and fails only where the
 5. Each sync computes every session's remainder, also where the session's `time_updated` did not move, as it does not
    for a title, and holds it against what is stored. It records a new event only where no remainder event is stored
    for the session and the remainder is not zero in every counter, and a changed event only where the remainder's
-   tokens or model differ from the stored event's. Where they are the same, nothing is recorded. The event is valued
+   tokens, provider or model differ from the stored event's. Where they are the same, nothing is recorded. The event is
+   valued
    as every event is at ingest: priced again when its provider, model or tokens changed, and keeping its stored
    valuation otherwise.
 6. The first sync after the fix records the remainder of every session already in the database, the 33 sessions above
@@ -124,7 +125,8 @@ message rows count where today it has rules of its own, and fails only where the
     whose remainder grows between two syncs, one with no remainder, one whose messages exceed the rollup, a stored
     remainder that falls to zero and one whose session's messages come to exceed the rollup, a session whose model
     changes between two syncs with its tokens the same, a session whose messages and rollup grow by the same tokens,
-    which records nothing and keeps the stored valuation, a session with no model, a converted session that gains a
+    where the sync records the new message and leaves the remainder event and its stored valuation unchanged, a session
+    with no model, a converted session that gains a
     remainder under 2.x, a row of a home with a malformed rollup, one with a `time_created` that is not an integer and
     one whose `time_created` is outside 2000 to 2100, and the doctor check on each. A
     regression test builds a 2.x database whose rollup exceeds its messages as the example session's does, and fails
@@ -172,9 +174,10 @@ message rows count where today it has rules of its own, and fails only where the
   check of requirement 8.
 * **What is stored decides what is recorded.** A sync records a remainder as new or changed by comparing it with the
   stored event, not by what moved in the database, so that the first sync after the fix, a fresh store and a
-  `backfill` record the same events, and a sync that computes the stored remainder again records nothing. Its
+  `backfill` record the same events, and a sync that computes the stored remainder again records no remainder event. Its
   valuation follows plan 004's freeze, as every event's does: where a message and the rollup grow by the same tokens,
-  the remainder's tokens and model are unchanged and its price stays as stored.
+  the message is recorded, and the remainder's tokens, provider and model are unchanged and its price stays as
+  stored.
 * **The session's start as `ts`.** The rollup has no time of its own, and its `time_updated` does not move when a
   title's usage is added. The session's `time_created` never changes, so a re-read does not report the event as
   changed. A compaction late in a long session is dated at its start: recorded as a limitation.
