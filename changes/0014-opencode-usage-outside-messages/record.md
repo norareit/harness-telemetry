@@ -85,5 +85,9 @@ timestamp: 2026-12-11T01:35:40Z
   0). A second `sync --no-ship` recorded 0 new and 0 changed and took 0.37 s, and `backfill --no-ship` recorded 0 new
   and 0 changed, with 9978 events kept at their stored valuation (the 31 remainders were not yielded again, as they
   equal the stored ones)
+- 2026-12-11T18:43:23Z [Codex, openai/gpt-6] as the reviewer, reviewed the unit at `f795b2f` as a full review. Returned
+  `S1`, `P1`, `P2`, `C1`, `C2`, `C3`, `C4` and `C5`. Blocking findings: `S1`, `C1`, `C2`, `C3`, `C4`. The findings are
+  in `.reviews/0014-opencode-usage-outside-messages/review-2026-12-11T184323Z-openai-gpt-6.md`. Could not independently
+  replay the reported client database verification because the copy was deleted.
 
 ## Amendments
