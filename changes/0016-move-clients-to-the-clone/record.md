@@ -24,5 +24,16 @@ timestamp: 2026-12-11T11:20:23Z
   recorded on `master` and not on a branch of its own: it changes no file of the repository but this record. The human
   runs the steps of the README on each device, and this session keeps the record from the results the human reports. The
   status is `in-progress`
+- 2026-12-11T12:55:54Z [Claude Code, anthropic/claude-fable-5-2] recorded the move of the desktop client (`budgie`),
+  which the human carried out by the steps of the README's "Moving an existing device to the clone" for Linux. Read on
+  the device afterwards: `~/.local/bin/harness-usage` resolves to
+  `~/.local/lib/harness-telemetry/agent/bin/harness-usage`, the `ExecStart` of `harness-usage.service` and of
+  `harness-db-pull.service` name the clone, both timers are active, and the clone is on `master` at `8b2a366`. The human
+  ran `harness-usage doctor` there and reported its output: 26 of 28 checks passed. `installation` passed, with
+  `/home/stef/.local/lib/harness-telemetry at master 8b2a366, level with or ahead of origin`, and so did
+  `feature flags`, with `reads=true`, `last sync` and `last ship`. Two checks failed, neither on the installation:
+  `opencode reconciliation`, with 403 of 434 sessions of the 2.x tables reconciling, which is what the draft bug 0014
+  describes, and `no unpriced billable events`, with 4 events of `anthropic/claude-sonnet-5-5-low` without a rate card.
+  Whether the two failed before the move was not checked. The laptop is still to be moved
 
 ## Amendments
