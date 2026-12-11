@@ -90,3 +90,12 @@ timestamp: 2026-12-10T12:44:13Z
 - 2026-12-11T00:23:56Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added `agent/test/runs.test.js` to
   the plan's files and put the tests of runs and roles of all five sources there, rather than in each source's test
   file, to keep them together. Run on the test commit, its 15 tests fail
+- 2026-12-11T00:34:06Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, verified on `759ed16`: `npm test`
+  in `agent/` ran 485 tests, all passing; at the test commits `cec5bc4`, `3a43a80` and `663a7a5` the new tests failed,
+  the first two on a missing behavior and the last on a missing module, and every code commit passed. On copies of this
+  sandbox's Claude Code transcripts and OpenCode database, with a throwaway config and data directory and `--no-ship`,
+  `sync` recorded 463 events, all with a run and 458 with a role, and 164 reads (42 Claude Code, 122 OpenCode 1.x), a
+  second `sync` recorded no new read, and `doctor --only "reads recorded"` passed with 164 recorded and 3 left out. Not
+  verified: the SQL of migrations 003 and 004, of the view `usage_run` and of the `harness-usage reads` queries and the
+  dashboard panels, as no Postgres or Grafana was available here, nor OpenCode 2.x parts or an image or PDF read against
+  real data, as the copy held none; those are covered by synthetic fixtures only
