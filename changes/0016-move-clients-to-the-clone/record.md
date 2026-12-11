@@ -1,6 +1,6 @@
 ---
 kind: task
-status: in-progress
+status: implemented
 timestamp: 2026-12-11T11:20:23Z
 ---
 
@@ -41,5 +41,8 @@ timestamp: 2026-12-11T11:20:23Z
   its configuration. The human reported that `harness-usage doctor` on the laptop passed with every check, the
   `installation` check among them. This session cannot reach the laptop and saw none of its output, so the count of
   checks, the commit of its clone and its device name are not recorded. Both client devices are moved
+- 2026-12-11T13:59:39Z [human] set the unit to implemented by hand, recorded by Claude Code at the human's request,
+  since `agentrite complete` does not yet run for a unit on `master`. No review was made: the work changed no file of
+  the repository but this record. The status is `implemented`
 
 ## Amendments
