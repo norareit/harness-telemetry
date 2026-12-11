@@ -45,4 +45,3 @@ the fact means re-running the repair.
 
 A retag holds: an event that is read again, by a `backfill` or by a `sync`, keeps its stored project, so a retag or
 a reroot is not undone by re-extracting from the transcripts, where the cwd is still the old directory.
-

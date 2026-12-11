@@ -149,25 +149,26 @@ function bail(msg) {
 }
 
 async function cmdBackfillDryRun() {
-  const r = await runBackfillDryRun();
+  const report = await runBackfillDryRun();
   const absent = (value) => (value === undefined ? "(absent)" : JSON.stringify(value));
-  for (const key of r.newKeys) console.log(`new ${key}`);
-  for (const { key, changes } of r.changed) {
+  for (const key of report.newKeys) console.log(`new ${key}`);
+  for (const { key, changes } of report.changed) {
     console.log(`changed ${key}`);
     for (const { field, stored, next } of changes) {
       console.log(`  ${field}: ${absent(stored)} -> ${absent(next)}`);
     }
   }
-  const parts = Object.entries(r.extracted)
-    .map(([k, v]) => `${k}=${v}`)
+  const extracted = Object.entries(report.extracted)
+    .map(([source, count]) => `${source}=${count}`)
     .join(" ");
+  const { operations } = report;
   console.log(
-    `backfill --dry-run [${r.device}] extracted { ${parts} }  ` +
-      `would record new=${r.newKeys.length} changed=${r.changed.length} unchanged=${r.unchanged}`,
+    `backfill --dry-run [${report.device}] extracted { ${extracted} }  ` +
+      `would record new=${operations.new} changed=${operations.changed} unchanged=${operations.unchanged}`,
   );
-  const fields = Object.entries(r.fieldCounts)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([field, n]) => `${field}=${n}`)
+  const fields = Object.entries(report.fieldCounts)
+    .sort(([first], [second]) => (first < second ? -1 : first > second ? 1 : 0))
+    .map(([field, count]) => `${field}=${count}`)
     .join(" ");
   if (fields) console.log(`  fields: ${fields}`);
   console.log("  nothing written");

@@ -8,11 +8,11 @@ turns a read event and the stored one into the event a re-read stores: the froze
 the stored `project` when there is a stored event. The sources keep deriving the project as today, so a new event is
 unchanged (R2), and every other field still comes from the read (R3).
 
-`backfill --dry-run` runs the same extraction pass and the same `ingestEvent` as `backfill`, inside one SQLite
-transaction that is always rolled back. Inside it, each event is written to the outbox only, never to the archive, so
-that what follows in the same pass (a key read twice, OpenCode's kept branch, the frozen valuation) sees exactly what
-a backfill would have stored. The cursors, watermarks, reads, scenario pass and shipping are left out or rolled back,
-so the store and the archive are the same afterwards (R7).
+`backfill --dry-run` runs the same extraction pass, the same `ingestEvent` and the same `record()` as `backfill`, over a
+throwaway copy of the store in a temporary directory, which is removed afterwards. The installation's data directory
+is never opened, because opening a store creates its directories and runs its schema migrations (R7). A key read
+twice is compared by its final payload with its initial one, and the counts of new, changed and unchanged are those
+of each write, as `backfill` prints them.
 
 To share the pass, two refactors come first, each without a change of behavior: `valueAtIngest` takes the stored event
 instead of the store, and the source registry and the per-source loop move out of `runSync` into a module of their
@@ -39,12 +39,11 @@ runs during a dry run.
 - `agent/src/backfill-dry-run.js`: new. `fieldChanges(stored, event)` and `runBackfillDryRun()`
 - `agent/src/sync.js`: uses `extractAll` and `ingestEvent`; comment on `changed` with `frozen` corrected
 - `agent/src/valuation.js`: `valueAtIngest` takes `stored` instead of `store`
-- `agent/src/local-store.js`: `record` split into `recordInOutbox` and the archive step; new `rehearseAsync`
+- `agent/src/pricing.js`: `loadConfiguredPricing`, the pricing of the configuration, for both paths
 - `agent/src/cli.js`: `backfill --dry-run` dispatched to the dry run and printed; header comment and usage text
 - `agent/test/reread.test.js`: new. The regression tests of R6 and the dry-run test of R7, through the CLI
 - `agent/test/ingest.test.js`: new. Unit tests of `ingestEvent`
 - `agent/test/backfill-dry-run.test.js`: new. Unit tests of `fieldChanges`
-- `agent/test/local-store.test.js`: tests of `recordInOutbox` and `rehearseAsync`
 - `agent/test/valuation.test.js`: `valueAtIngest` called with the stored event
 - `README.md`: what a backfill keeps and corrects, and `backfill --dry-run` under "Commands"
 - `agent/scripts/README.md`: the paragraph that says a backfill undoes `retag-project.mjs`
@@ -76,11 +75,7 @@ runs during a dry run.
   `transact(async () => …)` around the source's generator, passes each event to `onEvent(raw, billing)` and each read
   to `onRead(raw)`, and returns the events extracted per source. `runSync` passes
   `(work) => store.transactionAsync(work)` and handlers holding today's code. No change of behavior
-- [x] Split `LocalStore.record` in `agent/src/local-store.js` into `recordInOutbox(partial)`, which makes the event,
-  upserts the outbox row and returns its state, and `record`, which calls it and then `#archiveIfNew`. Its comment says
-  that the outbox and the archive disagree after `recordInOutbox` alone, so it is for a rehearsal. No change of
-  behavior
-- [x] Commit the three refactors, after `npm test` in `agent/` passes but for the tests committed above
+- [x] Commit the refactors, after `npm test` in `agent/` passes but for the tests committed above
 - [x] Add `agent/src/ingest.js` with `ingestEvent`: the valuation from `valueAtIngest({ stored, pricing, raw, billing
   })`, and `makeEvent({ ...raw, device, project: stored ? stored.project : raw.project, ...priced })`. Its comment
   gives the rule and why it sits here and not in a source: the project is derived only for an event not stored yet,
@@ -99,9 +94,6 @@ runs during a dry run.
 - [x] In `agent/test/backfill-dry-run.test.js`, test `fieldChanges`: equal events give no change; a changed value
   gives the field with both values; a key the stored payload lacks gives the field with the stored side absent, and a
   key it has that the event lacks gives the next side absent (R7)
-- [x] In `agent/test/local-store.test.js`, test `rehearseAsync`: a `setKV`, a `recordInOutbox` and a
-  `resetCursors` inside it are gone after it returns and after it throws, and the error is thrown again; and test that
-  `recordInOutbox` returns `new`, `changed` and `unchanged` and appends no archive line (R7)
 - [x] In `agent/test/reread.test.js`, add the dry-run test: seed `r1` and `r2` with a sync, move `r2` to
   `/elsewhere` with `rewriteEvents`, write the transcript with `r1`'s output tokens changed and a new `r3`, take a
   snapshot of every row of every table of `state.sqlite` and of the text of every file under `events/` and `reads/`,
@@ -110,28 +102,30 @@ runs during a dry run.
   `would record new=1 changed=1 unchanged=1`, a `fields:` line holding `output_tokens=1` and `nothing written`. Then
   run `backfill --no-ship` and assert it prints `recorded new=1 changed=1 unchanged=1` (R1, R7)
 - [x] Commit the dry-run tests
-- [x] Add `LocalStore.rehearseAsync(work)`: `BEGIN`, await `work()`, and `ROLLBACK` whether it returned or threw (R7)
 - [x] Add `agent/src/backfill-dry-run.js`. `fieldChanges(stored, event)` compares `stored` with the event as
   `JSON.parse(JSON.stringify(orderFields(EVENT_KIND, event)))` over the keys of both, values compared by
   `JSON.stringify`, and returns `[{ field, stored, next }]` in field order, with `undefined` for a missing key.
-  `runBackfillDryRun()` loads the config and pricing as `runSync` does, opens the store, and inside `rehearseAsync`
-  resets the cursors and runs `extractAll` with `full: true`, a `transact` that just awaits the work, `onRead` doing
-  nothing, and an `onEvent` that looks up the stored event, calls `ingestEvent`, records `new` or `changed` with
-  `fieldChanges` or counts `unchanged`, counts each changed field, and calls `store.recordInOutbox(event)`. It returns
-  the device, the extracted counts, the new keys, the changed keys with their changes, the unchanged count and the
-  field counts, and closes the store (R7)
+  `runBackfillDryRun()` loads the config and its pricing with `loadConfiguredPricing`, copies `state.sqlite` and its
+  write-ahead log into a temporary directory, opens a store there, resets the cursors and runs `extractAll` with
+  `full: true`, a `transact` that just awaits the work and `onRead` doing nothing. Its `onEvent` calls `ingestEvent` and
+  `record()`, counts the state of each write and keeps each key's payload from before the pass. At the end it
+  compares each key's final payload with its initial one, counts the events in which each field differs, and removes
+  the directory. It returns the device, the extracted counts, the write counts, the new keys, the changed keys with
+  their changes and the field counts (R7)
 - [x] In `agent/src/cli.js`, run `cmdBackfillDryRun` for `backfill` when `--dry-run` is given, printing the report as
   the Approach says. Add `backfill --dry-run` to the header comment and the usage text, `--dry-run` under a
   "backfill flags" heading of its own (R7)
 - [x] In `README.md`, add `harness-usage backfill --dry-run` to the command block of "Commands", and say in the
   paragraph of the earlier task that it prints what a backfill would change, field by field, and writes nothing (R7)
 - [x] Commit the dry run, after `npm test` in `agent/` passes
+- [x] Rework the dry run after the review: a copy of the store instead of a rolled back transaction, per-key
+  comparison, and tests with no data directory, with a store of an older schema and with a key read twice
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes at the last commit point, and the tests of the first and the dry-run test commit
+- [x] `npm test` in `agent/` passes at the last commit point, and the tests of the first and the dry-run test commit
   fail at those commits for the reason they test
-- [ ] `npm run check-changes` passes
+- [x] `npm run check-changes` passes
 - [ ] On the desktop client, the human copies the live data directory to a scratch directory, points
   `HARNESS_USAGE_DATA_DIR` at it, and runs `harness-usage backfill --dry-run` there and then `backfill --no-ship`:
   the dry run reports no `project` among the fields, and no event's `project` in the copy's outbox differs after the
@@ -139,8 +133,8 @@ runs during a dry run.
 
 ## Commit Points
 
-- [ ] The regression tests and the `ingestEvent` tests, failing
-- [ ] The refactors of `valueAtIngest`, the extraction pass and `record`
-- [ ] The fix and its documentation
-- [ ] The dry-run tests, failing
-- [ ] The dry run, its usage text and documentation
+- [x] The regression tests and the `ingestEvent` tests, failing
+- [x] The refactors of `valueAtIngest` and the extraction pass
+- [x] The fix and its documentation
+- [x] The dry-run tests, failing
+- [x] The dry run, its usage text and documentation

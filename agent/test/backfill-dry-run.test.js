@@ -1,4 +1,4 @@
-// backfill-dry-run.test.js — the field-by-field comparison behind `backfill --dry-run` (unit 0006).
+// backfill-dry-run.test.js: the field-by-field comparison behind `backfill --dry-run` (unit 0006).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

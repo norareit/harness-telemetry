@@ -9,7 +9,7 @@
 //     stable PK makes replays idempotent.
 
 import { loadConfig } from "./config.js";
-import { loadPricing, hasTokens } from "./pricing.js";
+import { loadConfiguredPricing, hasTokens } from "./pricing.js";
 import { LocalStore } from "./local-store.js";
 import { PostgresSink } from "./sink-postgres.js";
 import { scenarioRows } from "./counterfactual.js";
@@ -33,11 +33,7 @@ const nowEpoch = () => Math.floor(Date.now() / 1000);
  */
 export async function runSync({ full = false, noShip = false } = {}) {
   const config = await loadConfig();
-  const pricing = await loadPricing({
-    modelsJsonPath: config.pricing.modelsJson,
-    catalogDbPath: config.pricing.catalogDb,
-    overridesPath: config.pricing.overrides,
-  });
+  const pricing = await loadConfiguredPricing(config);
   const store = new LocalStore();
   const startedAt = nowEpoch();
 
@@ -83,7 +79,7 @@ export async function runSync({ full = false, noShip = false } = {}) {
       // included. record() is ~12.5ms per event unbatched because WAL fsyncs
       // each implicit transaction: a cold start cost 53.7s, of which only ~0.5s
       // was actually reading the sources. Cursors must be inside the same
-      // transaction — see LocalStore.transactionAsync for why committing them
+      // transaction, see LocalStore.transactionAsync for why committing them
       // separately could permanently skip events.
       transact: (work) => store.transactionAsync(work),
       onRead: (raw) => {
@@ -92,7 +88,7 @@ export async function runSync({ full = false, noShip = false } = {}) {
       onEvent: (raw, billing) => {
         // plans/004: an event is valued ONCE. ingestEvent reuses the stored
         // valuation when the pricing inputs are unchanged and prices afresh
-        // otherwise — which matters because re-extraction is routine, not
+        // otherwise, which matters because re-extraction is routine, not
         // exceptional: `backfill` re-yields the entire history, and OpenCode
         // re-yields its watermark boundary row on every single run.
         // Deliberate re-valuation is `harness-usage reprice`, never a side
@@ -116,7 +112,7 @@ export async function runSync({ full = false, noShip = false } = {}) {
         report.recorded[state]++;
         // An EXISTING event that re-priced (the stored valuation was not
         // reused, so `frozen` is false) means its pricing inputs moved. Its
-        // scenario rows are keyed off the same event and are now stale — mark
+        // scenario rows are keyed off the same event and are now stale, so mark
         // for invalidation. A 'changed' with `frozen` true is a non-pricing
         // field (branch, sidechain) moving, which scenarios ignore.
         if (state === "changed" && !frozen) invalidated.add(key);

@@ -1,4 +1,4 @@
-// ingest.test.js — the event a re-read stores (unit 0006): the stored project, and the valuation of plan 004.
+// ingest.test.js: the event a re-read stores (unit 0006): the stored project, and the valuation of plan 004.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -28,7 +28,13 @@ const stored = (over = {}) =>
   );
 
 test("ingestEvent: with no stored event the read's project is kept and the event is priced afresh", () => {
-  const { event: out, frozen } = ingestEvent({ raw: read(), stored: null, pricing: PRICING, billing: "free", device: "dev" });
+  const { event: out, frozen } = ingestEvent({
+    raw: read(),
+    stored: null,
+    pricing: PRICING,
+    billing: "free",
+    device: "dev",
+  });
   assert.equal(out.project, "/derived");
   assert.equal(frozen, false);
   assert.equal(out.cost_usd, 2);

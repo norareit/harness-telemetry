@@ -618,3 +618,12 @@ const LOCAL_PROVIDERS = new Set(["ollama", "local", "llamacpp", "lmstudio"]);
 function isLocalProvider(provider) {
   return LOCAL_PROVIDERS.has(provider);
 }
+
+/** The pricing the configuration names: `loadPricing` over the three paths of `config.pricing`. */
+export function loadConfiguredPricing(config) {
+  return loadPricing({
+    modelsJsonPath: config.pricing.modelsJson,
+    catalogDbPath: config.pricing.catalogDb,
+    overridesPath: config.pricing.overrides,
+  });
+}

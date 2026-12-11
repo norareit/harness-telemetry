@@ -1,8 +1,8 @@
-// reread.test.js — an event read again keeps its stored project (unit 0006), end to end through the CLI.
+// reread.test.js: an event read again keeps its stored project (unit 0006), end to end through the CLI.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { scratch, readOutbox, openCodeDb, ocData1 } from "./helpers.js";
@@ -33,32 +33,34 @@ function archiveLines(dataDir, dir) {
 }
 
 test("backfill keeps the stored project of a Claude Code event it reads again", (t) => {
-  const s = scratch();
-  t.after(s.cleanup);
-  s.writeTranscript([rec("r1"), rec("r2")]);
-  assert.equal(s.run("sync", "--no-ship").code, 0);
+  const sandbox = scratch();
+  t.after(sandbox.cleanup);
+  sandbox.writeTranscript([rec("r1"), rec("r2")]);
+  assert.equal(sandbox.run("sync", "--no-ship").code, 0);
 
-  rewriteEvents({ dataDir: s.dataDir, map: retagSessions(["sess1"], "/elsewhere"), apply: true });
-  const archivedBefore = archiveLines(s.dataDir, "events").length;
+  rewriteEvents({ dataDir: sandbox.dataDir, map: retagSessions(["sess1"], "/elsewhere"), apply: true });
+  const archivedBefore = archiveLines(sandbox.dataDir, "events").length;
+  const pricedBefore = byMessage(sandbox.dataDir).r1.priced_at;
 
-  s.writeTranscript([rec("r1", { output: 2000 }), rec("r2"), rec("r3")]);
-  const res = s.run("backfill", "--no-ship");
+  sandbox.writeTranscript([rec("r1", { output: 2000 }), rec("r2"), rec("r3")]);
+  const res = sandbox.run("backfill", "--no-ship");
   assert.equal(res.code, 0, res.stderr);
 
-  const events = byMessage(s.dataDir);
+  const events = byMessage(sandbox.dataDir);
   assert.equal(events.r1.project, "/elsewhere");
   assert.equal(events.r2.project, "/elsewhere");
   assert.equal(events.r3.project, "/p");
   assert.equal(events.r1.output_tokens, 2000);
-  assert.notEqual(events.r1.priced_at, null);
-  // r1 changed its tokens and r3 is new: two lines more, none for r2
-  assert.equal(archiveLines(s.dataDir, "events").length, archivedBefore + 2);
+  assert.notEqual(events.r1.priced_at, pricedBefore);
+  // r1 changed its tokens and r3 is new: a line for each, none for r2
+  const appended = archiveLines(sandbox.dataDir, "events").slice(archivedBefore);
+  assert.deepEqual(appended.map((line) => line.message_id).sort(), ["r1", "r3"]);
 });
 
 test("sync and backfill keep the stored project of an OpenCode event", (t) => {
-  const s = scratch();
-  t.after(s.cleanup);
-  const db = join(s.dir, "opencode.db");
+  const sandbox = scratch();
+  t.after(sandbox.cleanup);
+  const db = join(sandbox.dir, "opencode.db");
   openCodeDb(db, {
     sessions: [{ id: "ses1", directory: "/oc" }],
     messages: [
@@ -66,20 +68,20 @@ test("sync and backfill keep the stored project of an OpenCode event", (t) => {
       { id: "m2", session_id: "ses1", time_created: 200, time_updated: 200, data: ocData1() },
     ],
   });
-  s.writeConfig({ sources: { opencode: { enabled: true, db, billing: "free" } } });
-  assert.equal(s.run("sync", "--no-ship").code, 0);
-  assert.equal(byMessage(s.dataDir).m1.project, "/oc");
+  sandbox.writeConfig({ sources: { opencode: { enabled: true, db, billing: "free" } } });
+  assert.equal(sandbox.run("sync", "--no-ship").code, 0);
+  assert.equal(byMessage(sandbox.dataDir).m1.project, "/oc");
 
-  rewriteEvents({ dataDir: s.dataDir, map: retagSessions(["ses1"], "/elsewhere"), apply: true });
+  rewriteEvents({ dataDir: sandbox.dataDir, map: retagSessions(["ses1"], "/elsewhere"), apply: true });
 
   // The boundary row at the watermark is read again by an ordinary sync.
-  const syncRes = s.run("sync", "--no-ship");
+  const syncRes = sandbox.run("sync", "--no-ship");
   assert.equal(syncRes.code, 0, syncRes.stderr);
-  assert.equal(byMessage(s.dataDir).m2.project, "/elsewhere");
+  assert.equal(byMessage(sandbox.dataDir).m2.project, "/elsewhere");
 
-  const backfillRes = s.run("backfill", "--no-ship");
+  const backfillRes = sandbox.run("backfill", "--no-ship");
   assert.equal(backfillRes.code, 0, backfillRes.stderr);
-  const events = byMessage(s.dataDir);
+  const events = byMessage(sandbox.dataDir);
   assert.equal(events.m1.project, "/elsewhere");
   assert.equal(events.m2.project, "/elsewhere");
 });
@@ -104,17 +106,18 @@ function snapshot(dataDir) {
 }
 
 test("backfill --dry-run reports what a backfill would change and writes nothing", (t) => {
-  const s = scratch();
-  t.after(s.cleanup);
-  s.writeTranscript([rec("r1"), rec("r2")]);
-  assert.equal(s.run("sync", "--no-ship").code, 0);
-  rewriteEvents({ dataDir: s.dataDir, map: (ev) => (ev.message_id === "r2" ? { ...ev, project: "/elsewhere" } : null), apply: true });
+  const sandbox = scratch();
+  t.after(sandbox.cleanup);
+  sandbox.writeTranscript([rec("r1"), rec("r2")]);
+  assert.equal(sandbox.run("sync", "--no-ship").code, 0);
+  const moveR2 = (ev) => (ev.message_id === "r2" ? { ...ev, project: "/elsewhere" } : null);
+  rewriteEvents({ dataDir: sandbox.dataDir, map: moveR2, apply: true });
 
-  s.writeTranscript([rec("r1", { output: 2000 }), rec("r2"), rec("r3")]);
-  const before = snapshot(s.dataDir);
-  const dry = s.run("backfill", "--dry-run");
+  sandbox.writeTranscript([rec("r1", { output: 2000 }), rec("r2"), rec("r3")]);
+  const before = snapshot(sandbox.dataDir);
+  const dry = sandbox.run("backfill", "--dry-run");
   assert.equal(dry.code, 0, dry.stderr);
-  assert.deepEqual(snapshot(s.dataDir), before);
+  assert.deepEqual(snapshot(sandbox.dataDir), before);
 
   const lines = dry.stdout.split("\n");
   assert.ok(lines.includes("new claude-code sess1 r3"), dry.stdout);
@@ -126,7 +129,51 @@ test("backfill --dry-run reports what a backfill would change and writes nothing
   assert.ok(lines.some((line) => /^ {2}fields: .*output_tokens=1/.test(line)), dry.stdout);
   assert.equal(lines.at(-2), "  nothing written", dry.stdout);
 
-  const real = s.run("backfill", "--no-ship");
+  const real = sandbox.run("backfill", "--no-ship");
   assert.equal(real.code, 0, real.stderr);
   assert.match(real.stdout, /recorded new=1 changed=1 unchanged=1/);
+});
+
+test("backfill --dry-run leaves an installation without a data directory without one", (t) => {
+  const sandbox = scratch();
+  t.after(sandbox.cleanup);
+  sandbox.writeTranscript([rec("r1")]);
+  const dry = sandbox.run("backfill", "--dry-run");
+  assert.equal(dry.code, 0, dry.stderr);
+  assert.ok(dry.stdout.includes("new claude-code sess1 r1"), dry.stdout);
+  assert.equal(existsSync(sandbox.dataDir), false);
+});
+
+test("backfill --dry-run does not migrate a store of an older schema", (t) => {
+  const sandbox = scratch();
+  t.after(sandbox.cleanup);
+  sandbox.writeTranscript([rec("r1")]);
+  assert.equal(sandbox.run("sync", "--no-ship").code, 0);
+  const db = new DatabaseSync(join(sandbox.dataDir, "state.sqlite"));
+  db.exec("DROP TABLE outbox_read; DROP TABLE archived_read;");
+  db.close();
+
+  const before = snapshot(sandbox.dataDir);
+  const dry = sandbox.run("backfill", "--dry-run");
+  assert.equal(dry.code, 0, dry.stderr);
+  assert.deepEqual(snapshot(sandbox.dataDir), before);
+  assert.deepEqual(Object.keys(before.tables).filter((name) => name.endsWith("_read")), []);
+});
+
+test("backfill --dry-run reports a key read twice by its final payload, and counts each write", (t) => {
+  const sandbox = scratch();
+  t.after(sandbox.cleanup);
+  sandbox.writeTranscript([rec("r1")]);
+  assert.equal(sandbox.run("sync", "--no-ship").code, 0);
+  // Read before sess1.jsonl: the pass writes 2000 tokens, then 1000 again.
+  const older = join(sandbox.ccRoot, "proj", "a-copy.jsonl");
+  writeFileSync(older, JSON.stringify(rec("r1", { output: 2000 })) + "\n");
+
+  const dry = sandbox.run("backfill", "--dry-run");
+  assert.equal(dry.code, 0, dry.stderr);
+  // The tokens go out and come back: only the valuation date differs at the end.
+  assert.ok(!dry.stdout.includes("output_tokens"), dry.stdout);
+  assert.equal(dry.stdout.match(/^changed claude-code sess1 r1$/gm).length, 1, dry.stdout);
+  assert.match(dry.stdout, /would record new=0 changed=2 unchanged=0/);
+  assert.match(dry.stdout, /^ {2}fields: priced_at=1$/m);
 });
