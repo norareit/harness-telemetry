@@ -96,20 +96,20 @@ runs during a dry run.
   that a retag or reroot, a renamed repository and a changed `homes` entry leave stored events where they are. Say
   the same of a `sync` that reads an event again (R5)
 - [x] Commit the fix and its documentation, after `npm test` in `agent/` passes
-- [ ] In `agent/test/backfill-dry-run.test.js`, test `fieldChanges`: equal events give no change; a changed value
+- [x] In `agent/test/backfill-dry-run.test.js`, test `fieldChanges`: equal events give no change; a changed value
   gives the field with both values; a key the stored payload lacks gives the field with the stored side absent, and a
   key it has that the event lacks gives the next side absent (R7)
-- [ ] In `agent/test/local-store.test.js`, test `rehearseAsync`: a `setKV`, a `recordInOutbox` and a
+- [x] In `agent/test/local-store.test.js`, test `rehearseAsync`: a `setKV`, a `recordInOutbox` and a
   `resetCursors` inside it are gone after it returns and after it throws, and the error is thrown again; and test that
   `recordInOutbox` returns `new`, `changed` and `unchanged` and appends no archive line (R7)
-- [ ] In `agent/test/reread.test.js`, add the dry-run test: seed `r1` and `r2` with a sync, move `r2` to
+- [x] In `agent/test/reread.test.js`, add the dry-run test: seed `r1` and `r2` with a sync, move `r2` to
   `/elsewhere` with `rewriteEvents`, write the transcript with `r1`'s output tokens changed and a new `r3`, take a
   snapshot of every row of every table of `state.sqlite` and of the text of every file under `events/` and `reads/`,
   and run `backfill --dry-run`. Assert the snapshot is the same after it, that the output has `new claude-code sess1
   r3`, `changed claude-code sess1 r1` with an `output_tokens` line and no line for `r2`, and that it ends with
   `would record new=1 changed=1 unchanged=1`, a `fields:` line holding `output_tokens=1` and `nothing written`. Then
   run `backfill --no-ship` and assert it prints `recorded new=1 changed=1 unchanged=1` (R1, R7)
-- [ ] Commit the dry-run tests
+- [x] Commit the dry-run tests
 - [ ] Add `LocalStore.rehearseAsync(work)`: `BEGIN`, await `work()`, and `ROLLBACK` whether it returned or threw (R7)
 - [ ] Add `agent/src/backfill-dry-run.js`. `fieldChanges(stored, event)` compares `stored` with the event as
   `JSON.parse(JSON.stringify(orderFields(EVENT_KIND, event)))` over the keys of both, values compared by

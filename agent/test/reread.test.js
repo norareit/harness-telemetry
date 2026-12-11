@@ -2,7 +2,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { scratch, readOutbox, openCodeDb, ocData1 } from "./helpers.js";
 import { rewriteEvents, retagSessions } from "../scripts/lib/rewrite-events.mjs";
@@ -81,4 +82,51 @@ test("sync and backfill keep the stored project of an OpenCode event", (t) => {
   const events = byMessage(s.dataDir);
   assert.equal(events.m1.project, "/elsewhere");
   assert.equal(events.m2.project, "/elsewhere");
+});
+
+/** Every row of every table of the store, and the text of every archive file. */
+function snapshot(dataDir) {
+  const db = new DatabaseSync(join(dataDir, "state.sqlite"), { readOnly: true });
+  const tables = {};
+  try {
+    const names = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all();
+    for (const { name } of names) tables[name] = db.prepare(`SELECT * FROM "${name}"`).all();
+  } finally {
+    db.close();
+  }
+  const files = {};
+  for (const dir of ["events", "reads"]) {
+    const root = join(dataDir, dir);
+    if (!existsSync(root)) continue;
+    for (const name of readdirSync(root)) files[`${dir}/${name}`] = readFileSync(join(root, name), "utf8");
+  }
+  return { tables, files };
+}
+
+test("backfill --dry-run reports what a backfill would change and writes nothing", (t) => {
+  const s = scratch();
+  t.after(s.cleanup);
+  s.writeTranscript([rec("r1"), rec("r2")]);
+  assert.equal(s.run("sync", "--no-ship").code, 0);
+  rewriteEvents({ dataDir: s.dataDir, map: (ev) => (ev.message_id === "r2" ? { ...ev, project: "/elsewhere" } : null), apply: true });
+
+  s.writeTranscript([rec("r1", { output: 2000 }), rec("r2"), rec("r3")]);
+  const before = snapshot(s.dataDir);
+  const dry = s.run("backfill", "--dry-run");
+  assert.equal(dry.code, 0, dry.stderr);
+  assert.deepEqual(snapshot(s.dataDir), before);
+
+  const lines = dry.stdout.split("\n");
+  assert.ok(lines.includes("new claude-code sess1 r3"), dry.stdout);
+  assert.ok(lines.includes("changed claude-code sess1 r1"), dry.stdout);
+  assert.ok(lines.some((line) => /^ {2}output_tokens: 1000 -> 2000$/.test(line)), dry.stdout);
+  assert.ok(!dry.stdout.includes("sess1 r2"), dry.stdout);
+  assert.ok(!lines.some((line) => /^ {2}project:/.test(line)), dry.stdout);
+  assert.match(dry.stdout, /would record new=1 changed=1 unchanged=1/);
+  assert.ok(lines.some((line) => /^ {2}fields: .*output_tokens=1/.test(line)), dry.stdout);
+  assert.equal(lines.at(-2), "  nothing written", dry.stdout);
+
+  const real = s.run("backfill", "--no-ship");
+  assert.equal(real.code, 0, real.stderr);
+  assert.match(real.stdout, /recorded new=1 changed=1 unchanged=1/);
 });
