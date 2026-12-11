@@ -88,17 +88,19 @@ message rows count where today it has rules of its own, and fails only where the
 2. The remainder's event has the session's `session_id`, `run`, `role`, `project` and `is_sidechain`, derived as for
    the session's messages, an `agent` of null, and a `message_id` derived from the session id alone that no OpenCode
    message id can equal. It is the same on every read of the same database, in a `backfill`, and in an extra home.
-3. The remainder's provider and model are those of `session_v2.model`, and when that names no usable model, those of
-   the session's latest assistant message that names one. A model is usable when its id is non-empty text, and its
-   provider is then taken when it is non-empty text and is null otherwise, as for a 2.x message. When neither names a
-   usable model, the remainder is recorded with a null provider and model, as a message without a model is, and the
+3. The remainder's provider and model are those of `session_v2.model`, and when that names no model, those of the
+   session's latest assistant message that names one. Both are read by the one rule, in the one place, that gives a
+   2.x message its provider and model, and this unit does not change that rule. When neither names a model, the
+   remainder is recorded with a null provider and model, as a message without a model is, and the
    sync reports it as unpriced where its billing is not `local`. It is priced at ingest as a message of its model is,
    under the source's `billing`.
 4. The remainder's `ts` is the session's `time_created`, so that a re-read gives the same value.
-5. A sync after the rollup, the messages or the model of requirement 3 of a session have changed records the
-   remainder as it now is, as a change of the stored event priced afresh, also when the session's `time_updated` did
-   not move, as it does not for a title. A sync in which no session's rollup, messages or model changed records no new
-   and no changed event.
+5. Each sync computes every session's remainder, also where the session's `time_updated` did not move, as it does not
+   for a title, and holds it against what is stored. It records a new event only where no remainder event is stored
+   for the session and the remainder is not zero in every counter, and a changed event only where the remainder's
+   tokens or model differ from the stored event's. Where they are the same, nothing is recorded. The event is valued
+   as every event is at ingest: priced again when its provider, model or tokens changed, and keeping its stored
+   valuation otherwise.
 6. The first sync after the fix records the remainder of every session already in the database, the 33 sessions above
    included, without a `backfill`.
 7. A session whose messages hold more than its rollup in any counter gets no new remainder event. A remainder event
@@ -107,7 +109,9 @@ message rows count where today it has rules of its own, and fails only where the
 8. Every extra home's OpenCode database is read for remainders as the client's own is, and a `session_v2` row takes
    part only when its id is text, its `time_created` is an integer from 0 to `Number.MAX_SAFE_INTEGER`, and each
    rollup counter is an integer JavaScript can represent; a row that fails is left out without ending the read. A
-   `model` that is not text or not valid JSON names no usable model, and requirement 3's fallback applies.
+   `model` that is not text or not valid JSON names no model, and requirement 3's fallback applies. A home's
+   remainder event is kept only when it passes the shape check every event of a home passes, with its timestamp from
+   2000 to 2100 and each token count at most 1e9, and is left out otherwise, as a message's event is.
 9. `doctor`'s "opencode reconciliation" check sums, per 2.x session, the messages and the remainder the source records
    for it, with the same function as the extractor, and fails for a session whose messages hold more than its rollup
    in any counter. In the 1.x part as in the 2.x part, that function counts exactly the message rows extraction turns
@@ -115,13 +119,14 @@ message rows count where today it has rules of its own, and fails only where the
    Its detail states, besides the count of sessions that reconcile, how many sessions have a remainder and the sum of
    their remainders' tokens. On the client's database as of 2026-12-11 it passes, with 434 of 434 sessions for 2.x.
 10. The events of the 1.x part, the sessions that reconcile today and the events already stored are unaffected: no
-    stored event changes key, and a session whose rollup equals its messages' sum gets no event.
+    stored event changes key, and a session whose rollup equals its messages' sum gets no new event.
 11. Unit tests, which touch no real home and pass with an empty `HOME`, cover a session with a title's remainder, one
     whose remainder grows between two syncs, one with no remainder, one whose messages exceed the rollup, a stored
     remainder that falls to zero and one whose session's messages come to exceed the rollup, a session whose model
-    changes between two syncs with its tokens the same, a session with no usable model, a converted session that gains
-    a remainder under 2.x, a row of a home with a malformed rollup and one with a `time_created` that is not an
-    integer, and the doctor check on each. A
+    changes between two syncs with its tokens the same, a session whose messages and rollup grow by the same tokens,
+    which records nothing and keeps the stored valuation, a session with no model, a converted session that gains a
+    remainder under 2.x, a row of a home with a malformed rollup, one with a `time_created` that is not an integer and
+    one whose `time_created` is outside 2000 to 2100, and the doctor check on each. A
     regression test builds a 2.x database whose rollup exceeds its messages as the example session's does, and fails
     without the fix: the sync records no remainder and the check fails.
 12. A copy of the client's OpenCode database, not the live one, synced into a throwaway store, records for each of the
@@ -131,8 +136,8 @@ message rows count where today it has rules of its own, and fails only where the
 13. The README states that OpenCode 2 adds the usage of a session's title, compaction and generation requests to the
     session's rollup and to no message, that the source records it as one event per session with the rollup less the
     messages, under the session's model and at its start, and what the check now compares.
-14. A session's messages and its rollup, from which its remainder is computed, are read in one read transaction of the
-    database, so that both come from one state of it, in the client's database and in an extra home's.
+14. A session's messages and its rollup, from which its remainder is computed, come from one state of the database, in
+    the client's database and in an extra home's.
 
 ## Decisions
 
@@ -159,8 +164,17 @@ message rows count where today it has rules of its own, and fails only where the
 * **The model is read again on every sync.** When the session's model moves, the remainder follows it and is priced
   again, as a message whose model changes is. Fixing the model at the event's first record was rejected: a `backfill`
   or a read of the same database in a fresh store would then choose another model than the stored event has, and
-  requirement 2 has every read of one database give the same event. A session with no usable model keeps its
-  remainder, unpriced, rather than losing its tokens, as a message without a model does today.
+  requirement 2 has every read of one database give the same event. A session with no model keeps its remainder,
+  unpriced, rather than losing its tokens, as a message without a model does today. The remainder reads a model by
+  the rule a message's model is read by, and a stricter rule for the remainder alone was rejected: two rules for one
+  field would let a session's remainder and its messages disagree on its model, and a stricter rule for messages too
+  changes extraction beyond this bug. A model label from a home that is not text is left out by the home's shape
+  check of requirement 8.
+* **What is stored decides what is recorded.** A sync records a remainder as new or changed by comparing it with the
+  stored event, not by what moved in the database, so that the first sync after the fix, a fresh store and a
+  `backfill` record the same events, and a sync that computes the stored remainder again records nothing. Its
+  valuation follows plan 004's freeze, as every event's does: where a message and the rollup grow by the same tokens,
+  the remainder's tokens and model are unchanged and its price stays as stored.
 * **The session's start as `ts`.** The rollup has no time of its own, and its `time_updated` does not move when a
   title's usage is added. The session's `time_created` never changes, so a re-read does not report the event as
   changed. A compaction late in a long session is dated at its start: recorded as a limitation.
@@ -174,7 +188,8 @@ message rows count where today it has rules of its own, and fails only where the
   deletes an event, and the archive, read last-wins, and Postgres, which upserts, already carry a changed event,
   where a deletion would need a path of its own through both.
 * **Reading while OpenCode writes.** A remainder computed from messages of one state of the database and a rollup of
-  another could show usage, or a mismatch, that neither state has, so both are read in one read transaction. Whether
+  another could show usage, or a mismatch, that neither state has, so both come from one state. How the read achieves
+  that is left to the plan. Whether
   OpenCode 2.4.5 writes a message's tokens and the matching increase of the rollup in one transaction was not
   checked. Where it does not, a read between the two sees a remainder too small, or messages that exceed the rollup,
   and the next sync corrects the stored event under requirements 5 and 7: recorded as a limitation.
@@ -189,7 +204,8 @@ message rows count where today it has rules of its own, and fails only where the
 * **Recomputed for every session on each sync.** A title's usage does not move the session's `time_updated`, so a
   watermark on the session would miss it. How the recomputation is bounded is left to the plan.
 * **Checklist items not changed by this unit.** The rows read for messages and their dedupe, the reading of the read
-  tool's parts, retention, the read-only open, which requirement 14 adds a read transaction to, the credentials in the
+  tool's parts, retention, the read-only open, in which requirement 14 asks for one state of the database, the
+  credentials in the
   database and the source's configuration entry
   stay as plan 025 and unit 0012 left them: the remainder is read from the same database, in the same read-only
   open, under the same `sources.opencode` entry and its `enabled`, path and `billing`, in the client and in every

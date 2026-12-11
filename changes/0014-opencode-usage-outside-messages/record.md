@@ -34,5 +34,16 @@ timestamp: 2026-12-11T01:35:40Z
   73146a0a8a6d38fa51edc9a022133864998f2a45 at d2c80d2ac08f56130651dac55527351522bcfa55. Findings F7 through F12 are in
   .reviews/0014-opencode-usage-outside-messages/spec-review-2026-12-11T163506Z-openai-gpt-6.md. Did not independently
   check the client database, configuration or installed OpenCode bundle. The record was the source for the request.
+- 2026-12-11T16:38:54Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on the human's decisions on the
+  findings of the delta spec review of `d2c80d2`, revised `spec.md`. `F7`, accepted: requirement 10 says a session whose
+  rollup equals its messages' sum gets no new event, as requirement 1 does. `F8` and `F9`, accepted: requirement 5
+  decides a new or changed remainder by the stored event, new only where none is stored and the remainder is not zero,
+  changed only where its tokens or model differ, and values it as every event is at ingest, keeping its stored valuation
+  when its provider, model and tokens are unchanged, with a decision on it. `F10`, accepted: requirement 8 also keeps a
+  home's remainder event only when it passes the shape check every event of a home passes, a timestamp from 2000 to 2100
+  included. `F11`, accepted: requirement 14 asks only that a session's messages and rollup come from one state of the
+  database, and the decision leaves how to the plan. `F12`, accepted: requirement 3 reads the remainder's model by the
+  rule a 2.x message's model is read by, unchanged by this unit, with a decision rejecting a stricter rule. Requirement
+  11 covers the new cases. The status stays `draft`
 
 ## Amendments
