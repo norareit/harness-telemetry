@@ -18,5 +18,7 @@ timestamp: 2026-12-05T13:56:26Z
   taken in one pure step of the extraction loop shared by every harness, after two refactors that share the extraction
   pass, and `backfill --dry-run` runs the same pass in a transaction that is always rolled back. R4 is a check the human
   makes on the desktop client
+- 2026-12-11T10:44:04Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments
