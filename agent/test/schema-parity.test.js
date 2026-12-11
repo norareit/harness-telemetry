@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FIELD_ORDER } from "../src/record.js";
-import { SCENARIO_COLUMNS, UPDATE_SET } from "../src/sink-postgres.js";
+import { FIELD_ORDER, READ_FIELD_ORDER } from "../src/record.js";
+import { SCENARIO_COLUMNS, UPDATE_READ_SET, UPDATE_SET } from "../src/sink-postgres.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PG = join(HERE, "..", "..", "server", "postgres");
@@ -62,4 +62,15 @@ test("the usage_run view of the migration is the one of the fresh-install schema
   const fresh = view(schema);
   assert.ok(fresh, "01-schema.sql has no usage_run view");
   assert.equal(view(readFileSync(join(PG, "migrations", "003-add-run-and-role.sql"), "utf8")), fresh);
+});
+
+test("usage_read columns == READ_FIELD_ORDER ∪ {synced_at}, in the schema and in migration 004", () => {
+  setEq(columnsOf(schema, "usage_read"), [...READ_FIELD_ORDER, "synced_at"]);
+  const migration = readFileSync(join(PG, "migrations", "004-add-reads.sql"), "utf8");
+  setEq(columnsOf(migration, "usage_read"), [...READ_FIELD_ORDER, "synced_at"]);
+});
+
+test("UPDATE_READ_SET updates every non-key READ_FIELD_ORDER column", () => {
+  const updated = [...UPDATE_READ_SET.matchAll(/(\w+)\s*=\s*EXCLUDED/g)].map((m) => m[1]);
+  setEq(updated, READ_FIELD_ORDER.filter((c) => !["harness", "session_id", "call_id"].includes(c)));
 });

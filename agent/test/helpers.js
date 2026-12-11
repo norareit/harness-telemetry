@@ -193,6 +193,8 @@ export function openCodeDb(path, spec = {}) {
         CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, time_created INTEGER NOT NULL,
           time_updated INTEGER NOT NULL, data TEXT NOT NULL);
         CREATE TABLE session (id TEXT PRIMARY KEY, directory TEXT, parent_id TEXT, workspace_id TEXT, ${rollups});
+        CREATE TABLE part (id TEXT PRIMARY KEY, message_id TEXT NOT NULL, session_id TEXT NOT NULL,
+          time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL, data TEXT NOT NULL);
       `);
     }
     if (v2) {
@@ -200,6 +202,9 @@ export function openCodeDb(path, spec = {}) {
         CREATE TABLE session_v2 (id TEXT PRIMARY KEY, directory TEXT, parent_id TEXT, workspace_id TEXT, ${rollups});
         CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, type TEXT NOT NULL,
           seq INTEGER NOT NULL, time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL, data TEXT NOT NULL);
+        CREATE TABLE session_part (message_id TEXT NOT NULL, session_id TEXT NOT NULL, ordinal INTEGER NOT NULL,
+          type TEXT NOT NULL, call_id TEXT, time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL,
+          data TEXT NOT NULL);
         CREATE TABLE workspace (id TEXT PRIMARY KEY, provider TEXT, binding TEXT, created_at INTEGER,
           last_used_at INTEGER);
         CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, time_created INTEGER NOT NULL,
@@ -235,6 +240,15 @@ export function openCodeDb(path, spec = {}) {
     for (const m of spec.messagesV2 || []) {
       db.prepare("INSERT INTO session_message VALUES (?,?,?,?,?,?,?)").run(
         m.id, m.session_id, m.type ?? "assistant", seq++, m.time_created ?? 0, m.time_updated ?? 0, json(m.data));
+    }
+    for (const p of spec.parts || []) {
+      db.prepare("INSERT INTO part VALUES (?,?,?,?,?,?)").run(
+        p.id, p.message_id ?? "m", p.session_id, p.time_created ?? 0, p.time_updated ?? 0, json(p.data));
+    }
+    let ordinal = 0;
+    for (const p of spec.partsV2 || []) {
+      db.prepare("INSERT INTO session_part VALUES (?,?,?,?,?,?,?,?)").run(
+        p.message_id ?? "m", p.session_id, ordinal++, "tool", p.call_id, p.time_created ?? 0, p.time_updated ?? 0, json(p.data));
     }
     for (const [key, value] of Object.entries(spec.kv || {})) {
       db.prepare("INSERT INTO kv VALUES (?,?,?,?)").run(key, json(value), 0, spec.kvTimeUpdated ?? 0);
@@ -520,3 +534,71 @@ function deepMerge(base, over) {
   }
   return base;
 }
+
+// --- the read tool, as far as the reads of feature 0012 are concerned ---------
+
+/** An assistant record of Claude Code with one call of its Read tool. */
+export const ccReadCall = (id, input = { file_path: "/p/a.md" }, over = {}) => ({
+  type: "assistant",
+  uuid: `call-${id}`,
+  requestId: `req-${id}`,
+  sessionId: "sess1",
+  timestamp: "2026-09-01T10:00:00Z",
+  cwd: "/p",
+  message: {
+    model: "claude-sonnet-5",
+    content: [{ type: "tool_use", id, name: "Read", input }],
+    usage: { input_tokens: 10, output_tokens: 1 },
+  },
+  ...over,
+});
+
+/** The user record answering a call, with the `toolUseResult` Claude Code writes for a text file. */
+export const ccReadResult = (id, file = {}, over = {}) => {
+  const content = file.content ?? "line one\nline two\n";
+  return {
+    type: "user",
+    uuid: `result-${id}`,
+    sessionId: "sess1",
+    timestamp: "2026-09-01T10:00:05Z",
+    cwd: "/p",
+    message: { role: "user", content: [{ tool_use_id: id, type: "tool_result", content }] },
+    toolUseResult: {
+      type: "text",
+      file: { filePath: "/p/a.md", content, numLines: 2, startLine: 1, totalLines: 2, ...file },
+    },
+    ...over,
+  };
+};
+
+/** The part of OpenCode 1.x that holds a call of its read tool. */
+export const oc1ReadPart = (callID, over = {}, state = {}) => ({
+  type: "tool",
+  tool: "read",
+  callID,
+  state: {
+    status: "completed",
+    input: { filePath: "/p/a.md" },
+    output: "<path>/p/a.md</path>\n<type>file</type>\n<content>\n1: hello\n</content>",
+    metadata: { truncated: false },
+    time: { start: 1795000000000, end: 1795000001000 },
+    ...state,
+  },
+  ...over,
+});
+
+/** The part of OpenCode 2.x that holds a call of its read tool. */
+export const oc2ReadPart = (callId, over = {}, state = {}) => ({
+  type: "tool",
+  id: callId,
+  name: "read",
+  time: { created: 1795000000000, ran: 1795000000500, completed: 1795000001000 },
+  state: {
+    status: "completed",
+    input: { path: "a.md" },
+    content: [{ type: "text", text: "Read file a.md, lines 1-1\n1: hello" }],
+    metadata: { truncated: false },
+    ...state,
+  },
+  ...over,
+});

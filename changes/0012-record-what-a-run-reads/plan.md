@@ -211,7 +211,7 @@ sources are disabled, and passes with a note before the first sync.
 - [x] Add `run` and `role` to `record.js`, the bounds to `wellFormed`, the run and role to each of the five sources,
   the Claude Code per-transcript context, the one-time re-read to `runSync`, and migration 003 with the columns,
   index and `usage_run` view, mirrored in `01-schema.sql`. (R3, R4, R5)
-- [ ] Write the tests of reads: the read record, its key and `tokens` rounding up, code points counted for text
+- [x] Write the tests of reads: the read record, its key and `tokens` rounding up, code points counted for text
   outside the BMP; `relativePath` inside, outside, relative to an OpenCode session directory, and with root detection
   off; the Claude Code classifier on each outcome, `api-request-blob` records ignored, a call and its result in two
   syncs, a ranged call that returns the whole file not whole, a file over the line limit not whole; the OpenCode
@@ -257,7 +257,7 @@ sources are disabled, and passes with a note before the first sync.
 - [x] `feature-0012 Archive and outbox per record kind`: the refactor
 - [x] `feature-0012 Test runs and roles`: their tests, failing
 - [x] `feature-0012 Record the run and role of usage events`: their code and migration 003
-- [ ] `feature-0012 Test reads`: their tests, failing
+- [x] `feature-0012 Test reads`: their tests, failing
 - [ ] `feature-0012 Record the reads of Claude Code and OpenCode`: their code and migration 004
 - [ ] `feature-0012 Test doctor and the reads contract`: their tests, failing
 - [ ] `feature-0012 Add the reads command and doctor check`: their code
