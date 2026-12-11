@@ -16,5 +16,10 @@ timestamp: 2026-12-07T17:12:46Z
   .reviews/0009-antigravity-subagents-and-models/spec-review-2026-12-11T003519Z-anthropic-claude-opus-5-5.md. Not
   checked: how a Claude model counts cache reads, a subagent name beside its type, the Orchestrator models, and the
   price table's keys for the Claude models
+- 2026-12-11T00:39:51Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, revised the spec on the spec review,
+  with the maintainer's decision to take F1 to F7: took in the evidence of the review's agy runs and of a three-turn
+  Claude conversation, settled the open items, filed a subagent under its root conversation, removed the effort from the
+  model's name, required each generation once in the ledger, stated the usage supported and added the harness checklist.
+  Added BTR1. The status is `draft`
 
 ## Amendments
