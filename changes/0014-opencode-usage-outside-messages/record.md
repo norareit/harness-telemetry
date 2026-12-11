@@ -30,5 +30,9 @@ timestamp: 2026-12-11T01:35:40Z
   for messages, recorded as a limitation. `F6`, accepted: the Context and the Fix no longer say the check sums what
   extraction records, and the shared function of requirement 9 counts exactly the rows extraction turns into events, in
   the 1.x part too. Requirement 11 covers the new cases. The status stays `draft`
+- 2026-12-11T16:35:07Z [Codex, openai/gpt-6] as the spec-reviewer, Reviewed spec.md and record.md as a delta from
+  73146a0a8a6d38fa51edc9a022133864998f2a45 at d2c80d2ac08f56130651dac55527351522bcfa55. Findings F7 through F12 are in
+  .reviews/0014-opencode-usage-outside-messages/spec-review-2026-12-11T163506Z-openai-gpt-6.md. Did not independently
+  check the client database, configuration or installed OpenCode bundle. The record was the source for the request.
 
 ## Amendments
