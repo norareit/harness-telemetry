@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: in-progress
+status: implemented
 timestamp: 2026-12-05T13:56:26Z
 ---
 
@@ -64,5 +64,6 @@ timestamp: 2026-12-05T13:56:26Z
   byte the same. After `backfill --no-ship` on the copy, none of the 68304 events stored before it had a different
   `project` and none was missing. The new events are of sessions that ran after the last live sync. The live data
   directory was only read. Ticked the box of the check in the plan
+- 2026-12-11T11:03:50Z [human] set the unit to implemented, on the review at `45ce9a7`. The status is `implemented`
 
 ## Amendments
