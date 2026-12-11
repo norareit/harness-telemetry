@@ -11,9 +11,9 @@ StartLimitBurst=6
 [Service]
 Type=oneshot
 # Invoke the wrapper, never `node` directly — see bin/harness-usage.
-# Adjust the path if the repo is not at ~/projects/harness-telemetry.
+# Adjust the path if the clone is not at ~/.local/lib/harness-telemetry; never name the development checkout.
 # Needs backup.source in config.json; see the README, "Backups".
-ExecStart=%h/projects/harness-telemetry/agent/bin/harness-usage pull-backup
+ExecStart=%h/.local/lib/harness-telemetry/agent/bin/harness-usage pull-backup
 Nice=10
 Restart=on-failure
 RestartSec=10min

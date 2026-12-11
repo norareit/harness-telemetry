@@ -14,6 +14,8 @@
 // C7).
 
 import { existsSync, lstatSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { inspectInstallation } from "./installation.js";
 import { loadConfig, expandHome, CONFIG_PATH, DATA_DIR } from "./config.js";
 import { LocalStore } from "./local-store.js";
 import { loadPricing, hasTokens } from "./pricing.js";
@@ -58,6 +60,7 @@ export const CHECKS = [
   { name: "config file", run: checkConfigFile },
   { name: "device name", run: checkDeviceName },
   { name: "data dir", run: checkDataDir },
+  { name: "installation", run: checkInstallation },
   { name: "claude-code transcripts", run: checkClaudeCodeTranscripts },
   { name: "claude-code dedupe regression", run: checkClaudeCodeDedupe },
   { name: "opencode db", run: checkOpenCodeDb },
@@ -195,6 +198,10 @@ function checkDeviceName(ctx) {
 
 function checkDataDir() {
   return { ok: true, detail: DATA_DIR };
+}
+
+function checkInstallation() {
+  return inspectInstallation(fileURLToPath(new URL("../..", import.meta.url)));
 }
 
 async function checkClaudeCodeTranscripts(ctx) {

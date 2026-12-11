@@ -7,8 +7,8 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 # Invoke the wrapper, never `node` directly — see bin/harness-usage.
-# Adjust the path if the repo is not at ~/projects/harness-telemetry.
-ExecStart=%h/projects/harness-telemetry/agent/bin/harness-usage sync
+# Adjust the path if the clone is not at ~/.local/lib/harness-telemetry; never name the development checkout.
+ExecStart=%h/.local/lib/harness-telemetry/agent/bin/harness-usage sync
 Nice=10
 # Extraction always writes the local archive; a shipping failure exits 3, which
 # is a success for the unit (rows queued locally, next run drains them). The

@@ -6,10 +6,10 @@
     <string>com.ritenoar.harness-usage</string>
 
     <!-- Invoke the wrapper, never `node` directly — see bin/harness-usage.
-         Adjust the path if the repo is not at ~/projects/harness-telemetry. -->
+         Adjust the path if the clone is not at ~/.local/lib/harness-telemetry; never name the development checkout. -->
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/USER/projects/harness-telemetry/agent/bin/harness-usage</string>
+        <string>/Users/USER/.local/lib/harness-telemetry/agent/bin/harness-usage</string>
         <string>sync</string>
     </array>
 
