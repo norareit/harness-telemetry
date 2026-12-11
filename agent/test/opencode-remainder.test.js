@@ -230,7 +230,7 @@ test("a home: a row that cannot be read is left out, and a remainder outside 200
   edit(path, "UPDATE session_v2 SET time_created = 'yesterday' WHERE id = 'ses_time_text'");
   edit(path, "UPDATE session_v2 SET time_created = 1.5 WHERE id = 'ses_time_real'");
 
-  // The check counts the four rows that cannot be read, and the sessions whose remainder a home does not keep reconcile.
+  // The check counts the four rows that cannot be read. The sessions whose remainder a home does not keep reconcile.
   const { v2 } = reconcile(path);
   assert.deepEqual([v2.total, v2.ok], [8, 4]);
   assert.deepEqual(v2.mismatches.map((mismatch) => mismatch.session).sort(),
@@ -346,7 +346,7 @@ test("a remainder that grows is recorded as changed and priced again, and one th
   assert.equal(box.reconciles().code, 0);
 });
 
-test("a stored remainder whose messages grow to equal the rollup is changed to zero in every counter and kept", (context) => {
+test("a stored remainder whose messages grow to equal the rollup is changed to zero and kept", (context) => {
   const box = sandbox(context, EXAMPLE);
   box.sync();
   assert.equal(box.remainders().length, 1);
@@ -388,7 +388,7 @@ test("a session with no remainder, and one whose messages exceed its rollup, rec
   assert.match(check.stdout, /1\/2 sessions reconcile.*"ses_over"/);
 });
 
-test("a session whose model changes with its tokens the same is changed to the new model and priced again", (context) => {
+test("a session whose model changes, tokens the same, is changed to the new model and priced again", (context) => {
   const box = sandbox(context, EXAMPLE);
   box.sync();
   const [before] = box.remainders();
@@ -401,7 +401,7 @@ test("a session whose model changes with its tokens the same is changed to the n
   assert.equal(box.reconciles().code, 0);
 });
 
-test("messages and a rollup that grow by the same tokens record the message and leave the remainder as stored", (context) => {
+test("messages and a rollup that grow by the same tokens leave the remainder as stored", (context) => {
   const box = sandbox(context, EXAMPLE);
   box.sync();
   const [before] = box.remainders();

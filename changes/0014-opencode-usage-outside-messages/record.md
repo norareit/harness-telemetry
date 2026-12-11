@@ -89,5 +89,21 @@ timestamp: 2026-12-11T01:35:40Z
   `S1`, `P1`, `P2`, `C1`, `C2`, `C3`, `C4` and `C5`. Blocking findings: `S1`, `C1`, `C2`, `C3`, `C4`. The findings are
   in `.reviews/0014-opencode-usage-outside-messages/review-2026-12-11T184323Z-openai-gpt-6.md`. Could not independently
   replay the reported client database verification because the copy was deleted.
+- 2026-12-11T18:47:27Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, on the review of `f795b2f`, fixed
+  `S1`, `C1`, `C2`, `C3` and `C4`. `S1`: the CLI tests of growth, of the fall to equality, of the model change, of equal
+  growth, of the raised rollup and of no model, and the extraction tests of the title, the converted session, the
+  session with no remainder and the home's malformed rows, now assert the reconciliation check or `reconcile` as well.
+  `C1`: `doctor`'s counter names are derived from `COUNTERS`, which is the one table. `C2`: `addEvent` is replaced by
+  `withEvent`, which returns a new object. `C3`: the one-character names of the new code and tests are renamed. `C4`:
+  the new lines over 120 characters are wrapped. `npm test` in `agent/` reported 591 pass, 0 fail, also with an empty
+  `HOME`, on `ed1e09d`; the title shortening after it is checked by the next run
+- 2026-12-11T18:47:28Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, proposed to decline `C5`: the
+  extraction of messages before the transaction is the existing incremental read that requirement 14 leaves unchanged,
+  and a message committed between the two reads leaves the remainder too small until the next sync corrects it under
+  requirements 5 and 7, the same transient gap the spec records as a limitation for OpenCode writing a message and its
+  rollup in separate transactions
+- 2026-12-11T18:47:28Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, no change for `P1` and `P2`, both
+  non-blocking: the copy was deleted as it holds credentials, so its path cannot be restored, and its date and figures
+  are logged; the regression test's early stop is already recorded accurately
 
 ## Amendments
