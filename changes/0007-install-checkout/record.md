@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: in-progress
+status: implemented
 timestamp: 2026-12-05T19:26:25Z
 ---
 
@@ -59,5 +59,6 @@ timestamp: 2026-12-05T19:26:25Z
 - 2026-12-11T11:20:35Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, had the specifier write the task
   unit of R8, `changes/0016-move-clients-to-the-clone/`, whose record is committed on `master` in `45e77d7`, and ticked
   the last task of the plan. The status stays `in-progress`
+- 2026-12-11T11:32:49Z [human] set the unit to implemented, on the review at `4860ce9`. The status is `implemented`
 
 ## Amendments
