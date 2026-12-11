@@ -161,3 +161,7 @@ timestamp: 2026-12-10T12:44:13Z
   same guarded query as for extraction, so a copy that extraction drops no longer hides the 2.x one. `C2`: the remaining
   one-character names in `test/helpers.js` and `test/schema-parity.test.js` were renamed. `npm test` in `agent/` ran 497
   tests, all passing, on `f2727a9`
+- 2026-12-11T01:11:02Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `205243f` as a delta review
+  from `2b19795`. Returned `S5` and `P3`. Blocking findings: `S5`. The findings are in
+  `.reviews/0012-record-what-a-run-reads/review-2026-12-11T011036Z-openai-gpt-6.2-sol.md`. Did not verify the deployed
+  PostgreSQL server or Grafana UI.
