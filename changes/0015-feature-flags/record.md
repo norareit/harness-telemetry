@@ -43,5 +43,9 @@ timestamp: 2026-12-11T10:45:10Z
   not an ISO 8601 time, the command refuses for the disabled flag with status 1, in requirement 8 and the tests. The
   example's comment stays the key `//features` beside `features`, on which the human has no preference. The status stays
   `draft`
+- 2026-12-11T11:52:52Z [Antigravity CLI, google/gemini-4-neon] as the spec-reviewer, reviewed `spec.md` and `record.md`
+  at `a221c31` as a delta review from `717a4f3`. Verified `F1` and `F2` of `717a4f3` as corrected. Returned `F3`. The
+  findings are in `.reviews/0015-feature-flags/spec-review-2026-12-11T115206Z-google-gemini-4-neon.md`. Could not check
+  AgentRite's unit 0150 or the live installation's configuration file
 
 ## Amendments
