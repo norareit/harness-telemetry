@@ -46,5 +46,11 @@ timestamp: 2026-12-05T19:26:25Z
   from `4d991e7`. Returned `P1`, `C5` and `C6`. Blocking findings: `C5`, `C6`. The findings are in
   `.reviews/0007-install-checkout/review-2026-12-11T111409Z-openai-gpt-6.2-sol.md`. Did not verify the native scheduler
   reloads, live client migrations or the host default branch for R8.
+- 2026-12-11T11:15:04Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted by the definition of the
+  orchestrator and fixed `P1`, `C5` and `C6` of the review of `0ca063f`, in the commit before this entry: the plan now
+  names the validated top level, the full ref and the added work and tests, the end-to-end test decodes the file URL
+  with `fileURLToPath`, and the remote query uses the same `MASTER` constant. `npm test` in `agent/` reported 528 pass,
+  0 fail, and the installation tests passed in a copy of `agent/` under a path with a space. The status stays
+  `in-progress`
 
 ## Amendments
