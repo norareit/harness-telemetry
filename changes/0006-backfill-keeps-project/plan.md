@@ -126,7 +126,7 @@ of the spec excludes runs that write to the data directory during a dry run.
 - [x] `npm test` in `agent/` passes at the last commit point, and the tests of the first and the dry-run test commit
   fail at those commits for the reason they test
 - [x] `npm run check-changes` passes
-- [ ] On the desktop client, the human copies the live data directory to a scratch directory, points
+- [x] On the desktop client, the human copies the live data directory to a scratch directory, points
   `HARNESS_USAGE_DATA_DIR` at it, and runs `harness-usage backfill --dry-run` there and then `backfill --no-ship`:
   the dry run reports no `project` among the fields, and no event's `project` in the copy's outbox differs after the
   backfill. The live installation and its data are not touched before the review (R4)

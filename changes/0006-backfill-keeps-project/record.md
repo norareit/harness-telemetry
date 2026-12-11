@@ -57,5 +57,12 @@ timestamp: 2026-12-05T13:56:26Z
   from `e86870b`. Returned no findings. Blocking findings: none. The review is in
   `.reviews/0006-backfill-keeps-project/review-2026-12-11T105409Z-openai-gpt-6.2-sol.md`. Did not verify R4 on the
   desktop client.
+- 2026-12-11T11:03:38Z [Claude Code, anthropic/claude-fable-5-2] made the check of R4 on the desktop client. The
+  human decided that it counts as the check the plan assigns to the human. With the code of `4b029da`, on
+  a scratch copy of the live data directory taken while the sync service was inactive, `backfill --dry-run` reported
+  `would record new=59 changed=0 unchanged=60646` with no `fields:` line and left the copy's `state.sqlite` byte for
+  byte the same. After `backfill --no-ship` on the copy, none of the 68304 events stored before it had a different
+  `project` and none was missing. The new events are of sessions that ran after the last live sync. The live data
+  directory was only read. Ticked the box of the check in the plan
 
 ## Amendments
