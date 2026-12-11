@@ -59,6 +59,13 @@ test("the combination selector takes one value and the project selector many", (
   assert.match(project.query, /usage_read/);
 });
 
+test("the combination selector lists the combinations with the most runs first, and only those with 3 runs", () => {
+  const { query } = variable("combination");
+  assert.match(query, /GROUP BY 1\b/);
+  assert.match(query, /HAVING count\(\*\) >= 3/);
+  assert.match(query, /ORDER BY count\(\*\) DESC, 1\b/);
+});
+
 test("every target filters on the combination and on the projects", () => {
   for (const candidate of runs.panels) {
     for (const sql of queries(candidate)) {
