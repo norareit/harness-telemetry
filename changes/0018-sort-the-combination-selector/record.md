@@ -37,5 +37,7 @@ README describes.
   combination selector of the runs dashboard is ordered by the number of runs, most first, and leaves out a combination
   with fewer than 3 runs. The status is `draft`
 - 2026-12-11T15:26:40Z [human] approved the record. The status is `approved`
+- 2026-12-11T15:26:58Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work, on `master` as the
+  human asked, and not on a branch of the unit. The status is `in-progress`
 
 ## Amendments
