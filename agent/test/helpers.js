@@ -248,7 +248,8 @@ export function openCodeDb(path, spec = {}) {
     let ordinal = 0;
     for (const p of spec.partsV2 || []) {
       db.prepare("INSERT INTO session_part VALUES (?,?,?,?,?,?,?,?)").run(
-        p.message_id ?? "m", p.session_id, ordinal++, "tool", p.call_id, p.time_created ?? 0, p.time_updated ?? 0, json(p.data));
+        p.message_id ?? "m", p.session_id, ordinal++, "tool", p.call_id, p.time_created ?? 0, p.time_updated ?? 0,
+        json(p.data));
     }
     for (const [key, value] of Object.entries(spec.kv || {})) {
       db.prepare("INSERT INTO kv VALUES (?,?,?,?)").run(key, json(value), 0, spec.kvTimeUpdated ?? 0);

@@ -163,7 +163,9 @@ function rolesOf(db, schema) {
   for (const part of partsOf(schema)) {
     for (const row of db.prepare(ROLE_QUERIES[part]).all()) {
       const kept = first.get(row.session_id);
-      if (kept && (kept.time_created < row.time_created || (kept.time_created === row.time_created && kept.id < row.id))) continue;
+      const keptFirst =
+        kept && (kept.time_created < row.time_created || (kept.time_created === row.time_created && kept.id < row.id));
+      if (keptFirst) continue;
       first.set(row.session_id, row);
     }
   }

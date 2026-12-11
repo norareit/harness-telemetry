@@ -80,7 +80,8 @@ const lines = (records) => records.map((record) => JSON.stringify(record) + "\n"
 
 test("CC: a main session's run is its session and its role the agent it was started with", async () => {
   const s = ccScratch();
-  writeFileSync(s.main, lines([{ type: "agent-setting", agentSetting: "planner", sessionId: "sess1" }, ccAssistant("r1")]));
+  writeFileSync(s.main, lines([{ type: "agent-setting", agentSetting: "planner", sessionId: "sess1" },
+    ccAssistant("r1")]));
   const events = await collect(extractClaudeCode({ store: s.store, config: s.config }));
   assert.deepEqual(runAndRole(events), [["sess1", "planner"]]);
 });
@@ -88,7 +89,8 @@ test("CC: a main session's run is its session and its role the agent it was star
 test("CC: a main session without an agent-setting record has no role", async () => {
   const s = ccScratch();
   writeFileSync(s.main, lines([ccAssistant("r1")]));
-  assert.deepEqual(runAndRole(await collect(extractClaudeCode({ store: s.store, config: s.config }))), [["sess1", null]]);
+  assert.deepEqual(runAndRole(await collect(extractClaudeCode({ store: s.store, config: s.config }))), [["sess1",
+    null]]);
 });
 
 test("CC: the role is the first agent-setting before the first usage event, and survives a resume", async () => {
@@ -101,7 +103,8 @@ test("CC: the role is the first agent-setting before the first usage event, and 
       { type: "agent-setting", agentSetting: "other" },
     ]),
   );
-  assert.deepEqual(runAndRole(await collect(extractClaudeCode({ store: s.store, config: s.config }))), [["sess1", "planner"]]);
+  assert.deepEqual(runAndRole(await collect(extractClaudeCode({ store: s.store, config: s.config }))), [["sess1",
+    "planner"]]);
   appendFileSync(s.main, lines([{ type: "agent-setting", agentSetting: "later" }, ccAssistant("r2")]));
   const resumed = await collect(extractClaudeCode({ store: s.store, config: s.config }));
   assert.deepEqual(runAndRole(resumed), [["sess1", "planner"]]);
@@ -148,14 +151,18 @@ test("OpenCode 1.x: the run is the session and the role the agent of its first a
     messages: [
       { id: "m1", session_id: "ses_a", time_created: 1, time_updated: 1, data: ocData1({ agent: "reviewer" }) },
       { id: "m2", session_id: "ses_a", time_created: 2, time_updated: 2, data: ocData1({ agent: "compaction" }) },
-      { id: "m3", session_id: "ses_child", time_created: 3, time_updated: 3, data: ocData1({ agent: "explore", mode: "x" }) },
-      { id: "m4", session_id: "ses_child", time_created: 4, time_updated: 4, data: ocData1({ agent: undefined, mode: "build" }) },
+      { id: "m3", session_id: "ses_child", time_created: 3, time_updated: 3, data: ocData1({ agent: "explore",
+        mode: "x" }) },
+      { id: "m4", session_id: "ses_child", time_created: 4, time_updated: 4, data: ocData1({ agent: undefined,
+        mode: "build" }) },
     ],
   });
-  const events = await collect(extractOpenCode({ store: new LocalStore({ dataDir: join(dir, "d") }), config: ocConfig(path) }));
+  const events = await collect(extractOpenCode({ store: new LocalStore({ dataDir: join(dir, "d") }),
+    config: ocConfig(path) }));
   assert.deepEqual(
     events.map((e) => [e.message_id, e.run, e.role]),
-    [["m1", "ses_a", "reviewer"], ["m2", "ses_a", "reviewer"], ["m3", "ses_child", "explore"], ["m4", "ses_child", "explore"]],
+    [["m1", "ses_a", "reviewer"], ["m2", "ses_a", "reviewer"], ["m3", "ses_child", "explore"], ["m4", "ses_child",
+      "explore"]],
   );
 });
 
@@ -170,7 +177,8 @@ test("OpenCode 2.x: the same, read from session_message", async () => {
       { id: "m2", session_id: "ses_a", time_created: 2, time_updated: 2, data: ocData2({ agent: "compaction" }) },
     ],
   });
-  const events = await collect(extractOpenCode({ store: new LocalStore({ dataDir: join(dir, "d") }), config: ocConfig(path) }));
+  const events = await collect(extractOpenCode({ store: new LocalStore({ dataDir: join(dir, "d") }),
+    config: ocConfig(path) }));
   assert.deepEqual(runAndRole(events), [["ses_a", "planner"], ["ses_a", "planner"]]);
 });
 
@@ -181,10 +189,13 @@ test("OpenCode converted: a session's role is that of its first message over bot
     v2: true,
     sessions: [{ id: "ses_a" }],
     sessionsV2: [{ id: "ses_a" }],
-    messages: [{ id: "m1", session_id: "ses_a", time_created: 1, time_updated: 1, data: ocData1({ agent: "reviewer" }) }],
-    messagesV2: [{ id: "m2", session_id: "ses_a", time_created: 2, time_updated: 2, data: ocData2({ agent: "compaction" }) }],
+    messages: [{ id: "m1", session_id: "ses_a", time_created: 1, time_updated: 1,
+      data: ocData1({ agent: "reviewer" }) }],
+    messagesV2: [{ id: "m2", session_id: "ses_a", time_created: 2, time_updated: 2,
+      data: ocData2({ agent: "compaction" }) }],
   });
-  const events = await collect(extractOpenCode({ store: new LocalStore({ dataDir: join(dir, "d") }), config: ocConfig(path) }));
+  const events = await collect(extractOpenCode({ store: new LocalStore({ dataDir: join(dir, "d") }),
+    config: ocConfig(path) }));
   assert.deepEqual(runAndRole(events), [["ses_a", "reviewer"], ["ses_a", "reviewer"]]);
 });
 
@@ -201,7 +212,8 @@ function memoryStore() {
   };
 }
 
-test("Codex: the run is the thread, the session where the record has none, and a main session has no role", async () => {
+test("Codex: the run is the thread, the session where the record has none, and a main session has no role",
+  async () => {
   const root = mkTmp();
   codexRollout(root, {
     lines: [
@@ -211,7 +223,8 @@ test("Codex: the run is the thread, the session where the record has none, and a
       codexUsageRecord({ response_id: "resp_2", thread_id: undefined }),
     ],
   });
-  const events = await collect(extractCodex({ store: memoryStore(), config: { sources: { codex: { root } }, homes: [] } }));
+  const events = await collect(extractCodex({ store: memoryStore(), config: { sources: { codex: { root } },
+    homes: [] } }));
   assert.deepEqual(runAndRole(events), [[CODEX_SESSION, null], [CODEX_SESSION, null]]);
 });
 
@@ -222,7 +235,8 @@ test("Codex: a subagent's run is its thread and its role the agent_role of its s
   codexRollout(root, {
     lines: [codexSessionMeta({ source }), codexTurnContext(), codexUsageRecord({ thread_id: thread })],
   });
-  const events = await collect(extractCodex({ store: memoryStore(), config: { sources: { codex: { root } }, homes: [] } }));
+  const events = await collect(extractCodex({ store: memoryStore(), config: { sources: { codex: { root } },
+    homes: [] } }));
   assert.deepEqual(runAndRole(events), [[thread, "reviewer"]]);
 });
 
@@ -231,10 +245,12 @@ test("Junie: the run is the agent's id and the role its name", async () => {
   const reviewer = { kind: "CustomAgent", id: "r1", name: "reviewer" };
   junieSession(root, {
     id: "session-261203-170829-abcd",
-    events: [responseLine(), responseLine({ agent: reviewer }), responseLine({ agent: { kind: "CustomAgent", name: "x" } })],
+    events: [responseLine(), responseLine({ agent: reviewer }), responseLine({ agent: { kind: "CustomAgent",
+      name: "x" } })],
     summary: { createdAt: Date.parse("2026-12-03T16:08:29Z"), projectDir: "/work" },
   });
-  const events = await collect(extractJunie({ store: memoryStore(), config: { sources: { junie: { root } }, homes: [] } }));
+  const events = await collect(extractJunie({ store: memoryStore(), config: { sources: { junie: { root } },
+    homes: [] } }));
   assert.deepEqual(runAndRole(events), [[JUNIE_MAIN.id, "main"], ["r1", "reviewer"], [null, "x"]]);
 });
 
@@ -248,7 +264,8 @@ test("Antigravity: the run is the conversation and there is no role", async () =
       },
     ],
   });
-  const events = await collect(extractAntigravity({ store: memoryStore(), config: { sources: { antigravity: { root } }, homes: [] } }));
+  const events = await collect(extractAntigravity({ store: memoryStore(), config: { sources: { antigravity: { root } },
+    homes: [] } }));
   assert.deepEqual(runAndRole(events), [["conv-a", null]]);
 });
 
@@ -262,7 +279,8 @@ function archiveLines(dataDir) {
 test("the first sync gives the events of a transcript already read their run and role, once, and others none", () => {
   const s = scratch();
   try {
-    s.writeConfig({ sources: { junie: { enabled: false }, codex: { enabled: false }, antigravity: { enabled: false } } });
+    s.writeConfig({ sources: { junie: { enabled: false }, codex: { enabled: false },
+      antigravity: { enabled: false } } });
     s.writeTranscript([{ type: "agent-setting", agentSetting: "planner" }, ccAssistant("r1")]);
     assert.equal(s.run("sync", "--no-ship").code, 0);
     // The state of a device that ran the agent before this unit: no run, no role, no migration mark, and an
@@ -274,8 +292,9 @@ test("the first sync gives the events of a transcript already read their run and
     delete old.role;
     db.prepare("UPDATE outbox SET payload = ? WHERE pk = ?").run(JSON.stringify(old), row.pk);
     const gone = { ...old, session_id: "gone", message_id: "g1" };
-    db.prepare("INSERT INTO outbox (pk, harness, device, day, ts, payload, synced, first_seen) VALUES (?,?,?,?,?,?,1,0)")
-      .run("claude-codegoneg1", "claude-code", "testdev", "2026-09-01", gone.ts, JSON.stringify(gone));
+    db.prepare(
+      "INSERT INTO outbox (pk, harness, device, day, ts, payload, synced, first_seen) VALUES (?,?,?,?,?,?,1,0)",
+    ).run("claude-codegoneg1", "claude-code", "testdev", "2026-09-01", gone.ts, JSON.stringify(gone));
     db.prepare("DELETE FROM kv WHERE key = 'migration:0012-runs-and-reads'").run();
     db.close();
 

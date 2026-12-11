@@ -257,7 +257,8 @@ function checkOpenCodeDb(ctx) {
 // the last sync began cannot have been recorded yet, so it is not held.
 async function checkReadsRecorded(ctx) {
   if (!ctx.ccEnabled && !ctx.ocEnabled) return null;
-  if (ctx.store.getKV("sync:last_run") == null) return { ok: true, detail: "no sync yet, nothing to hold the reads against" };
+  if (ctx.store.getKV("sync:last_run") == null) return { ok: true,
+    detail: "no sync yet, nothing to hold the reads against" };
   // A device whose last sync predates this check has no start recorded, and every call is held.
   const started = ctx.store.getKV("sync:last_run_started");
   const cutoff = started == null ? Infinity : Number(started) * 1000;
@@ -291,7 +292,8 @@ async function holdTranscript(path, hold) {
       continue;
     }
     for (const call of scanRecord(record, pending)) {
-      const key = call.outcome === "read" ? readKey({ harness: "claude-code", session_id: call.session_id, call_id: call.call_id }) : null;
+      const key = call.outcome === "read" ? readKey({ harness: "claude-code", session_id: call.session_id,
+        call_id: call.call_id }) : null;
       hold(call.outcome, path, call.call_id, key, Date.parse(call.ts));
     }
   }

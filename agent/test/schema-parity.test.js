@@ -58,7 +58,8 @@ test("UPDATE_SET updates every non-PK FIELD_ORDER column and no PK column", () =
 });
 
 test("the usage_run view of the migration is the one of the fresh-install schema", () => {
-  const view = (sql) => sql.match(/CREATE OR REPLACE VIEW usage_run AS[\s\S]*?\) totals USING \(harness, session_id, run\);/)?.[0];
+  const definition = /CREATE OR REPLACE VIEW usage_run AS[\s\S]*?\) totals USING \(harness, session_id, run\);/;
+  const view = (sql) => sql.match(definition)?.[0];
   const fresh = view(schema);
   assert.ok(fresh, "01-schema.sql has no usage_run view");
   assert.equal(view(readFileSync(join(PG, "migrations", "003-add-run-and-role.sql"), "utf8")), fresh);

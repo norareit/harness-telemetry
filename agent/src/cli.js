@@ -155,6 +155,7 @@ async function cmdSync({ full }) {
     `${label} [${r.device}] extracted { ${parts} }  ` +
       `recorded new=${r.recorded.new} changed=${r.recorded.changed} unchanged=${r.recorded.unchanged}`,
   );
+  console.log(`  reads recorded new=${r.reads.new} changed=${r.reads.changed} unchanged=${r.reads.unchanged}`);
   // Worth surfacing: on a backfill this should account for essentially the whole
   // history. If it ever reads 0 there, the plans/004 freeze is not holding and
   // the run just re-valued everything at today's rates.
@@ -183,12 +184,13 @@ async function cmdSync({ full }) {
   if (r.shipError) {
     console.log(
       `  ship: FAILED (${r.shipError}); ${r.unsynced} events + ` +
-        `${r.unsyncedScenarios} scenario rows queued locally`,
+        `${r.unsyncedScenarios} scenario rows + ${r.unsyncedReads} reads queued locally`,
     );
     process.exitCode = 3;
-  } else if (r.shipped || r.shippedScenarios) {
+  } else if (r.shipped || r.shippedScenarios || r.shippedReads) {
     console.log(
-      `  ship: ${r.shipped} events + ${r.shippedScenarios} scenario rows upserted; backlog clear`,
+      `  ship: ${r.shipped} events + ${r.shippedScenarios} scenario rows + ${r.shippedReads} reads upserted; ` +
+        `backlog clear`,
     );
   } else {
     console.log(`  ship: nothing to send`);

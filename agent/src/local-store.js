@@ -504,7 +504,8 @@ export class LocalStore {
           present++;
           continue;
         }
-        ins.run(key, read.harness, read.device, readDay(read), read.ts, JSON.stringify(this.readsArchive.orderFields(read)));
+        ins.run(key, read.harness, read.device, readDay(read), read.ts,
+          JSON.stringify(this.readsArchive.orderFields(read)));
         arch.run(key, this.readsArchive.sourceHash(read));
         restored++;
       }

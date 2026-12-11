@@ -36,7 +36,8 @@ test("parseSince accepts a date, and a date-time with Z, with an offset and with
 });
 
 test("parseSince refuses a day that does not exist, an hour out of range, and text", () => {
-  for (const bad of ["2026-02-30", "2026-13-01", "2026-11-01T25:00:00Z", "2026-11-01T09:61Z", "yesterday", "", "2026-11-01 09:00", "2026-11"]) {
+  for (const bad of ["2026-02-30", "2026-13-01", "2026-11-01T25:00:00Z", "2026-11-01T09:61Z", "yesterday", "",
+    "2026-11-01 09:00", "2026-11"]) {
     assert.throws(() => parseSince(bad), /ISO 8601/, bad);
   }
 });
@@ -68,9 +69,12 @@ test("the document has the keys of the contract, with times as seconds and numbe
 
 test("milliseconds appear only when they are not zero", () => {
   const document = buildDocument({
-    since: new Date("2026-11-01T00:00:00.500Z"), runs: [runRow({ started: new Date("2026-11-02T09:15:00.007Z") })], reads: [],
+    since: new Date("2026-11-01T00:00:00.500Z"),
+    runs: [runRow({ started: new Date("2026-11-02T09:15:00.007Z") })],
+    reads: [],
   });
-  assert.deepEqual([document.since, document.runs[0].started], ["2026-11-01T00:00:00.500Z", "2026-11-02T09:15:00.007Z"]);
+  assert.equal(document.since, "2026-11-01T00:00:00.500Z");
+  assert.equal(document.runs[0].started, "2026-11-02T09:15:00.007Z");
 });
 
 test("role is null without one, and reads_recorded is false with empty reads for Codex, Junie and Antigravity", () => {
@@ -80,11 +84,12 @@ test("role is null without one, and reads_recorded is false with empty reads for
   const document = buildDocument({ since: new Date(0), runs, reads });
   assert.deepEqual(
     document.runs.map((run) => [run.harness, run.role, run.reads_recorded, run.reads.length]),
-    [["antigravity", null, false, 0], ["codex", null, false, 0], ["junie", null, false, 0], ["opencode", null, true, 1]],
+    [["antigravity", null, false, 0], ["codex", null, false, 0], ["junie", null, false, 0], ["opencode", null, true,
+      1]],
   );
 });
 
-test("a run without reads has an empty reads, and the order is by start, harness, session and run, reads by time and call", () => {
+test("a run without reads has an empty reads, and runs and reads come in the order of the contract", () => {
   const document = buildDocument({
     since: new Date(0),
     runs: [
@@ -100,7 +105,8 @@ test("a run without reads has an empty reads, and the order is by start, harness
     ],
   });
   assert.deepEqual(document.runs.map((run) => run.harness + run.started), [
-    "claude-code2026-11-02T00:00:00Z", "claude-code2026-11-02T00:00:00Z", "codex2026-11-02T00:00:00Z", "claude-code2026-11-03T00:00:00Z",
+    "claude-code2026-11-02T00:00:00Z", "claude-code2026-11-02T00:00:00Z", "codex2026-11-02T00:00:00Z",
+    "claude-code2026-11-03T00:00:00Z",
   ]);
   assert.deepEqual(document.runs[0].reads.map((read) => read.path), ["earliest", "first", "second"]);
   assert.deepEqual(document.runs[1].reads, []);
@@ -129,7 +135,7 @@ test("reads without --since exits with 2", () => {
   }
 });
 
-test("reads without a DSN, and with a DSN that refuses the connection, exits with 1 and prints nothing to standard output", () => {
+test("reads without a DSN, and with one that refuses the connection, exits with 1 and prints nothing", () => {
   const s = scratch();
   try {
     const none = s.run("reads", "--since", "2026-11-01");
@@ -164,11 +170,12 @@ function doctorScratch() {
 }
 const keyOf = (call_id) => readKey({ harness: "claude-code", session_id: "sess1", call_id });
 const recorded = (store, call_id) => store.recordRead({
-  harness: "claude-code", device: "d", session_id: "sess1", call_id, run: "sess1", ts: "2026-09-01T10:00:05Z", path: "a.md",
-  whole: true, chars: 18,
+  harness: "claude-code", device: "d", session_id: "sess1", call_id, run: "sess1", ts: "2026-09-01T10:00:05Z",
+  path: "a.md", whole: true, chars: 18,
 });
 
-test("reads recorded passes on a synced store, leaving out failed, directory, image, pdf and pending calls", async () => {
+test("reads recorded passes on a synced store, leaving out failed, directory, image, pdf and pending calls",
+  async () => {
   const s = doctorScratch();
   const failed = ccReadResult("t2", {}, { toolUseResult: "Error" });
   failed.message.content[0].is_error = true;
@@ -197,7 +204,8 @@ test("reads recorded fails naming the first read that is not recorded", async ()
 
 test("reads recorded fails naming a result of a shape it does not recognise", async () => {
   const s = doctorScratch();
-  s.write([ccReadCall("t1"), ccReadResult("t1", {}, { toolUseResult: { type: "text", file: { filePath: "/p/a.md" } } })]);
+  s.write([ccReadCall("t1"), ccReadResult("t1", {}, { toolUseResult: { type: "text",
+    file: { filePath: "/p/a.md" } } })]);
   s.syncedAt(Date.parse("2030-01-01T00:00:00Z") / 1000);
   const result = await checkReads(s.ctx);
   assert.equal(result.ok, false);

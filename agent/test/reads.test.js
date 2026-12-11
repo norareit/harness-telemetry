@@ -17,7 +17,8 @@ import { LocalStore } from "../src/local-store.js";
 import { extractClaudeCode } from "../src/sources/claude-code.js";
 import { extractOpenCode } from "../src/sources/opencode.js";
 import { wellFormedRead } from "../src/homes.js";
-import { ccReadCall, ccReadResult, oc1ReadPart, oc2ReadPart, ocData1, ocData2, openCodeDb, scratch } from "./helpers.js";
+import { ccReadCall, ccReadResult, oc1ReadPart, oc2ReadPart, ocData1, ocData2, openCodeDb,
+  scratch } from "./helpers.js";
 
 const TMP = [];
 const mkTmp = () => {
@@ -97,7 +98,8 @@ test("CC: a text result of a file is a read, whole when no range was asked and a
 });
 
 test("CC: a read that asked for a range is not whole, though it returned the whole file", () => {
-  for (const input of [{ file_path: "/p/a.md", offset: 1 }, { file_path: "/p/a.md", limit: 100 }, { file_path: "/p/a.md", pages: "1" }]) {
+  for (const input of [{ file_path: "/p/a.md", offset: 1 }, { file_path: "/p/a.md", limit: 100 },
+    { file_path: "/p/a.md", pages: "1" }]) {
     assert.equal(scanAll([ccReadCall("t1", input), ccReadResult("t1")])[0].whole, false);
   }
 });
@@ -129,7 +131,8 @@ test("CC: failed, image, pdf and unrecognised results are classified, and a call
 test("CC: records of api-request-blob and results of other tools are not results of a read", () => {
   const pending = {};
   scanRecord(ccReadCall("t1"), pending);
-  assert.deepEqual(scanRecord({ type: "api-request-blob", message: { content: [{ tool_use_id: "t1", type: "tool_result" }] } }, pending), []);
+  assert.deepEqual(scanRecord({ type: "api-request-blob", message: { content: [{ tool_use_id: "t1",
+    type: "tool_result" }] } }, pending), []);
   const bash = ccReadCall("b1");
   bash.message.content[0].name = "Bash";
   assert.deepEqual(scanAll([bash, ccReadResult("b1")]), []);
@@ -143,11 +146,13 @@ function ccScratch() {
   const root = join(dir, "cc");
   mkdirSync(join(root, "proj", "sess1", "subagents"), { recursive: true });
   const store = new LocalStore({ dataDir: join(dir, "data") });
-  return { dir, root, store, config: { sources: { "claude-code": { root } }, homes: [] }, main: join(root, "proj", "sess1.jsonl") };
+  return { dir, root, store, config: { sources: { "claude-code": { root } }, homes: [] }, main: join(root, "proj",
+    "sess1.jsonl") };
 }
 const lines = (records) => records.map((record) => JSON.stringify(record) + "\n").join("");
 
-test("CC: a read is yielded with its run, role and a path relative to the project, beside the usage event", async () => {
+test("CC: a read is yielded with its run, role and a path relative to the project, beside the usage event",
+  async () => {
   const s = ccScratch();
   writeFileSync(
     s.main,
@@ -185,7 +190,8 @@ test("CC: a subagent's reads carry its run and role", async () => {
   assert.deepEqual([read.session_id, read.run, read.role], ["sess1", "a1", "reviewer"]);
 });
 
-test("CC: a home's read is filed under the home's project with a path relative to its container directory", async () => {
+test("CC: a home's read is filed under the home's project with a path relative to its container directory",
+  async () => {
   const dir = mkTmp();
   const home = join(dir, "home");
   const projects = join(home, ".claude", "projects", "proj");
@@ -199,7 +205,8 @@ test("CC: a home's read is filed under the home's project with a path relative t
       ccReadResult("t2", { filePath: "/work/b.md", numLines: "x" }, { cwd: "/work" }),
     ]),
   );
-  const config = { sources: { "claude-code": { root: join(dir, "none") } }, homes: [{ home, project: "container" }], project: { detectRoot: false } };
+  const config = { sources: { "claude-code": { root: join(dir, "none") } }, homes: [{ home, project: "container" }],
+    project: { detectRoot: false } };
   const items = await collect(extractClaudeCode({ store: new LocalStore({ dataDir: join(dir, "d") }), config }));
   assert.deepEqual(readsOf(items).map((r) => [r.call_id, r.project, r.path]), [["t1", "container", "a.md"]]);
 });
@@ -209,8 +216,8 @@ test("wellFormedRead refuses oversized, NUL-holding and out-of-range fields", ()
   assert.equal(wellFormedRead(good), true);
   for (const bad of [
     { call_id: "c".repeat(201) }, { run: "r".repeat(201) }, { role: "x".repeat(501) }, { path: "a\u0000b" },
-    { path: "p".repeat(4097) }, { chars: -1 }, { chars: 1e10 }, { chars: 1.5 }, { whole: "yes" }, { ts: "1999-01-01T00:00:00Z" },
-    { ts: "2101-01-01T00:00:00Z" },
+    { path: "p".repeat(4097) }, { chars: -1 }, { chars: 1e10 }, { chars: 1.5 }, { whole: "yes" },
+    { ts: "1999-01-01T00:00:00Z" }, { ts: "2101-01-01T00:00:00Z" },
   ]) {
     assert.equal(wellFormedRead({ ...good, ...bad }), false, JSON.stringify(bad));
   }
@@ -228,9 +235,12 @@ test("OpenCode 1.x: a completed file output is a read, whole without a range and
 });
 
 test("OpenCode 1.x: a range or a truncated result is not whole", () => {
-  assert.equal(classifyReadPart("v1", oc1ReadPart("c1", {}, { input: { filePath: "/p/a.md", offset: 1 } }), "c1").read.whole, false);
-  assert.equal(classifyReadPart("v1", oc1ReadPart("c1", {}, { input: { filePath: "/p/a.md", limit: 5 } }), "c1").read.whole, false);
-  assert.equal(classifyReadPart("v1", oc1ReadPart("c1", {}, { metadata: { truncated: true } }), "c1").read.whole, false);
+  assert.equal(classifyReadPart("v1", oc1ReadPart("c1", {}, { input: { filePath: "/p/a.md", offset: 1 } }),
+    "c1").read.whole, false);
+  assert.equal(classifyReadPart("v1", oc1ReadPart("c1", {}, { input: { filePath: "/p/a.md", limit: 5 } }),
+    "c1").read.whole, false);
+  assert.equal(classifyReadPart("v1", oc1ReadPart("c1", {}, { metadata: { truncated: true } }), "c1").read.whole,
+    false);
   assert.equal(classifyReadPart("v1", oc1ReadPart("c1", {}, { metadata: {} }), "c1").read.whole, false);
 });
 
@@ -246,24 +256,31 @@ test("OpenCode 1.x: error, pending, directory, attachment and unrecognised parts
   assert.equal(outcome({ output: 5 }), "unrecognised");
 });
 
-test("OpenCode 2.x: text starting with 'Read file ' is a read, 'Read directory ' a directory, a file part an image", () => {
+test("OpenCode 2.x: text starting with 'Read file ' is a read, 'Read directory ' a directory, a file part an image",
+  () => {
   const result = classifyReadPart("v2", oc2ReadPart("c1"), "c1");
   assert.equal(result.outcome, "read");
-  assert.deepEqual([result.read.call_id, result.read.path, result.read.whole, result.read.ts], ["c1", "a.md", true, 1795000001000]);
+  assert.deepEqual([result.read.call_id, result.read.path, result.read.whole, result.read.ts], ["c1", "a.md", true,
+    1795000001000]);
   assert.equal(result.read.chars, "Read file a.md, lines 1-1\n1: hello".length);
-  assert.equal(classifyReadPart("v2", oc2ReadPart("c1", {}, { content: [{ type: "text", text: "Read directory x" }] }), "c1").outcome, "directory");
-  assert.equal(classifyReadPart("v2", oc2ReadPart("c1", {}, { content: [{ type: "file", mime: "image/png" }] }), "c1").outcome, "image");
+  assert.equal(classifyReadPart("v2", oc2ReadPart("c1", {}, { content: [{ type: "text", text: "Read directory x" }] }),
+    "c1").outcome, "directory");
+  assert.equal(classifyReadPart("v2", oc2ReadPart("c1", {}, { content: [{ type: "file", mime: "image/png" }] }),
+    "c1").outcome, "image");
   assert.equal(classifyReadPart("v2", oc2ReadPart("c1", {}, { status: "error", content: [] }), "c1").outcome, "failed");
   assert.equal(classifyReadPart("v2", oc2ReadPart("c1", {}, { status: "running" }), "c1").outcome, "pending");
-  assert.equal(classifyReadPart("v2", oc2ReadPart("c1", {}, { content: [{ type: "text", text: "nope" }] }), "c1").outcome, "unrecognised");
-  assert.equal(classifyReadPart("v2", oc2ReadPart("c1", {}, { input: { path: "a.md", offset: 2 } }), "c1").read.whole, false);
+  assert.equal(classifyReadPart("v2", oc2ReadPart("c1", {}, { content: [{ type: "text", text: "nope" }] }),
+    "c1").outcome, "unrecognised");
+  assert.equal(classifyReadPart("v2", oc2ReadPart("c1", {}, { input: { path: "a.md", offset: 2 } }), "c1").read.whole,
+    false);
 });
 
 // --- OpenCode: extraction ------------------------------------------------------
 
 const ocConfig = (db, extra = {}) => ({ sources: { opencode: { db } }, homes: [], ...extra });
 const ocStore = (dir) => new LocalStore({ dataDir: join(dir, "d") });
-const message = (id, session, time) => ({ id, session_id: session, time_created: time, time_updated: time, data: ocData1() });
+const message = (id, session, time) => ({ id, session_id: session, time_created: time, time_updated: time,
+  data: ocData1() });
 
 test("OpenCode 1.x: a read part is yielded under its session's directory, run and role", async () => {
   const dir = mkTmp();
@@ -295,7 +312,8 @@ test("OpenCode: a call completed after a sync is recorded by the next", async ()
   const db = new DatabaseSync(path);
   db.prepare("UPDATE part SET data = ?, time_updated = 9 WHERE id = 'p2'").run(JSON.stringify(oc1ReadPart("c2")));
   db.close();
-  assert.deepEqual(readsOf(await collect(extractOpenCode({ store, config: ocConfig(path) }))).map((r) => r.call_id), ["c2"]);
+  assert.deepEqual(readsOf(await collect(extractOpenCode({ store, config: ocConfig(path) }))).map((r) => r.call_id),
+    ["c2"]);
 });
 
 test("OpenCode 2.x: a session_part is yielded, and a converted database gives one read per call", async () => {
@@ -307,14 +325,16 @@ test("OpenCode 2.x: a session_part is yielded, and a converted database gives on
     sessionsV2: [{ id: "ses_a", directory: "/p" }, { id: "ses_b", directory: "/p" }],
     messages: [message("m1", "ses_a", 1)],
     messagesV2: [{ id: "m9", session_id: "ses_b", time_created: 2, time_updated: 2, data: ocData2() }],
-    parts: [{ id: "p1", session_id: "ses_a", time_updated: 5, data: oc1ReadPart("c1", {}, { input: { filePath: "/p/a.md" } }) }],
+    parts: [{ id: "p1", session_id: "ses_a", time_updated: 5, data: oc1ReadPart("c1", {},
+      { input: { filePath: "/p/a.md" } }) }],
     partsV2: [
       { session_id: "ses_a", call_id: "c1", time_updated: 6, data: oc2ReadPart("c1") },
       { session_id: "ses_b", call_id: "c9", time_updated: 7, data: oc2ReadPart("c9") },
     ],
   });
   const reads = readsOf(await collect(extractOpenCode({ store: ocStore(dir), config: ocConfig(path) })));
-  assert.deepEqual(reads.map((r) => [r.call_id, r.session_id, r.path]).sort(), [["c1", "ses_a", "a.md"], ["c9", "ses_b", "a.md"]]);
+  assert.deepEqual(reads.map((r) => [r.call_id, r.session_id, r.path]).sort(), [["c1", "ses_a", "a.md"], ["c9", "ses_b",
+    "a.md"]]);
 });
 
 test("OpenCode: a home's read is filed under the home's project, a malformed one is dropped", async () => {
@@ -325,12 +345,15 @@ test("OpenCode: a home's read is filed under the home's project, a malformed one
     sessions: [{ id: "ses_a", directory: "/work" }],
     messages: [message("m1", "ses_a", 1)],
     parts: [
-      { id: "p1", session_id: "ses_a", time_updated: 5, data: oc1ReadPart("c1", {}, { input: { filePath: "/work/a.md" } }) },
-      { id: "p2", session_id: "ses_a", time_updated: 6, data: oc1ReadPart("c2", {}, { input: { filePath: "/work/b\u0000.md" } }) },
+      { id: "p1", session_id: "ses_a", time_updated: 5, data: oc1ReadPart("c1", {},
+        { input: { filePath: "/work/a.md" } }) },
+      { id: "p2", session_id: "ses_a", time_updated: 6, data: oc1ReadPart("c2", {},
+        { input: { filePath: "/work/b\u0000.md" } }) },
       { id: "p3", session_id: "ses_a", time_updated: 7, data: "not json" },
     ],
   });
-  const config = ocConfig(join(dir, "none.db"), { homes: [{ home, project: "container" }], project: { detectRoot: false } });
+  const config = ocConfig(join(dir, "none.db"), { homes: [{ home, project: "container" }],
+    project: { detectRoot: false } });
   const reads = readsOf(await collect(extractOpenCode({ store: ocStore(dir), config })));
   assert.deepEqual(reads.map((r) => [r.call_id, r.project, r.path]), [["c1", "container", "a.md"]]);
 });
@@ -338,7 +361,8 @@ test("OpenCode: a home's read is filed under the home's project, a malformed one
 // --- storage -------------------------------------------------------------------
 
 const readsArchive = (dataDir) =>
-  readdirSync(join(dataDir, "reads")).flatMap((f) => readFileSync(join(dataDir, "reads", f), "utf8").split("\n").filter(Boolean));
+  readdirSync(join(dataDir, "reads")).flatMap((f) => readFileSync(join(dataDir, "reads", f),
+    "utf8").split("\n").filter(Boolean));
 
 test("a read is recorded once over a re-record, and archived once", () => {
   const dir = mkTmp();
@@ -380,7 +404,8 @@ test("restore-archive restores the reads and compact-archive keeps the last line
 test("sync records the reads of a transcript once, and a second sync records nothing new", () => {
   const s = scratch();
   try {
-    s.writeConfig({ sources: { junie: { enabled: false }, codex: { enabled: false }, antigravity: { enabled: false } } });
+    s.writeConfig({ sources: { junie: { enabled: false }, codex: { enabled: false },
+      antigravity: { enabled: false } } });
     s.writeTranscript([ccReadCall("t1"), ccReadResult("t1")]);
     assert.equal(s.run("sync", "--no-ship").code, 0);
     const db = new DatabaseSync(join(s.dataDir, "state.sqlite"), { readOnly: true });

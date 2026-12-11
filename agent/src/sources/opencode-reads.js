@@ -46,7 +46,10 @@ function classifyV2(state, data, callId) {
   const content = Array.isArray(state.content) ? state.content : null;
   if (!content) return { outcome: "unrecognised" };
   if (content.some((item) => isObject(item) && item.type === "file")) return { outcome: "image" };
-  const text = content.filter((item) => isObject(item) && item.type === "text" && isText(item.text)).map((item) => item.text).join("");
+  const text = content
+    .filter((item) => isObject(item) && item.type === "text" && isText(item.text))
+    .map((item) => item.text)
+    .join("");
   if (text.startsWith("Read directory ")) return { outcome: "directory" };
   if (!text.startsWith("Read file ")) return { outcome: "unrecognised" };
   return result(state, callId, { path: state.input?.path, chars: text, ts: data.time?.completed });
