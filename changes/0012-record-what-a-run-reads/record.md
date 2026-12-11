@@ -90,6 +90,14 @@ timestamp: 2026-12-10T12:44:13Z
 - 2026-12-11T00:23:56Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added `agent/test/runs.test.js` to
   the plan's files and put the tests of runs and roles of all five sources there, rather than in each source's test
   file, to keep them together. Run on the test commit, its 15 tests fail
+- 2026-12-11T00:34:01Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the plan in its commit
+  points (`f67011c` to `f72d229`, wrapped and completed in `759ed16`). Departures from the plan, none touching the spec:
+  the tests of runs and roles are in `agent/test/runs.test.js`, and those of the `reads` command and `doctor`'s check in
+  `agent/test/reads-contract.test.js`, rather than in the test files of each source, `doctor.test.js` and `cli.test.js`;
+  `doctor.test.js` changed only in the number of checks, 26; the check "reads recorded" sits after "antigravity
+  conversations", so that the existing order test holds; the Claude Code first working directory is taken from the first
+  record that has a `cwd`, parsed only until one is found; `sync` prints its read counts and `restore-archive` and
+  `compact-archive` print theirs, as the plan's CLI task asks
 - 2026-12-11T00:34:06Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, verified on `759ed16`: `npm test`
   in `agent/` ran 485 tests, all passing; at the test commits `cec5bc4`, `3a43a80` and `663a7a5` the new tests failed,
   the first two on a missing behavior and the last on a missing module, and every code commit passed. On copies of this

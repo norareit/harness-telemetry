@@ -250,7 +250,7 @@ sources are disabled, and passes with a note before the first sync.
 - [x] On copies of the sandbox's `~/.claude/projects` and `opencode.db` in a temporary directory, with a
   config and data directory there and `--no-ship`: `sync` records reads and runs, a second `sync` records nothing
   new, and `doctor --only "reads recorded"` passes. The live installation and its data are not touched
-- [ ] `npx agentrite wrap` on the changed Markdown files, and `npm run check-changes`
+- [x] `npx agentrite wrap` on the changed Markdown files, and `npm run check-changes`
 
 ## Commit Points
 
