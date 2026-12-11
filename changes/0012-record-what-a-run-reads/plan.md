@@ -222,7 +222,7 @@ sources are disabled, and passes with a note before the first sync.
 - [x] Build the reads: `record.js`, `reads-path.js`, `claude-code-reads.js`, `opencode-reads.js`, the two sources,
   `wellFormedRead`, the store and archive for reads, routing and shipping in `runSync`, `upsertReads`, the counts in
   the CLI, and migration 004 mirrored in `01-schema.sql`. (R1, R2, R4)
-- [ ] Write the tests of `doctor` and the contract: "reads recorded" passing on a synced store, failing and naming
+- [x] Write the tests of `doctor` and the contract: "reads recorded" passing on a synced store, failing and naming
   an unrecorded read and an unrecognised result, leaving out failed, directory, image, PDF and pending calls,
   ignoring calls after the last sync's start, absent with both sources disabled; `--since` accepting a date, a
   date-time with `Z`, with an offset and without a zone, and refusing `2026-02-30` and text; the document from rows:
@@ -259,7 +259,7 @@ sources are disabled, and passes with a note before the first sync.
 - [x] `feature-0012 Record the run and role of usage events`: their code and migration 003
 - [x] `feature-0012 Test reads`: their tests, failing
 - [x] `feature-0012 Record the reads of Claude Code and OpenCode`: their code and migration 004
-- [ ] `feature-0012 Test doctor and the reads contract`: their tests, failing
+- [x] `feature-0012 Test doctor and the reads contract`: their tests, failing
 - [ ] `feature-0012 Add the reads command and doctor check`: their code
 - [ ] `feature-0012 Show runs and reads on the dashboard`: the dashboard
 - [ ] `feature-0012 Document runs and reads`: the README
