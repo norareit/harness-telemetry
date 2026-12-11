@@ -139,3 +139,9 @@ timestamp: 2026-12-10T12:44:13Z
   from `15c65cf`. Returned `S3`, `S5`, `P1` and `C2`. Blocking findings: `S3`, `S5`, `C2`. The findings are in
   `.reviews/0012-record-what-a-run-reads/review-2026-12-11T005623Z-openai-gpt-6.2-sol.md`. Did not verify the deployed
   PostgreSQL server or Grafana UI.
+- 2026-12-11T00:58:40Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S3`, `S5` and `C2` of
+  the delta review of `f256bab` by the definition of the orchestrator, not as a decision of the human, and fixed them in
+  `e64536c`. `S3`: the line reader tells the Claude Code source where it starts, and the saved context is reset when
+  that is 0, so one decision serves the offset and the context. `S5`: a 2.x read part is left out only when the 1.x part
+  of its call classifies as a read. `C2`: the remaining one-character names of the unit's code and tests were renamed.
+  `npm test` in `agent/` ran 496 tests, all passing, on `e64536c`
