@@ -1,6 +1,6 @@
 ---
 kind: task
-status: in-progress
+status: implemented
 timestamp: 2026-12-11T15:23:55Z
 ---
 
@@ -58,5 +58,6 @@ README describes.
   delta review from `af144ac`. Verified `C1` as corrected; returned no new findings. Blocking findings: none. The
   findings are in `.reviews/0018-sort-the-combination-selector/review-2026-12-11T155834Z-google-gemini-4-neon.md`. Still
   could not verify the query against Postgres, the dropdown in Grafana, or the server stack
+- 2026-12-11T16:06:28Z [human] set the unit to implemented, on the review at `1072bb5`. The status is `implemented`
 
 ## Amendments
