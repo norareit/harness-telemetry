@@ -33,5 +33,14 @@ timestamp: 2026-12-05T19:26:25Z
   Returned `S1`, `S2`, `S3`, `S4`, `C1`, `C2`, `C3` and `C4`. Blocking findings: `S1`, `S2`, `S3`, `S4`, `C1`, `C2`,
   `C3`, `C4`. The findings are in `.reviews/0007-install-checkout/review-2026-12-11T111050Z-openai-gpt-6.2-sol.md`. Did
   not verify the native scheduler reloads, the live client migrations or the host default branch for R8.
+- 2026-12-11T11:12:43Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted by the definition of the
+  orchestrator and fixed `S1`, `S2`, `S3`, `S4`, `C1`, `C2`, `C3` and `C4` of the review of `4d991e7`, in the commit
+  that follows it: `mkdir -p ~/.local/bin` before the link, the check requires the clone's top to be the agent's
+  directory, the branch is read as a full ref, the macOS update boots the agent out first, the Linux update restarts the
+  timer again, the test fixtures use canonical paths, an end-to-end test runs `doctor --only installation` through a
+  link from another directory, and the em dashes are gone. The two new regression tests (same-named tag, directory
+  inside another repository) failed on the previous `installation.js` and pass now. `npm test` in `agent/` reported 528
+  pass, 0 fail, and the installation tests passed with `TMPDIR` under a symlink. The macOS steps were not run. The
+  status stays `in-progress`
 
 ## Amendments
