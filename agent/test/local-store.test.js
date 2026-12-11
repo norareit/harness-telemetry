@@ -238,3 +238,13 @@ test("resetCursors clears cursors and watermark:%, but keeps sync:% liveness key
   assert.equal(store.getKV("sync:last_run"), "1758000000");
   assert.equal(store.getKV("sync:last_ship_ok"), "1758000000");
 });
+
+test("deleteKV removes a key, and removing an absent key is harmless", (t) => {
+  const { store } = withStore(t);
+  store.setKV("features:reads:missed", "1");
+  assert.equal(store.getKV("features:reads:missed"), "1");
+  store.deleteKV("features:reads:missed");
+  assert.equal(store.getKV("features:reads:missed"), null);
+  store.deleteKV("features:reads:missed");
+  assert.equal(store.getKV("features:reads:missed"), null);
+});

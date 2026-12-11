@@ -176,13 +176,14 @@ test("dedupe regression: a changed cache-creation total with the same TTL counte
 
 // --- checks as a registry (plan 006 Move 3) --------------------------------
 
-test("CHECK_NAMES lists the 27 checks in order", () => {
-  assert.equal(CHECK_NAMES.length, 27);
+test("CHECK_NAMES lists the 28 checks in order", () => {
+  assert.equal(CHECK_NAMES.length, 28);
   assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("data dir") + 1], "installation");
   assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("opencode reconciliation") + 1], "junie sessions");
   assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("junie sessions") + 1], "codex sessions");
   assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("codex sessions") + 1], "antigravity conversations");
   assert.equal(CHECK_NAMES[0], "config file");
+  assert.equal(CHECK_NAMES[1], "feature flags");
   assert.equal(CHECK_NAMES.at(-1), "projects are repo roots");
   assert.equal(CHECK_NAMES.at(-5), "postgres schema");
   assert.equal(CHECK_NAMES.at(-2), "last backup");

@@ -161,7 +161,7 @@ function doctorScratch() {
   const ccRoot = join(dir, "cc");
   mkdirSync(join(ccRoot, "proj"), { recursive: true });
   const store = new LocalStore({ dataDir: join(dir, "data") });
-  const ctx = { ccEnabled: true, ccRoot, ocEnabled: false, ocDb: join(dir, "none.db"), store, config: {} };
+  const ctx = { ccEnabled: true, ccRoot, ocEnabled: false, ocDb: join(dir, "none.db"), store, config: { features: { reads: true } } };
   const transcript = join(ccRoot, "proj", "sess1.jsonl");
   const write = (records) => writeFileSync(transcript, records.map((row) => JSON.stringify(row) + "\n").join(""));
   const syncedAt = (seconds) => store.setKV("sync:last_run_started", seconds);
@@ -240,6 +240,26 @@ test("reads recorded checks OpenCode's read parts and names an unrecorded one", 
     whole: true, chars: 5,
   });
   assert.equal((await checkReads(fixture.ctx)).ok, true);
+});
+
+test("reads recorded is absent with features.reads disabled or features absent", async () => {
+  const fixture = doctorScratch();
+  fixture.write([ccReadCall("t1"), ccReadResult("t1")]);
+  fixture.syncedAt(Date.parse("2030-01-01T00:00:00Z") / 1000);
+  assert.equal(await checkReads({ ...fixture.ctx, config: { features: { reads: false } } }), null);
+  assert.equal(await checkReads({ ...fixture.ctx, config: {} }), null);
+});
+
+test("reads recorded passes with a note while the sync that ran with the flag disabled is the last", async () => {
+  const fixture = doctorScratch();
+  fixture.write([ccReadCall("t1"), ccReadResult("t1")]);
+  fixture.syncedAt(Date.parse("2030-01-01T00:00:00Z") / 1000);
+  fixture.store.setKV("features:reads:missed", 1);
+  const result = await checkReads(fixture.ctx);
+  assert.equal(result.ok, true);
+  assert.match(result.detail, /features\.reads disabled/);
+  assert.match(result.detail, /next sync/);
+  assert.doesNotMatch(result.detail, /t1/);
 });
 
 test("reads recorded passes with a note before the first sync, and is absent with both sources disabled", async () => {

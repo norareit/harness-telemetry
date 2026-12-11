@@ -83,6 +83,8 @@ export function scratch() {
     // catalogDb null: the CLI must not read the real OpenCode database (plan 025).
     pricing: { modelsJson: FIXTURE_MODELS, catalogDb: null, overrides: null },
     scenarios: [],
+    // The recording of reads is behind a flag with no built-in value (unit 0015); the tests of reads need it on.
+    features: { reads: true },
   };
 
   function writeConfig(obj = {}) {
