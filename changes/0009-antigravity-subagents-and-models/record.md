@@ -21,5 +21,10 @@ timestamp: 2026-12-07T17:12:46Z
   Claude conversation, settled the open items, filed a subagent under its root conversation, removed the effort from the
   model's name, required each generation once in the ledger, stated the usage supported and added the harness checklist.
   Added BTR1. The status is `draft`
+- 2026-12-11T01:25:56Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, revised the spec at the maintainer's
+  request that the unit also price the model agy names claude-sonnet-5-5-low, so that doctor's check of unpriced
+  billable events passes again: recorded the four events stored now, added requirements 8 and 9 on the rate card of a
+  name with an effort and on the stored events, decided how such a name resolves and that the first sync puts the stored
+  events right, and added two known limits. The status is `draft`
 
 ## Amendments
