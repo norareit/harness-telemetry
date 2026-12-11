@@ -20,5 +20,14 @@ timestamp: 2026-12-05T13:56:26Z
   makes on the desktop client
 - 2026-12-11T10:44:04Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-11T10:46:05Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, showed the regression tests
+  failing without the fix: at `59fe7ca` the Claude Code and OpenCode tests of `agent/test/reread.test.js` failed with
+  the project `/p` and `/oc` where `/elsewhere` was stored, and `agent/test/ingest.test.js` failed because
+  `src/ingest.js` did not exist. At `40ea889` the dry-run test, the `rehearseAsync` tests and `backfill-dry-run.test.js`
+  failed, the last for the missing module
+- 2026-12-11T10:46:05Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the fix and the dry run as
+  planned, on `c78eb4d`. The unit suite (`npm test` in `agent/`, 512 tests) and `npm run check-changes` pass on it. The
+  check of R4 on a scratch copy of the desktop client's live data directory is not made, it is the human's step of the
+  plan
 
 ## Amendments
