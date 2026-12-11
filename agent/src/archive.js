@@ -23,16 +23,15 @@ import {
 } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { makeEvent, eventKey, eventDay, FIELD_ORDER, DERIVED_FIELDS } from "./record.js";
 
 // Prefix on stored archive hashes. Bumped when the hash BASIS changes, so a
 // legacy hash can be recognised and re-stamped without re-appending the line.
 export const HASH_VERSION = "v2:";
 
-/** The on-disk shape of an archived line: FIELD_ORDER-ordered. */
-export function orderFields(ev) {
+/** The on-disk shape of an archived line: fieldOrder-ordered. */
+export function orderFields(kind, record) {
   const out = {};
-  for (const k of FIELD_ORDER) out[k] = ev[k];
+  for (const k of kind.fieldOrder) out[k] = record[k];
   return out;
 }
 
@@ -42,43 +41,57 @@ export function orderFields(ev) {
  * is appended to the archive: the archive's job is preserving token counts,
  * which never change; costs are derived and recomputable.
  */
-export function sourceOf(ev) {
+function sourceOf(kind, record) {
   const out = {};
-  for (const k of FIELD_ORDER) if (!DERIVED_FIELDS.has(k)) out[k] = ev[k];
+  for (const k of kind.fieldOrder) if (!kind.derived.has(k)) out[k] = record[k];
   return JSON.stringify(out);
 }
 
-/** The stored archive hash for an event: version prefix + sha1 of its source. */
-export function sourceHash(ev) {
-  return HASH_VERSION + createHash("sha1").update(sourceOf(ev)).digest("hex");
+/** The stored archive hash for a record: version prefix + sha1 of its source. */
+export function sourceHash(kind, record) {
+  return HASH_VERSION + createHash("sha1").update(sourceOf(kind, record)).digest("hex");
 }
 
+/**
+ * An archive holds one kind of record, described by `kind` (record.js): its
+ * `fieldOrder`, the `derived` fields left out of the source hash, and its
+ * `make`, `key` and `day`. The directory is the kind's own, as events/ or reads/.
+ */
 export class Archive {
-  constructor({ eventsDir }) {
-    this.eventsDir = eventsDir;
-    mkdirSync(eventsDir, { recursive: true });
+  constructor({ dir, kind }) {
+    this.dir = dir;
+    this.kind = kind;
+    mkdirSync(dir, { recursive: true });
   }
 
-  /** Append one event as a line in its day's shard. */
-  append(ev) {
+  orderFields(record) {
+    return orderFields(this.kind, record);
+  }
+
+  sourceHash(record) {
+    return sourceHash(this.kind, record);
+  }
+
+  /** Append one record as a line in its day's shard. */
+  append(record) {
     appendFileSync(
-      join(this.eventsDir, `${eventDay(ev)}.jsonl`),
-      JSON.stringify(orderFields(ev)) + "\n",
+      join(this.dir, `${this.kind.day(record)}.jsonl`),
+      JSON.stringify(this.orderFields(record)) + "\n",
     );
   }
 
   /** The *.jsonl shard paths, sorted. */
   *files() {
-    for (const f of readdirSync(this.eventsDir)
+    for (const f of readdirSync(this.dir)
       .filter((f) => f.endsWith(".jsonl"))
       .sort()) {
-      yield join(this.eventsDir, f);
+      yield join(this.dir, f);
     }
   }
 
   /**
    * Read the whole archive last-wins per event key. Returns
-   * { lastByKey: Map<key, event>, unreadable, files }. Events are makeEvent'd,
+   * { lastByKey: Map<key, record>, unreadable, files }. Records are made by the kind,
    * so a caller gets canonical shapes back.
    */
   readAll() {
@@ -91,8 +104,8 @@ export class Archive {
       for (const line of lines) {
         if (!line.trim()) continue;
         try {
-          const ev = makeEvent(JSON.parse(line));
-          lastByKey.set(eventKey(ev), ev);
+          const record = this.kind.make(JSON.parse(line));
+          lastByKey.set(this.kind.key(record), record);
         } catch {
           unreadable++;
         }
@@ -111,12 +124,12 @@ export class Archive {
    * (temp file + rename).
    */
   compact() {
-    const files = readdirSync(this.eventsDir).filter((f) => f.endsWith(".jsonl"));
+    const files = readdirSync(this.dir).filter((f) => f.endsWith(".jsonl"));
     let linesBefore = 0;
     let linesAfter = 0;
 
     for (const f of files) {
-      const path = join(this.eventsDir, f);
+      const path = join(this.dir, f);
       const lines = readFileSync(path, "utf8").split("\n").filter((l) => l.trim());
       linesBefore += lines.length;
 
@@ -124,7 +137,7 @@ export class Archive {
       for (const line of lines) {
         try {
           const e = JSON.parse(line);
-          lastByKey.set(eventKey(e), line);
+          lastByKey.set(this.kind.key(e), line);
         } catch {
           // Unparseable line: keep it rather than silently discard data.
           lastByKey.set(`__raw__${lastByKey.size}`, line);

@@ -190,12 +190,12 @@ sources are disabled, and passes with a note before the first sync.
 
 ## Tasks
 
-- [ ] Hold the shapes of the Approach against a copy of real data, made in a temporary directory from the sandbox's
+- [x] Hold the shapes of the Approach against a copy of real data, made in a temporary directory from the sandbox's
   `~/.claude/projects` and `~/.local/share/opencode/opencode.db`, and against OpenCode's read tool in the
   installed binary: Claude Code's `text` result and its `agent-setting` record, and OpenCode's 1.x and 2.x read
   parts, completed, failed, ranged and truncated. Where a shape differs, write it in `record.md` and stop for the
   human before going on. (R1, R2, R3)
-- [ ] Refactor, no change of behavior: `Archive` takes a record kind, with the event kind built from `record.js`, and
+- [x] Refactor, no change of behavior: `Archive` takes a record kind, with the event kind built from `record.js`, and
   `LocalStore.record` moves its archive decision into a private helper; the suite passes unchanged. (R4)
 - [ ] Write the tests of runs and roles: `makeEvent` keeps `run` and `role` and nulls an empty one; per source, the
   run and role of the table, a Claude Code main session's role kept across a resume and fixed by the first
@@ -252,7 +252,7 @@ sources are disabled, and passes with a note before the first sync.
 
 ## Commit Points
 
-- [ ] `feature-0012 Archive and outbox per record kind`: the refactor
+- [x] `feature-0012 Archive and outbox per record kind`: the refactor
 - [ ] `feature-0012 Test runs and roles`: their tests, failing
 - [ ] `feature-0012 Record the run and role of usage events`: their code and migration 003
 - [ ] `feature-0012 Test reads`: their tests, failing

@@ -14,14 +14,14 @@
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { DATA_DIR } from "./config.js";
-import { makeEvent, eventKey, eventDay } from "./record.js";
-import { Archive, HASH_VERSION, orderFields, sourceHash } from "./archive.js";
+import { makeEvent, eventKey, eventDay, EVENT_KIND } from "./record.js";
+import { Archive, HASH_VERSION } from "./archive.js";
 
 export class LocalStore {
   constructor({ dataDir = DATA_DIR } = {}) {
     this.dataDir = dataDir;
     this.eventsDir = join(dataDir, "events");
-    this.archive = new Archive({ eventsDir: this.eventsDir });
+    this.archive = new Archive({ dir: this.eventsDir, kind: EVENT_KIND });
     this.db = new DatabaseSync(join(dataDir, "state.sqlite"));
     this.db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
     migrate(this.db);
@@ -168,8 +168,7 @@ export class LocalStore {
   record(partial) {
     const ev = makeEvent(partial);
     const key = eventKey(ev);
-    const payload = JSON.stringify(orderFields(ev));
-    const srcHash = sourceHash(ev);
+    const payload = JSON.stringify(this.archive.orderFields(ev));
 
     const prevOutbox = this.db
       .prepare("SELECT payload FROM outbox WHERE pk = ?")
@@ -190,9 +189,17 @@ export class LocalStore {
       )
       .run(key, ev.harness, ev.device, eventDay(ev), ev.ts, payload);
 
-    const prevArchived = this.db
-      .prepare("SELECT hash FROM archived WHERE pk = ?")
-      .get(key);
+    this.#archiveIfNew("archived", this.archive, key, ev);
+    return state;
+  }
+
+  /**
+   * Append the record to its archive when its SOURCE data is new or changed,
+   * and stamp its hash in `table` (`archived`, one table per record kind).
+   */
+  #archiveIfNew(table, archive, key, record) {
+    const srcHash = archive.sourceHash(record);
+    const prevArchived = this.db.prepare(`SELECT hash FROM ${table} WHERE pk = ?`).get(key);
 
     let shouldAppend;
     if (!prevArchived) {
@@ -206,18 +213,15 @@ export class LocalStore {
       shouldAppend = prevArchived.hash !== srcHash;
     }
 
-    if (shouldAppend) {
-      this.archive.append(ev);
-    }
+    if (shouldAppend) archive.append(record);
     if (!prevArchived || prevArchived.hash !== srcHash) {
       this.db
         .prepare(
-          `INSERT INTO archived (pk, hash) VALUES (?, ?)
+          `INSERT INTO ${table} (pk, hash) VALUES (?, ?)
            ON CONFLICT(pk) DO UPDATE SET hash = excluded.hash`,
         )
         .run(key, srcHash);
     }
-    return state;
   }
 
   unsynced(limit = 100000) {
@@ -421,9 +425,9 @@ export class LocalStore {
           ev.device,
           eventDay(ev),
           ev.ts,
-          JSON.stringify(orderFields(ev)),
+          JSON.stringify(this.archive.orderFields(ev)),
         );
-        arch.run(key, sourceHash(ev));
+        arch.run(key, this.archive.sourceHash(ev));
         restored++;
       }
     });

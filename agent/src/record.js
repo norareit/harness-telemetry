@@ -158,4 +158,13 @@ function toIso(v) {
   throw new Error(`record: cannot parse timestamp ${JSON.stringify(v)}`);
 }
 
+/** What an archive needs to know of usage events, see archive.js. */
+export const EVENT_KIND = {
+  fieldOrder: FIELD_ORDER,
+  derived: DERIVED_FIELDS,
+  make: makeEvent,
+  key: eventKey,
+  day: eventDay,
+};
+
 export { FIELD_ORDER };

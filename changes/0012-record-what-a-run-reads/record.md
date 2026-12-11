@@ -81,3 +81,9 @@ timestamp: 2026-12-10T12:44:13Z
   only the calls completed before the last sync's start. The status stays `approved`
 - 2026-12-11T00:21:38Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-11T00:22:05Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, checked the shapes of the plan
+  against a copy of this sandbox's Claude Code transcripts and OpenCode database (OpenCode 2.4.5): Claude Code's `text`
+  result with `file` and its `agent-setting` record, OpenCode 1.x read parts (completed, error, directory, ranged,
+  truncated, `state.time.end`) and 2.x `session_part` rows (completed, error, ranged, `state.content` text starting
+  `Read file `, `time.completed`). No shape differs from the plan. Not seen in the data: an image or PDF part, and a 2.x
+  directory part

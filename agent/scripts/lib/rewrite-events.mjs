@@ -17,7 +17,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { HASH_VERSION, orderFields, sourceHash } from "../../src/archive.js";
-import { eventDay } from "../../src/record.js";
+import { eventDay, EVENT_KIND } from "../../src/record.js";
 
 /**
  * A `map` for rewriteEvents that files every event of the given sessions under
@@ -63,8 +63,8 @@ export function rewriteEvents({ dataDir, map, apply = false }) {
         device: next.device,
         day: eventDay(next),
         ts: next.ts,
-        payload: JSON.stringify(orderFields(next)),
-        hash: sourceHash(next),
+        payload: JSON.stringify(orderFields(EVENT_KIND, next)),
+        hash: sourceHash(EVENT_KIND, next),
       });
     }
 
@@ -88,7 +88,7 @@ export function rewriteEvents({ dataDir, map, apply = false }) {
           const next = map(JSON.parse(line));
           if (!next) return line;
           hits++;
-          return JSON.stringify(orderFields(next));
+          return JSON.stringify(orderFields(EVENT_KIND, next));
         });
       if (hits) {
         archiveLines += hits;
