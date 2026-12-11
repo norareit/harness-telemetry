@@ -68,5 +68,11 @@ timestamp: 2026-12-11T10:45:10Z
   check and its `reads recorded` check follows the flag and the marker. The tests come first in a commit of their own,
   with the scratch configuration of the existing tests given `reads` `true`. Every requirement has a task. The status
   stays `approved`
+- 2026-12-11T12:06:47Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the unit from `plan.md` in
+  three commits: the tests, the code and the README. The new tests failed before the code (checked on the test commit,
+  14 failing) and pass after it. On `291b530` the agent suite reported 555 passed and 0 failed, also with an empty
+  `HOME`, and `npm run check-changes` passed. Fixed two counts of my own tests after the first run (four reads, not
+  three, in the sync test) and made the example test accept the key `//features` as an array. Did not touch the live
+  installation. Ticked every box of the plan, the status is `in-progress`
 
 ## Amendments
