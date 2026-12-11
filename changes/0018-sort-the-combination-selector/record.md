@@ -1,0 +1,36 @@
+---
+kind: task
+status: draft
+timestamp: 2026-12-11T15:23:55Z
+---
+
+# 0018 Sort the combination selector of the runs dashboard
+
+## Description
+
+The selector of harness and model on the `harness-runs` dashboard of unit 0017 lists every combination that occurs
+among the runs, in alphabetical order, so the many combinations with one or two runs bury the ones with data.
+
+The query of the variable `combination` in `server/grafana/dashboards/harness-runs.json` changes in two ways:
+
+* It orders the combinations by their number of runs in `usage_run`, most first, and by name among equals, so that
+  the combinations with the least data come last
+* It leaves out a combination with fewer than 3 runs, the minimum a role needs in a week to be drawn on the three
+  charts, since such a combination cannot show a point
+
+The count is over all the runs of the combination, in every project and at any time, and not over the selected range or
+projects: the selector is refreshed on load of the dashboard, as before. The first combination of the list is the
+default, so the dashboard opens on the combination with the most runs.
+
+`agent/test/dashboards.test.js` gains a test that the variable's query orders by the number of runs, descending, and
+holds the minimum of 3. The change is put to use only after review, by syncing `server/grafana/` to the server as the
+README describes.
+
+## Beyond the request
+
+1. A selector of the minimum number of runs shared by this query and the charts. It costs a dashboard variable used by
+   four queries. Without it, the number 3 sits in four places of the dashboard file.
+
+## Log
+
+## Amendments
