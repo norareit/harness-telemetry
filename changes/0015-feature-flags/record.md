@@ -93,5 +93,7 @@ timestamp: 2026-12-11T10:45:10Z
 - 2026-12-11T12:11:44Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, proposed to decline `P2`:
   `featureEnabled` is a lookup by name with the one caller naming `reads`, and a membership test in it would add a check
   with no case that reaches it; the list drives `doctor`, which is the consumer that iterates over it
+- 2026-12-11T12:26:40Z [human] decided the proposed decline of `S1`: declined. The sync that enables `reads` again is a
+  backfill, and requirement 7 is to say that it prices no stored usage event again whose tokens are unchanged
 
 ## Amendments
