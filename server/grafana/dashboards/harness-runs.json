@@ -14,7 +14,7 @@
         "label": "Harness · model",
         "type": "query",
         "datasource": { "type": "postgres", "uid": "harness-pg" },
-        "query": "SELECT DISTINCT harness || ' \u00b7 ' || COALESCE(model, '(unknown)') FROM usage_run ORDER BY 1",
+        "query": "SELECT harness || ' \u00b7 ' || COALESCE(model, '(unknown)') FROM usage_run GROUP BY 1 HAVING count(*) >= 3 ORDER BY count(*) DESC, 1",
         "refresh": 1,
         "includeAll": false,
         "multi": false
