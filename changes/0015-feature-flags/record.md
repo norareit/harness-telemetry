@@ -95,5 +95,7 @@ timestamp: 2026-12-11T10:45:10Z
   with no case that reaches it; the list drives `doctor`, which is the consumer that iterates over it
 - 2026-12-11T12:26:40Z [human] decided the proposed decline of `S1`: declined. The sync that enables `reads` again is a
   backfill, and requirement 7 is to say that it prices no stored usage event again whose tokens are unchanged
+- 2026-12-11T12:26:41Z [human] decided the proposed decline of `P2`: to be fixed. `featureEnabled` refuses a name that
+  is not in `FEATURE_FLAGS`
 
 ## Amendments
