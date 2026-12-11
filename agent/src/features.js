@@ -7,10 +7,14 @@ export const FEATURE_FLAGS = ["reads"];
 
 const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
+// What `features` holds for a flag: its own property, or undefined. The one rule that the reading of a flag and
+// doctor's check share.
+const flagValue = (features, name) =>
+  isPlainObject(features) && Object.hasOwn(features, name) ? features[name] : undefined;
+
 /** True only when `config.features` is an object holding the boolean `true` for the flag. */
 export function featureEnabled(config, name) {
-  const { features } = config;
-  return isPlainObject(features) && Object.hasOwn(features, name) && features[name] === true;
+  return flagValue(config.features, name) === true;
 }
 
 /**
@@ -18,10 +22,9 @@ export function featureEnabled(config, name) {
  * under `features` that is not an expected flag, and names each.
  */
 export function checkFeatureFlags({ features, expected, path }) {
-  const holds = (name) => (isPlainObject(features) && Object.hasOwn(features, name) ? features[name] : undefined);
   const parts = [];
   for (const name of expected) {
-    const value = holds(name);
+    const value = flagValue(features, name);
     if (typeof value === "boolean") continue;
     parts.push(
       value === undefined

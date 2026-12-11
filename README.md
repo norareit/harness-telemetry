@@ -461,7 +461,8 @@ harness-usage backfill --dry-run  # print what a backfill would change, field by
 harness-usage show        # local summary: totals, per-model cost, unsynced backlog
 harness-usage doctor      # preflight + regression checks (see below)
 harness-usage pull-backup # fetch the server's database dumps (see "Backups")
-harness-usage reads --since 2026-11-01  # runs since a time and what they read, as JSON (see "Runs and reads"; needs features.reads)
+harness-usage reads --since 2026-11-01  # runs since a time and what they read, as JSON (see "Runs and reads")
+                                        # needs features.reads
 
 harness-usage sync --no-ship   # write the local archive only, skip Postgres
 

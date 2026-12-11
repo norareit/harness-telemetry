@@ -24,7 +24,8 @@ test("sync with the flag enabled prints the count of reads", (context) => {
   assert.match(result.stdout, /reads recorded new=1/);
 });
 
-test("reads with the flag disabled refuses with status 1 whatever --since holds, and without a connection", (context) => {
+test("reads with the flag disabled refuses with status 1 whatever --since holds, and without a connection",
+  (context) => {
   const sandbox = scratch();
   context.after(sandbox.cleanup);
   sandbox.writeConfig({ features: { reads: false }, postgres: { dsn: "postgres://u:p@127.0.0.1:1/db" } });
@@ -32,6 +33,8 @@ test("reads with the flag disabled refuses with status 1 whatever --since holds,
     sandbox.run("reads", "--since", "2026-11-01"),
     sandbox.run("reads", "--since", "2026-02-30"),
     sandbox.run("reads"),
+    sandbox.run("reads", "--since", "-bad"),
+    sandbox.run("reads", "--since"),
   ];
   for (const result of refusals) {
     assert.equal(result.code, 1);
@@ -74,4 +77,21 @@ test("doctor passes the feature flags check with reads set", (context) => {
   const result = sandbox.run("doctor", "--only", "feature flags");
   assert.equal(result.code, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /reads=true/);
+});
+
+test("doctor names a name under features that the merge of the configuration would lose", (context) => {
+  const sandbox = scratch();
+  context.after(sandbox.cleanup);
+  const text = readFileSync(sandbox.configPath, "utf8").replace('"reads": true', '"reads": true, "__proto__": false');
+  writeFileSync(sandbox.configPath, text);
+  const result = sandbox.run("doctor", "--only", "feature flags");
+  assert.equal(result.code, 1);
+  assert.match(result.stdout + result.stderr, /features\.__proto__ is not a flag/);
+});
+
+test("reads with the flag enabled and a time the parser rejects is a usage error with status 2", (context) => {
+  const sandbox = scratch();
+  context.after(sandbox.cleanup);
+  assert.equal(sandbox.run("reads", "--since", "-bad").code, 2);
+  assert.equal(sandbox.run("reads", "--since").code, 2);
 });

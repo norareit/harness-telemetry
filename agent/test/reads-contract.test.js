@@ -161,7 +161,8 @@ function doctorScratch() {
   const ccRoot = join(dir, "cc");
   mkdirSync(join(ccRoot, "proj"), { recursive: true });
   const store = new LocalStore({ dataDir: join(dir, "data") });
-  const ctx = { ccEnabled: true, ccRoot, ocEnabled: false, ocDb: join(dir, "none.db"), store, config: { features: { reads: true } } };
+  const config = { features: { reads: true } };
+  const ctx = { ccEnabled: true, ccRoot, ocEnabled: false, ocDb: join(dir, "none.db"), store, config };
   const transcript = join(ccRoot, "proj", "sess1.jsonl");
   const write = (records) => writeFileSync(transcript, records.map((row) => JSON.stringify(row) + "\n").join(""));
   const syncedAt = (seconds) => store.setKV("sync:last_run_started", seconds);

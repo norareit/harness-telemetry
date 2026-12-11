@@ -113,7 +113,8 @@ function parseArgs(argv) {
         o.group = value("--group");
         break;
       case "--since":
-        o.since = value("--since");
+        // `reads` holds the flag before it looks at the time, so a missing or odd value is left to cmdReads.
+        o.since = cmd === "reads" ? (argv[i + 1] === undefined ? null : argv[++i]) : value("--since");
         break;
       case "--only-local":
         o.onlyLocal = true;

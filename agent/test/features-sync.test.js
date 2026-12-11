@@ -64,8 +64,10 @@ const rows = (sql) => {
     db.close();
   }
 };
-const events = () => rows("SELECT pk, payload FROM outbox ORDER BY pk").map((row) => ({ pk: row.pk, ...JSON.parse(row.payload) }));
-const reads = () => rows("SELECT pk, payload FROM outbox_read ORDER BY pk").map((row) => ({ pk: row.pk, ...JSON.parse(row.payload) }));
+const payloads = (table) =>
+  rows(`SELECT pk, payload FROM ${table} ORDER BY pk`).map((row) => ({ pk: row.pk, ...JSON.parse(row.payload) }));
+const events = () => payloads("outbox");
+const reads = () => payloads("outbox_read");
 const archivedReads = () => {
   const dir = join(dataDir, "reads");
   try {
@@ -119,13 +121,16 @@ test("a sync with a name under features that is not a flag runs as one without i
   writeInputs();
   writeConfig({ features: { reads: true } });
   const plain = await runSync({ noShip: true });
-  const plainReads = reads().map((read) => read.pk);
+  const strip = (list) => list.map(({ priced_at, ...rest }) => rest);
+  const plainEvents = strip(events());
+  const plainReads = reads();
   wipe();
   writeConfig({ features: { reads: true, readz: true } });
   const extra = await runSync({ noShip: true });
   assert.deepEqual(extra.reads, plain.reads);
   assert.deepEqual(extra.recorded, plain.recorded);
-  assert.deepEqual(reads().map((read) => read.pk), plainReads);
+  assert.deepEqual(strip(events()), plainEvents);
+  assert.deepEqual(reads(), plainReads);
 });
 
 test("enabling reads again records every read on disk once, prices nothing again, and the next sync records none",
