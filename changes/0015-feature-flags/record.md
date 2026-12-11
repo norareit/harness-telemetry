@@ -117,5 +117,13 @@ timestamp: 2026-12-11T10:45:10Z
   `.reviews/0015-feature-flags/review-2026-12-11T123123Z-openai-gpt-6.2-sol.md`. The agent suite passed with 558 tests,
   also with an empty HOME. Did not verify live Postgres or Grafana, AgentRite unit 0150 against this agent, or the live
   configuration
+- 2026-12-11T12:32:51Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted by the definition of the
+  orchestrator, not by a decision of the human, and fixed in `4eed9d1`: `S2` (`reads` parses its arguments only after
+  the flag is held, and strictly after it, so `--since --since 2026-11-01` is refused for the flag when disabled and a
+  usage error when enabled), `S3` (`features` is kept out of the merge, so an object value under `__proto__` no longer
+  throws), `P3` (the plan describes the loading and the new task), `C3` (one `withoutPricedAt` projection in the sync
+  test) and `C4` (a configuration file holding `null` is read as an empty one again). The new CLI tests fail on the
+  previous sources, apart from the case of the pre-existing strict parser. The suite reported 561 passed and 0 failed on
+  `4eed9d1`, also with an empty `HOME`
 
 ## Amendments
