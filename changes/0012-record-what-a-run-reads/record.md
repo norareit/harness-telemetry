@@ -107,3 +107,8 @@ timestamp: 2026-12-10T12:44:13Z
   verified: the SQL of migrations 003 and 004, of the view `usage_run` and of the `harness-usage reads` queries and the
   dashboard panels, as no Postgres or Grafana was available here, nor OpenCode 2.x parts or an image or PDF read against
   real data, as the copy held none; those are covered by synthetic fixtures only
+- 2026-12-11T00:40:28Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `15c65cf` as a full review.
+  Returned `S1` through `S7`, `P1` and `P2`, and `C1` through `C4`. Blocking findings: `S1`, `S2`, `S3`, `S4`, `S5`,
+  `S6`, `S7`, `C1`, `C2`, `C3`, `C4`. The findings are in
+  `.reviews/0012-record-what-a-run-reads/review-2026-12-11T003918Z-openai-gpt-6.2-sol.md`. Did not verify the deployed
+  Postgres server, the Grafana UI, the historic OpenCode sample count or real image and PDF read results.
