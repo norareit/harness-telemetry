@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-10T12:44:13Z
 ---
 
@@ -72,3 +72,4 @@ timestamp: 2026-12-10T12:44:13Z
   delta spec review, revised `spec.md`: the decision on AgentRite's unit 0150 states the mismatch of the two exceptions
   as an accepted limitation, not yet seen in the data the report is for, and no longer says that 0150's report excludes
   them, `F15`. The human decided that this revision gets no further spec review. The status stays `draft`
+- 2026-12-11T00:10:06Z [human] approved the spec. The status is `approved`
