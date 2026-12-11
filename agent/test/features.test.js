@@ -31,6 +31,10 @@ test("featureEnabled ignores an inherited property", () => {
   assert.equal(featureEnabled({ features: Object.create({ reads: true }) }, "reads"), false);
 });
 
+test("featureEnabled refuses a name that is not an expected flag, whatever the file holds", () => {
+  assert.equal(featureEnabled({ features: { readz: true, reads: true } }, "readz"), false);
+});
+
 test("the one list holds reads", () => {
   assert.deepEqual(FEATURE_FLAGS, ["reads"]);
 });

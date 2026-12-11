@@ -12,9 +12,12 @@ const isPlainObject = (value) => value !== null && typeof value === "object" && 
 const flagValue = (features, name) =>
   isPlainObject(features) && Object.hasOwn(features, name) ? features[name] : undefined;
 
-/** True only when `config.features` is an object holding the boolean `true` for the flag. */
+/**
+ * True only for a flag of `FEATURE_FLAGS`, and only when `config.features` is an object holding the boolean `true`
+ * for it. A name that is not an expected flag is never enabled.
+ */
 export function featureEnabled(config, name) {
-  return flagValue(config.features, name) === true;
+  return FEATURE_FLAGS.includes(name) && flagValue(config.features, name) === true;
 }
 
 /**
