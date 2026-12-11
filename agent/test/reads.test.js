@@ -606,3 +606,31 @@ test("OpenCode: a home's 1.x copy that is not stored does not hide the 2.x copy 
   const reads = readsOf(await collect(extractOpenCode({ store: ocStore(dir), config })));
   assert.deepEqual(reads.map((read) => read.call_id), ["c1"]);
 });
+
+test("OpenCode: a 1.x copy is stored or not by its filed path, and the 2.x copy follows the same rule", async () => {
+  const dir = mkTmp();
+  const home = join(dir, "home");
+  mkdirSync(join(home, ".local", "share", "opencode"), { recursive: true });
+  // The raw path is over 4,096 bytes and is a short relative path once resolved.
+  const rawPath = `/work/${"d/../".repeat(900)}a.md`;
+  openCodeDb(join(home, ".local", "share", "opencode", "opencode.db"), {
+    v1: true,
+    v2: true,
+    sessions: [{ id: "ses_a", directory: "/work" }],
+    sessionsV2: [{ id: "ses_a", directory: "/work" }],
+    messages: [message("m1", "ses_a", 1)],
+    parts: [
+      { id: "p1", session_id: "ses_a", time_updated: 5, data: oc1ReadPart("c1", {}, { input: { filePath: rawPath } }) },
+    ],
+    partsV2: [{
+      session_id: "ses_a", call_id: "c1", time_updated: 6,
+      data: oc2ReadPart("c1", {}, { input: { path: "other.md" } }),
+    }],
+  });
+  const config = ocConfig(join(dir, "none.db"), {
+    homes: [{ home, project: "container" }],
+    project: { detectRoot: false },
+  });
+  const reads = readsOf(await collect(extractOpenCode({ store: ocStore(dir), config })));
+  assert.deepEqual(reads.map((read) => [read.call_id, read.path]), [["c1", "a.md"]]);
+});

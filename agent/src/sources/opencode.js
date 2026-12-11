@@ -184,7 +184,8 @@ const READ_PART_GUARD = `typeof(session_id) = 'text' AND typeof(data) = 'text'
   AND typeof(time_updated) = 'integer' AND time_updated BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER}`;
 const jsonOf = (column, path) => `CASE WHEN json_valid(${column}) THEN json_extract(${column}, '${path}') END`;
 
-function readPartQuery(part) {
+// `ofCall` narrows a 1.x query to the parts of one call, with the session and the call id as parameters.
+function readPartQuery(part, { ofCall = false } = {}) {
   if (part === "v1") {
     return `SELECT p.id AS part_id, p.session_id AS session_id, p.time_updated AS time_updated, p.data AS data,
         CASE WHEN typeof(s.directory) = 'text' THEN s.directory END AS session_dir
@@ -192,6 +193,7 @@ function readPartQuery(part) {
       WHERE p.time_updated >= ? AND typeof(p.id) = 'text'
         AND ${READ_PART_GUARD.replaceAll(/\b(session_id|data|time_updated)\b/g, "p.$1")}
         AND ${jsonOf("p.data", "$.type")} = 'tool' AND ${jsonOf("p.data", "$.tool")} = 'read'
+        ${ofCall ? `AND p.session_id = ? AND ${jsonOf("p.data", "$.callID")} = ?` : ""}
       ORDER BY p.time_updated ASC`;
   }
   // A converted database keeps the 1.x parts: readCalls leaves out a 2.x copy whose 1.x copy is a usable read.
@@ -228,13 +230,7 @@ function readPartTables(db) {
  */
 export function* readCalls(db, schema, since = {}, isStored = (call) => call.read !== null) {
   const have = readPartTables(db);
-  let storedInV1 = null; // the keys of the 1.x calls that are stored, read when a 2.x part first needs them
-  const hasStoredCopy = (call) => {
-    storedInV1 ??= new Set(
-      [...v1Calls(db, 0)].filter(isStored).map((copy) => `${copy.row.session_id}\u0000${copy.callId}`),
-    );
-    return storedInV1.has(`${call.row.session_id}\u0000${call.callId}`);
-  };
+  const hasStoredCopy = (call) => [...v1Calls(db, 0, call)].some(isStored);
   for (const part of partsOf(schema)) {
     if (!have[part] || (part === "v1" && !schema.v1)) continue;
     const calls = part === "v1" ? v1Calls(db, since.v1 || 0) : v2Calls(db, since.v2 || 0);
@@ -245,8 +241,12 @@ export function* readCalls(db, schema, since = {}, isStored = (call) => call.rea
   }
 }
 
-function* v1Calls(db, since) {
-  for (const row of db.prepare(readPartQuery("v1")).all(since)) {
+// The 1.x calls updated since `since`, or with `ofCall` the 1.x parts of that call whatever their time.
+function* v1Calls(db, since, ofCall = null) {
+  const rows = ofCall
+    ? db.prepare(readPartQuery("v1", { ofCall: true })).all(since, ofCall.row.session_id, ofCall.callId)
+    : db.prepare(readPartQuery("v1")).all(since);
+  for (const row of rows) {
     const data = parseJson(row.data);
     const callId = data?.callID;
     if (typeof callId === "string" && callId) yield callOf("v1", row, data, callId);
@@ -380,7 +380,7 @@ async function* extractHomeDatabase({ store, full, input, detectRoot }) {
   for (const part of ["v1", "v2"]) sinceRead[part] = full ? 0 : Number(store.getKV(readKey(part)) || 0);
   let read;
   try {
-    read = readHomeDatabase(input.path, since, sinceRead);
+    read = readHomeDatabase(input.path, since, sinceRead, { detectRoot });
   } catch {
     return;
   }
@@ -389,10 +389,7 @@ async function* extractHomeDatabase({ store, full, input, detectRoot }) {
     if (read.branchless) keepStoredBranch(store, ev);
     yield ev;
   }
-  for (const item of read.reads) {
-    const finished = finishRead(item, { project: input.project, detectRoot });
-    if (wellFormedRead(finished)) yield finished;
-  }
+  for (const item of read.reads) yield { ...item, project: input.project };
   for (const part of ["v1", "v2"]) {
     if (read.watermarks[part] != null && read.watermarks[part] > since[part]) {
       store.setKV(key(part), read.watermarks[part]);
@@ -413,13 +410,14 @@ async function* extractHomeDatabase({ store, full, input, detectRoot }) {
  *
  * @param {{v1?: number, v2?: number}} since
  * @param {{v1?: number, v2?: number}} sinceRead the same for the read parts, whose `reads` come back
- * unresolved: their `project` and `path` are the raw ones of the home's container
+ * filed as the extractor files them, with a `project` of null for the caller to set
+ * @param {{detectRoot?: boolean}} options whether a path is made relative to a repository root
  * `branchless`: the database has a 1.x part but no `workspace.branch` any more
  * (OpenCode 2 replaced it), so the extractor keeps stored branches.
  *
  * @returns {{events: object[], watermarks: {v1: number|null, v2: number|null}, branchless: boolean}}
  */
-export function readHomeDatabase(dbPath, since = {}, sinceRead = {}) {
+export function readHomeDatabase(dbPath, since = {}, sinceRead = {}, { detectRoot = true } = {}) {
   const db = new DatabaseSync(dbPath, { readOnly: true });
   try {
     const schema = schemaOf(db);
@@ -439,11 +437,13 @@ export function readHomeDatabase(dbPath, since = {}, sinceRead = {}) {
     const reads = [];
     const readWatermarks = { v1: null, v2: null };
     for (const part of partsOf(schema)) readWatermarks[part] = sinceRead[part] || 0;
-    const wellFormedCall = (call) =>
-      call.read !== null && wellFormedRead({ ...toReadItem(call, roles), project: null });
-    for (const call of readCalls(db, schema, sinceRead, wellFormedCall)) {
+    // The one rule for storing a read: the path as the extractor files it must be well formed. It decides the
+    // reads that are yielded and the 1.x copies that keep a 2.x copy out.
+    const filed = (call) => finishRead(toReadItem(call, roles), { project: null, detectRoot });
+    const isStored = (call) => call.read !== null && wellFormedRead(filed(call));
+    for (const call of readCalls(db, schema, sinceRead, isStored)) {
       readWatermarks[call.part] = Math.max(readWatermarks[call.part], call.row.time_updated);
-      if (call.read) reads.push(toReadItem(call, roles));
+      if (isStored(call)) reads.push(filed(call));
     }
     return { events, reads, watermarks, readWatermarks, branchless: isBranchless(schema) };
   } finally {
