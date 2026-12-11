@@ -18,10 +18,5 @@ timestamp: 2026-12-11T10:45:10Z
   reads recorded, and not the run and the role of usage events; a flag without a boolean is disabled and the agent keeps
   running; recorded reads stay and queued ones are shipped; enabling again records what is still on disk. The spec
   answers the checklist. The status stays `draft`
-- 2026-12-11T11:22:53Z [Claude Code, anthropic/claude-fable-5-2] as the spec-reviewer, reviewed the spec in full:
-  `spec.md` and `record.md` at `870d06a`, which `45e77d7` leaves unchanged. Findings: F1 to F8, in
-  `.reviews/0015-feature-flags/spec-review-2026-12-11T112147Z-anthropic-claude-fable-5-2.md`. Could not check: how unit
-  0150 of AgentRite treats a `harness-usage reads` that fails, that the configuration of the live installation holds no
-  flag, and how long Claude Code keeps its transcripts
 
 ## Amendments
