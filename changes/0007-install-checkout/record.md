@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: approved
+status: in-progress
 timestamp: 2026-12-05T19:26:25Z
 ---
 
@@ -20,5 +20,14 @@ timestamp: 2026-12-05T19:26:25Z
   unit's branch at 870d06a. The `doctor` check of R7 is a module of its own, `installation.js`, tested over throwaway
   repositories. The task unit of R8 is written by the specifier on `master`, not on this branch. The status stays
   `approved`
+- 2026-12-11T11:07:03Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work from the plan. The
+  status is `in-progress`
+- 2026-12-11T11:08:19Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the unit in three commits
+  (de88793 tests, abca233 units and the check, then the README and AGENTS.md). At de88793 the tests of install,
+  installation and CHECK_NAMES failed (5 failures) as planned. On the final tree `npm test` in `agent/` reported 525
+  pass, 0 fail after `npm ci` there. In a scratch clone on `master` with no `master` on its origin,
+  `inspectInstallation` passed with the comparison skipped, and after `git switch -c other` it failed naming `other`.
+  The task unit of R8 is not written: it is a commit on `master`, outside this branch, so its plan task stays open and
+  the status stays `in-progress`
 
 ## Amendments

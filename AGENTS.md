@@ -56,6 +56,10 @@ about the tool is put to use only after the reviewer role has reviewed the unit 
 findings. Until then, tests and runs against throwaway copies are fine; the live installation and its data are not
 touched.
 
+The live installation is the clone at `~/.local/lib/harness-telemetry`, which the README describes. An agent never
+points the timers, the units or the `~/.local/bin/harness-usage` link at the development checkout or at a branch.
+Updating the clone is the human's step.
+
 ### Commits, tags and PRs
 
 - No attribution beyond the commit trailers the standards forbid: no "Generated with …" lines, and no

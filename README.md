@@ -393,14 +393,19 @@ Always open it `{readOnly: true}` — the timer may be mid-sync, and SQLite read
 ### Install on a device
 
 ```sh
-cd agent
-npm install                              # pulls `pg`; SQLite is built into Node
-ln -s "$PWD/bin/harness-usage" ~/.local/bin/harness-usage   # or anywhere on PATH
+# on a device without a development checkout, clone the remote's URL instead
+git clone --branch master ~/projects/harness-telemetry ~/.local/lib/harness-telemetry
+(cd ~/.local/lib/harness-telemetry/agent && npm ci)      # pulls `pg`; SQLite is built into Node
+ln -sfn ~/.local/lib/harness-telemetry/agent/bin/harness-usage ~/.local/bin/harness-usage   # or anywhere on PATH
 
 mkdir -p ~/.config/harness-usage
-cp config.example.json ~/.config/harness-usage/config.json
+cp ~/.local/lib/harness-telemetry/agent/config.example.json ~/.config/harness-usage/config.json
 $EDITOR ~/.config/harness-usage/config.json   # set device name + Postgres DSN
 ```
+
+The clone is the installation, and it stays on `master`. The development checkout is where work is done: switching
+it to a branch changes nothing that the timers run. `--branch master` is needed because a clone otherwise checks out
+the branch the development checkout is on (unit 0007).
 
 **Set `device` before the first sync.** It defaults to the hostname, but a config copied from another machine keeps that
 machine's name, and every row ships under it — `agent/scripts/retag-device.mjs` exists to clean that up.
@@ -577,8 +582,8 @@ event; the ids are not guessable.
 
 ```sh
 mkdir -p ~/.config/systemd/user
-cp agent/install/harness-usage.{service,timer} ~/.config/systemd/user/
-# the unit's ExecStart assumes the repo is at ~/projects/harness-telemetry — edit if not
+cp ~/.local/lib/harness-telemetry/agent/install/harness-usage.{service,timer} ~/.config/systemd/user/
+# the unit's ExecStart assumes the clone is at ~/.local/lib/harness-telemetry — edit if not
 systemctl --user daemon-reload
 systemctl --user enable --now harness-usage.timer
 systemctl --user list-timers | grep harness-usage      # confirm it is armed
@@ -586,8 +591,8 @@ journalctl --user -u harness-usage -f                   # watch a run
 ```
 
 The first run is 2 minutes after login (`OnStartupSec`, not `OnBootSec`, which counts from kernel boot and never
-fires if login is later than that; plan 012), then every 5 minutes. After updating the repo, re-copy the timer,
-`daemon-reload` and `systemctl --user restart harness-usage.timer`. User timers only run while the user has a login
+fires if login is later than that; plan 012), then every 5 minutes. To put a change to use, follow "Updating the
+installation" below. User timers only run while the user has a login
 session (`Linger=no`). That is fine: new data only appears while someone is logged in using the harnesses, and
 anything missed self-heals on the next run. Run `sudo loginctl enable-linger $USER` only if headless operation is ever
 wanted.
@@ -595,10 +600,10 @@ wanted.
 **macOS — launchd LaunchAgent:**
 
 The shipped plist has `/Users/USER` placeholders in its program and log paths, so it does not work verbatim — fill them
-in while copying (and adjust the repo path if it is not `~/projects/harness-telemetry`):
+in while copying (and adjust the clone's path if it is not `~/.local/lib/harness-telemetry`):
 
 ```sh
-sed "s#/Users/USER#$HOME#g" agent/install/com.ritenoar.harness-usage.plist \
+sed "s#/Users/USER#$HOME#g" ~/.local/lib/harness-telemetry/agent/install/com.ritenoar.harness-usage.plist \
   > ~/Library/LaunchAgents/com.ritenoar.harness-usage.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.ritenoar.harness-usage.plist
 launchctl kickstart -k gui/$(id -u)/com.ritenoar.harness-usage      # run once now
@@ -612,6 +617,41 @@ tail -f ~/Library/Logs/harness-usage.log
 `SessionEnd` hook and OpenCode's `session.idle` plugin event can each call `harness-usage sync` when a session ends.
 This adds coupling to each harness that the base design avoids — not enabled by default.
 
+### Updating the installation
+
+After a unit is merged into `master` in the development checkout, the human updates the clone. This is the only step
+that puts a change to use, and the development checkout can be on any branch meanwhile.
+
+```sh
+git -C ~/.local/lib/harness-telemetry pull --ff-only
+git -C ~/.local/lib/harness-telemetry diff --stat ORIG_HEAD HEAD -- agent/package-lock.json agent/install
+```
+
+The diff shows what changed. When `agent/package-lock.json` did, run `npm ci` in the clone's `agent/`. When
+`agent/install/` did, re-copy the units and run `systemctl --user daemon-reload` (on macOS, re-run the `sed` and
+`launchctl` steps of the plist). End with `harness-usage doctor`, whose **installation** check must pass.
+
+### Moving an existing device to the clone
+
+A device installed from the development checkout moves like this. On Linux:
+
+```sh
+systemctl --user stop harness-usage.timer harness-db-pull.timer
+git clone --branch master ~/projects/harness-telemetry ~/.local/lib/harness-telemetry
+(cd ~/.local/lib/harness-telemetry/agent && npm ci)
+cp ~/.local/lib/harness-telemetry/agent/install/harness-usage.{service,timer} ~/.config/systemd/user/
+cp ~/.local/lib/harness-telemetry/agent/install/harness-db-pull.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+ln -sfn ~/.local/lib/harness-telemetry/agent/bin/harness-usage ~/.local/bin/harness-usage
+systemctl --user start harness-usage.timer harness-db-pull.timer
+harness-usage doctor
+```
+
+On macOS, `launchctl bootout gui/$(id -u)/com.ritenoar.harness-usage` takes the place of the stop, and the `sed` copy
+and `launchctl bootstrap` of "Scheduling" take the place of the copy and the start. The config in
+`~/.config/harness-usage` and the data in `~/.local/share/harness-usage` are not touched, so no data is lost, and a run
+missed while the timers are stopped is caught up by the next one. The **installation** check of `doctor` must pass.
+
 ### `doctor` checks
 
 `doctor` runs against *this machine's live data* — it answers "is the data sane right now", where `npm test` answers "is
@@ -619,6 +659,9 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 "<name>"` runs one. In order:
 
 * **config file / device name / data dir** — where it is reading and writing
+* **installation** — the directory the running agent is in must be a git clone with `master` checked out, and fails
+  naming it and what is checked out otherwise. Its `master` must not be behind `origin`'s, read without fetching, and
+  fails naming both commits otherwise. When `origin` cannot be read, the comparison is skipped and the detail says why
 * **claude-code transcripts** — the source path resolves; file count
 * **claude-code dedupe regression** — deduped vs naive output / cache-creation totals; the naive sum must stay ≥1.5× the
   deduped one (it runs ~2.2–2.3×; a dedupe bug collapses it to ~1.0), and 0 usage conflicts within a `requestId`
@@ -882,7 +925,7 @@ The dump runs at 03:30 local time.
 
 ```sh
 harness-usage pull-backup             # first pull, by hand
-cp agent/install/harness-db-pull.{service,timer} ~/.config/systemd/user/
+cp ~/.local/lib/harness-telemetry/agent/install/harness-db-pull.{service,timer} ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now harness-db-pull.timer
 ```

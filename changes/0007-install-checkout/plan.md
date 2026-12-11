@@ -47,13 +47,13 @@ the agent reads and writes. It decides, in this order:
 
 ## Tasks
 
-- [ ] In `agent/test/install.test.js`, add a test that reads `harness-usage.service` and `harness-db-pull.service`
+- [x] In `agent/test/install.test.js`, add a test that reads `harness-usage.service` and `harness-db-pull.service`
   with `section()` and asserts that each `ExecStart` starts with
   `%h/.local/lib/harness-telemetry/agent/bin/harness-usage `, and a test that reads the plist and asserts that the
   first `<string>` inside the `ProgramArguments` array is `/Users/USER/.local/lib/harness-telemetry/agent/bin/harness-
   usage`. Each also asserts that the file does not contain `projects/harness-telemetry`. Leave the existing assertion
   of `harness-db-pull.service` that it runs through the wrapper as it is (R6)
-- [ ] Write `agent/test/installation.test.js`. A helper makes a scratch directory with `mkdtempSync`, runs `git init
+- [x] Write `agent/test/installation.test.js`. A helper makes a scratch directory with `mkdtempSync`, runs `git init
   -b master` for an `origin` repository there with one commit, and clones it with `git clone`. Every `git` call of the
   tests runs with `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1` and an author and committer set in the
   environment, so the developer's git config plays no part. The tests, each removing its scratch directory:
@@ -67,34 +67,34 @@ the agent reads and writes. It decides, in this order:
     was skipped and gives `git`'s reason
 
   (R7)
-- [ ] In `agent/test/doctor.test.js`, change the test "CHECK_NAMES lists the 26 checks in order" to 27 checks, and
+- [x] In `agent/test/doctor.test.js`, change the test "CHECK_NAMES lists the 26 checks in order" to 27 checks, and
   assert that `installation` follows `data dir` (R7)
-- [ ] Commit point 1
-- [ ] Point the `ExecStart` of `agent/install/harness-usage.service` and `agent/install/harness-db-pull.service` at
+- [x] Commit point 1
+- [x] Point the `ExecStart` of `agent/install/harness-usage.service` and `agent/install/harness-db-pull.service` at
   `%h/.local/lib/harness-telemetry/agent/bin/harness-usage`, and the program of
   `agent/install/com.ritenoar.harness-usage.plist` at
   `/Users/USER/.local/lib/harness-telemetry/agent/bin/harness-usage`.
   Change the comment "Adjust the path if the repo is not at ~/projects/harness-telemetry" in all three to say to
   adjust it when the clone is not at `~/.local/lib/harness-telemetry`, and that the units never name the development
   checkout. The log paths of the plist stay as they are (R2)
-- [ ] Write `agent/src/installation.js` with `inspectInstallation(dir)` as the Approach decides, with a header comment
+- [x] Write `agent/src/installation.js` with `inspectInstallation(dir)` as the Approach decides, with a header comment
   that says why the check exists (unit 0007) and why `origin` is read with `ls-remote` rather than fetched. Each `git`
   call goes through one local function that runs `spawnSync("git", ["-C", dir, ...args], { encoding: "utf8",
   timeout, env })` and returns the trimmed output or the reason it failed (R7)
-- [ ] In `agent/src/doctor.js`, add `{ name: "installation", run: checkInstallation }` after `data dir`, where
+- [x] In `agent/src/doctor.js`, add `{ name: "installation", run: checkInstallation }` after `data dir`, where
   `checkInstallation()` calls `inspectInstallation(fileURLToPath(new URL("../..", import.meta.url)))` (R7)
-- [ ] Run `npm test` in `agent/`, which passes in full
-- [ ] Commit point 2
-- [ ] In `README.md`, "Install on a device": the steps clone the repository with `git clone --branch master
+- [x] Run `npm test` in `agent/`, which passes in full
+- [x] Commit point 2
+- [x] In `README.md`, "Install on a device": the steps clone the repository with `git clone --branch master
   ~/projects/harness-telemetry ~/.local/lib/harness-telemetry`, or from the remote's URL on a device without a
   development checkout, then run `npm ci` in the clone's `agent/` and link
   `~/.local/lib/harness-telemetry/agent/bin/harness-usage` to `~/.local/bin/harness-usage` with `ln -sfn`. Say in one
   sentence that the clone is the installation, and that the development checkout is where work is done. `--branch
   master` is needed because a clone otherwise checks out the branch the development checkout is on (R1)
-- [ ] In `README.md`, "Scheduling": the `cp` commands copy from `~/.local/lib/harness-telemetry/agent/install/`, the
+- [x] In `README.md`, "Scheduling": the `cp` commands copy from `~/.local/lib/harness-telemetry/agent/install/`, the
   comment on `ExecStart` and the macOS paragraph name the clone's path, and "After updating the repo, re-copy the
   timer" points to the new section on updating. Do the same for the `cp` of `harness-db-pull` in "Backups" (R1, R2)
-- [ ] In `README.md`, add a section "Updating the installation" after "Scheduling". After a unit is merged into
+- [x] In `README.md`, add a section "Updating the installation" after "Scheduling". After a unit is merged into
   `master` in the development checkout, the human runs `git -C ~/.local/lib/harness-telemetry pull --ff-only`, then
   `git -C ~/.local/lib/harness-telemetry diff --stat ORIG_HEAD HEAD -- agent/package-lock.json agent/install` to see
   what changed, runs `npm ci` in the clone's `agent/` when `package-lock.json` changed, re-copies the units and runs
@@ -102,7 +102,7 @@ the agent reads and writes. It decides, in this order:
   `agent/install/` changed, and ends with `harness-usage doctor`, whose `installation` check passes. State that this
   is the only step that puts a change to use, and that the development checkout may be on any branch meanwhile (R3,
   R7)
-- [ ] In `README.md`, add a section "Moving an existing device to the clone" after it, for a device installed from the
+- [x] In `README.md`, add a section "Moving an existing device to the clone" after it, for a device installed from the
   development checkout. Linux: `systemctl --user stop harness-usage.timer harness-db-pull.timer`, the clone and `npm
   ci` of "Install on a device", re-copy both pairs of units, `systemctl --user daemon-reload`, `ln -sfn` the link at
   the clone, `systemctl --user start harness-usage.timer harness-db-pull.timer`, and `harness-usage doctor` with its
@@ -110,16 +110,16 @@ the agent reads and writes. It decides, in this order:
   stop, the `sed` copy and `launchctl bootstrap` in place of the copy and start. Say that the config in
   `~/.config/harness-usage` and the data in `~/.local/share/harness-usage` are not touched, so no data is lost, and
   that a run missed while the timers are stopped is caught up by the next one (R4, R7)
-- [ ] In `README.md`, "`doctor` checks", add an item **installation** after **config file / device name / data dir**:
+- [x] In `README.md`, "`doctor` checks", add an item **installation** after **config file / device name / data dir**:
   the directory the running agent is in must be a git clone with `master` checked out, and fails naming it and what is
   checked out otherwise; its `master` must not be behind `origin`'s, read without fetching, and fails naming both
   commits otherwise; when `origin` cannot be read the comparison is skipped and the detail says why (R7)
-- [ ] In `AGENTS.md`, "Review before the change is put to use", add a paragraph: the live installation is the clone
+- [x] In `AGENTS.md`, "Review before the change is put to use", add a paragraph: the live installation is the clone
   at `~/.local/lib/harness-telemetry`, which the README describes; an agent never points the timers, the units or the
   `~/.local/bin/harness-usage` link at the development checkout or at a branch; and updating the clone is the human's
   step (R5)
-- [ ] Run `npx agentrite wrap README.md AGENTS.md`, and check that no line of the changed files is over 120 characters
-- [ ] Commit point 3
+- [x] Run `npx agentrite wrap README.md AGENTS.md`, and check that no line of the changed files is over 120 characters
+- [x] Commit point 3
 - [ ] Have the specifier role write a task unit, numbered one more than the highest unit in `changes/` when it is
   written, whose record describes moving the desktop client and the laptop to the clone by the README's steps of
   "Moving an existing device to the clone", and checking on each that `harness-usage doctor` passes, its
@@ -130,20 +130,20 @@ the agent reads and writes. It decides, in this order:
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes, the tests of `install.test.js` and `installation.test.js` included
-- [ ] At commit point 1, `npm test` fails only in the tests that task 1 to 3 added or changed
-- [ ] `grep -rn "projects/harness-telemetry" agent/install README.md` prints nothing but the development checkout's
+- [x] `npm test` in `agent/` passes, the tests of `install.test.js` and `installation.test.js` included
+- [x] At commit point 1, `npm test` fails only in the tests that task 1 to 3 added or changed
+- [x] `grep -rn "projects/harness-telemetry" agent/install README.md` prints nothing but the development checkout's
   path as the source of `git clone`
-- [ ] `npm run check-changes` passes
-- [ ] In a throwaway clone of the working repository, made into a scratch directory with `git clone --branch master`,
+- [x] `npm run check-changes` passes
+- [x] In a throwaway clone of the working repository, made into a scratch directory with `git clone --branch master`,
   `inspectInstallation` imported from the clone's `agent/src/installation.js` passes on the clone, and after
   `git switch -c other` in it, fails naming `other`. Neither the live installation, its config nor its data directory
   is touched
 
 ## Commit Points
 
-- [ ] 1. `bugfix-0007 Test the clone's path in the units and the installation check`: the tests of R6 and R7, which
+- [x] 1. `bugfix-0007 Test the clone's path in the units and the installation check`: the tests of R6 and R7, which
   fail until commit point 2
-- [ ] 2. `bugfix-0007 Run the installed agent from a clone of its own`: the units, the plist, `installation.js` and
+- [x] 2. `bugfix-0007 Run the installed agent from a clone of its own`: the units, the plist, `installation.js` and
   the registry entry
-- [ ] 3. `bugfix-0007 Describe the installation from a clone`: README and `AGENTS.md`
+- [x] 3. `bugfix-0007 Describe the installation from a clone`: README and `AGENTS.md`
