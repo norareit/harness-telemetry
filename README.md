@@ -396,6 +396,7 @@ Always open it `{readOnly: true}` — the timer may be mid-sync, and SQLite read
 # on a device without a development checkout, clone the remote's URL instead
 git clone --branch master ~/projects/harness-telemetry ~/.local/lib/harness-telemetry
 (cd ~/.local/lib/harness-telemetry/agent && npm ci)      # pulls `pg`; SQLite is built into Node
+mkdir -p ~/.local/bin
 ln -sfn ~/.local/lib/harness-telemetry/agent/bin/harness-usage ~/.local/bin/harness-usage   # or anywhere on PATH
 
 mkdir -p ~/.config/harness-usage
@@ -583,7 +584,7 @@ event; the ids are not guessable.
 ```sh
 mkdir -p ~/.config/systemd/user
 cp ~/.local/lib/harness-telemetry/agent/install/harness-usage.{service,timer} ~/.config/systemd/user/
-# the unit's ExecStart assumes the clone is at ~/.local/lib/harness-telemetry — edit if not
+# the unit's ExecStart assumes the clone is at ~/.local/lib/harness-telemetry, edit it if not
 systemctl --user daemon-reload
 systemctl --user enable --now harness-usage.timer
 systemctl --user list-timers | grep harness-usage      # confirm it is armed
@@ -628,8 +629,10 @@ git -C ~/.local/lib/harness-telemetry diff --stat ORIG_HEAD HEAD -- agent/packag
 ```
 
 The diff shows what changed. When `agent/package-lock.json` did, run `npm ci` in the clone's `agent/`. When
-`agent/install/` did, re-copy the units and run `systemctl --user daemon-reload` (on macOS, re-run the `sed` and
-`launchctl` steps of the plist). End with `harness-usage doctor`, whose **installation** check must pass.
+`agent/install/` did, re-copy the units, run `systemctl --user daemon-reload` and `systemctl --user restart
+harness-usage.timer`. On macOS, run `launchctl bootout gui/$(id -u)/com.ritenoar.harness-usage` first, then the `sed`
+copy and the `launchctl bootstrap` of "Scheduling", since a loaded LaunchAgent keeps the plist it was bootstrapped
+with. End with `harness-usage doctor`, whose **installation** check must pass.
 
 ### Moving an existing device to the clone
 
@@ -642,6 +645,7 @@ git clone --branch master ~/projects/harness-telemetry ~/.local/lib/harness-tele
 cp ~/.local/lib/harness-telemetry/agent/install/harness-usage.{service,timer} ~/.config/systemd/user/
 cp ~/.local/lib/harness-telemetry/agent/install/harness-db-pull.{service,timer} ~/.config/systemd/user/
 systemctl --user daemon-reload
+mkdir -p ~/.local/bin
 ln -sfn ~/.local/lib/harness-telemetry/agent/bin/harness-usage ~/.local/bin/harness-usage
 systemctl --user start harness-usage.timer harness-db-pull.timer
 harness-usage doctor

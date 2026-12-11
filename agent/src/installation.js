@@ -4,6 +4,7 @@
 // changes nothing in the clone.
 
 import { spawnSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 
 const REMOTE_TIMEOUT_MS = 20_000;
 const LOCAL_TIMEOUT_MS = 10_000;
@@ -16,16 +17,19 @@ function git(dir, args, { timeout = LOCAL_TIMEOUT_MS, env = process.env } = {}) 
   return { output: run.stdout.trim() };
 }
 
+const MASTER = "refs/heads/master";
+
+// The full ref, never the abbreviated one: a tag named master makes `--short` print heads/master.
 function checkedOut(top) {
-  const branch = git(top, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
-  if (branch.output) return branch.output;
+  const branch = git(top, ["symbolic-ref", "--quiet", "HEAD"]);
+  if (branch.output) return branch.output.replace(/^refs\/heads\//, "");
   const commit = git(top, ["rev-parse", "--short", "HEAD"]);
   return `detached at ${commit.output ?? "an unknown commit"}`;
 }
 
 // A commit unknown to the clone makes git exit non-zero too: the usual way of being behind, as nothing was fetched.
 function isBehind(top, originCommit) {
-  return git(top, ["merge-base", "--is-ancestor", originCommit, "master"]).reason !== undefined;
+  return git(top, ["merge-base", "--is-ancestor", originCommit, MASTER]).reason !== undefined;
 }
 
 /** Whether the clone containing `dir` is on master and not behind origin's master, as `{ ok, detail }`. */
@@ -33,11 +37,15 @@ export function inspectInstallation(dir) {
   const toplevel = git(dir, ["rev-parse", "--show-toplevel"]);
   if (toplevel.reason) return { ok: false, detail: `${dir} is not a git clone (${toplevel.reason})` };
   const top = toplevel.output;
+  // A copy of the agent inside some other repository, such as a dotfiles repository, is not an installation.
+  if (realpathSync(top) !== realpathSync(dir)) {
+    return { ok: false, detail: `${dir} is not the top of a git clone (it lies inside ${top})` };
+  }
 
   const current = checkedOut(top);
   if (current !== "master") return { ok: false, detail: `${top} has ${current} checked out, not master` };
 
-  const local = git(top, ["rev-parse", "--short", "master"]).output;
+  const local = git(top, ["rev-parse", "--short", MASTER]).output;
   const remote = git(top, ["ls-remote", "origin", "refs/heads/master"], {
     timeout: REMOTE_TIMEOUT_MS,
     env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },

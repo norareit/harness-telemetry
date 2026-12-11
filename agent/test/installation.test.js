@@ -1,12 +1,12 @@
-// installation.test.js — the doctor check that the agent runs from a clone on master (unit 0007), over throwaway
+// installation.test.js: the doctor check that the agent runs from a clone on master (unit 0007), over throwaway
 // repositories, never the repository the suite runs from.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { inspectInstallation } from "../src/installation.js";
 
 const GIT_ENV = {
@@ -25,7 +25,8 @@ function git(dir, ...args) {
 
 /** An origin with one commit and a clone of it, in a scratch directory that `run` is given and that is removed. */
 function withClone(run) {
-  const scratch = mkdtempSync(join(tmpdir(), "installation-"));
+  // realpath: git reports canonical paths, and tmpdir() can be under a symlink, as /var is on macOS.
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), "installation-")));
   try {
     const origin = join(scratch, "origin");
     const clone = join(scratch, "clone");
@@ -64,7 +65,7 @@ test("a clone on master level with origin passes and names its directory", () =>
 });
 
 test("a plain directory with no repository fails and names the directory", () => {
-  const dir = mkdtempSync(join(tmpdir(), "installation-"));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "installation-")));
   try {
     const result = inspect(dir);
     assert.equal(result.ok, false);
@@ -120,4 +121,61 @@ test("an origin that cannot be read passes and says the comparison was skipped",
     assert.match(result.detail, /skipped/);
     assert.match(result.detail, /missing/);
   });
+});
+
+test("a clone on master with a tag of the same name passes", () => {
+  withClone(({ clone }) => {
+    git(clone, "commit", "-q", "--allow-empty", "-m", "second");
+    git(clone, "tag", "master", "HEAD~1");
+    const result = inspect(clone);
+    assert.equal(result.ok, true, result.detail);
+  });
+});
+
+test("a directory inside another repository on master fails, though it is no clone itself", () => {
+  withClone(({ clone }) => {
+    const inner = join(clone, "agent");
+    mkdirSync(inner);
+    const result = inspect(inner);
+    assert.equal(result.ok, false);
+    assert.ok(result.detail.includes(inner));
+  });
+});
+
+// End to end: the installed command, linked from another directory, inspects the clone it lives in and not the
+// directory it is run from.
+test("doctor --only installation, run through the link from another directory, checks the clone", () => {
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), "installation-e2e-")));
+  try {
+    const clone = join(scratch, "clone");
+    mkdirSync(join(clone, "agent"), { recursive: true });
+    for (const name of ["bin", "src", "package.json"]) {
+      cpSync(new URL(`../${name}`, import.meta.url), join(clone, "agent", name), { recursive: true });
+    }
+    symlinkSync(new URL("../node_modules", import.meta.url).pathname, join(clone, "agent", "node_modules"));
+    execFileSync("git", ["init", "-q", "-b", "master", clone], { env: GIT_ENV });
+    git(clone, "add", "agent/bin", "agent/src", "agent/package.json");
+    git(clone, "commit", "-q", "-m", "agent");
+
+    const home = join(scratch, "home");
+    mkdirSync(join(home, "bin"), { recursive: true });
+    const link = join(home, "bin", "harness-usage");
+    symlinkSync(join(clone, "agent", "bin", "harness-usage"), link);
+    const elsewhere = join(scratch, "elsewhere");
+    mkdirSync(elsewhere);
+    const env = { ...GIT_ENV, HOME: home, XDG_CONFIG_HOME: join(home, "config"), XDG_DATA_HOME: join(home, "data") };
+    const doctor = () =>
+      spawnSync(link, ["doctor", "--only", "installation"], { cwd: elsewhere, env, encoding: "utf8" });
+
+    const onMaster = doctor();
+    assert.equal(onMaster.status, 0, onMaster.stdout + onMaster.stderr);
+    assert.ok(onMaster.stdout.includes(clone), onMaster.stdout);
+
+    git(clone, "switch", "-q", "-c", "other");
+    const onBranch = doctor();
+    assert.notEqual(onBranch.status, 0);
+    assert.ok(onBranch.stdout.includes("other"), onBranch.stdout);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 });
