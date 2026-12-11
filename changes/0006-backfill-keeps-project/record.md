@@ -29,5 +29,10 @@ timestamp: 2026-12-05T13:56:26Z
   planned, on `c78eb4d`. The unit suite (`npm test` in `agent/`, 512 tests) and `npm run check-changes` pass on it. The
   check of R4 on a scratch copy of the desktop client's live data directory is not made, it is the human's step of the
   plan
+- 2026-12-11T10:49:11Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `5c85362` as a full review.
+  Returned `S1`, `S2`, `P1`, `P2`, `C1`, `C2`, `C3`, `C4` and `C5`. Blocking findings: `S1`, `S2`, `C1`, `C2`, `C3`,
+  `C4`, `C5`. The findings are in
+  `.reviews/0006-backfill-keeps-project/review-2026-12-11T104823Z-openai-gpt-6.2-sol.md`. Did not verify R4 on the
+  desktop client.
 
 ## Amendments
