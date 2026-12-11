@@ -1,6 +1,6 @@
 ---
 kind: task
-status: draft
+status: approved
 timestamp: 2026-12-11T11:20:23Z
 ---
 
@@ -19,5 +19,6 @@ timestamp: 2026-12-11T11:20:23Z
   `installation` check included, and the result is logged here with the device it was run on. The work is carried out
   only after unit 0007 is reviewed and merged into `master`, since the clone is made from `master` and the
   `installation` check is part of that unit. The status is `draft`
+- 2026-12-11T12:51:15Z [human] approved the record. The status is `approved`
 
 ## Amendments
