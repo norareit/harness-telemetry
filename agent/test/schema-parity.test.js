@@ -57,12 +57,13 @@ test("UPDATE_SET updates every non-PK FIELD_ORDER column and no PK column", () =
   setEq(updated, expected);
 });
 
-test("the usage_run view of the migration is the one of the fresh-install schema", () => {
+test("the usage_run view of migration 005 is the one of the fresh-install schema", () => {
   const definition = /CREATE OR REPLACE VIEW usage_run AS[\s\S]*?\) totals USING \(harness, session_id, run\);/;
   const view = (sql) => sql.match(definition)?.[0];
   const fresh = view(schema);
   assert.ok(fresh, "01-schema.sql has no usage_run view");
-  assert.equal(view(readFileSync(join(PG, "migrations", "003-add-run-and-role.sql"), "utf8")), fresh);
+  assert.equal(view(readFileSync(join(PG, "migrations", "005-add-run-model.sql"), "utf8")), fresh);
+  assert.match(fresh, /first\.model AS model\s+FROM/, "model is not the last column of the view");
 });
 
 test("usage_read columns == READ_FIELD_ORDER ∪ {synced_at}, in the schema and in migration 004", () => {
