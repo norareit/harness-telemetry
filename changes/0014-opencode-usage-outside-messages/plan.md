@@ -228,12 +228,12 @@ the fix changes are updated there in the same commit, and import nothing new.
 
 - [x] `npm test` in `agent/` passes, and passes with `HOME` an empty temporary directory
 - [x] The copy's checks of "The verification on a copy" hold, as logged in `record.md`
-- [ ] `npm run check-changes` at the root passes
+- [x] `npm run check-changes` at the root passes
 
 ## Commit Points
 
 - [x] `bugfix-0014 Add the tests of the remainder of a session's rollup`: the helper, the new test file and the updated
   assertions. Only those fail
 - [x] `bugfix-0014 Record the usage OpenCode 2 adds to a session's rollup alone`: the fix and the ticked tasks
-- [ ] `bugfix-0014 Record the verification on a copy of the client's database`: the record entry, with `npx agentrite
+- [x] `bugfix-0014 Record the verification on a copy of the client's database`: the record entry, with `npx agentrite
   log --message`
