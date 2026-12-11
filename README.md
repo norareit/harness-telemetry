@@ -150,6 +150,8 @@ A sandbox home holds the login in `.gemini/antigravity-cli/antigravity-oauth-tok
 Beside the usage of each call, the agent records which **run** a call belongs to and what the run **read**. Both exist
 to follow a harness over time: how much context a run takes in when it starts, per role, and which files runs read.
 
+The figures are on the `harness-runs` dashboard, see [Server stack](#server-stack-you-deploy-this).
+
 Reads are recorded only with `features.reads` set to `true`, see [Feature flags](#feature-flags). Runs and roles are
 recorded whatever it says.
 
@@ -905,11 +907,19 @@ docker compose logs -f grafana
   Migrations are idempotent and non-destructive. Reach for `down -v` only when you actually intend to destroy stored
   history. Migrations `003-add-run-and-role.sql` (the `run` and `role` columns and the view `usage_run`) and
   `004-add-reads.sql` (the table `usage_read`) go on the server before a device runs the version that records runs
-  and reads, since its first sync ships them.
-* `grafana/grafana:11.4.0` — datasource and the `harness-usage` dashboard are provisioned from `grafana/provisioning/`,
-  so it comes up populated. The top row's **Minutes since last ship, per device** stat (green/orange/red on 30/180 min)
+  and reads, since its first sync ships them. Migration `005-add-run-model.sql` (the model of a run's first call in
+  `usage_run`) goes on the server before the `harness-runs` dashboard is loaded.
+* `grafana/grafana:11.4.0` — datasource and two dashboards, `harness-usage` and `harness-runs`, are provisioned from
+  `grafana/provisioning/` and `grafana/dashboards/`, so it comes up populated. The top row's **Minutes since last ship,
+  per device** stat (green/orange/red on 30/180 min)
   ignores the time range and `$device` so a silent device stays visible; it is the glanceable companion to `doctor`'s
   authoritative `last sync`/`last ship` checks.
+  `harness-runs` (**Harness Runs and Reads**) follows one harness and model over time, across the releases of
+  AgentRite. Its selectors are a single harness and model, filed by the model of a run's first call, and the
+  projects. It charts, per role and week, the median input tokens of a run's first call, the median tokens and the
+  median cost of a whole run, each only for a week with at least 3 runs of the role, and below them the runs per
+  week behind each point. The three charts mark each release of AgentRite at its npm publication date, labelled with
+  its version, and a table lists the files read most, summed over the selected projects.
 * Both ports are published on `${TAILSCALE_IP}` only — not the LAN, not the internet. Open `http://<server>:3000`
   from any tailnet device.
 

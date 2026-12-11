@@ -98,3 +98,9 @@ The sandbox has the `commit-msg` hook of its own image, so in the sandbox only `
 - `server/grafana/dashboards/harness-usage.json` is hand-formatted. Edit queries in place; never parse and reserialize
   the whole file.
 - Pricing is frozen at ingest (plan 004). Don't reintroduce automatic repricing.
+
+### The AgentRite release list
+
+A change that moves this project to a newer release of `agentrite` adds every release since the last one listed, each
+with its version and its npm publication time from `npm view agentrite time`, to the `AgentRite releases` annotation of
+`server/grafana/dashboards/harness-runs.json`.
