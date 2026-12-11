@@ -1,6 +1,6 @@
 ---
 kind: task
-status: approved
+status: in-progress
 timestamp: 2026-12-11T11:20:23Z
 ---
 
@@ -20,5 +20,9 @@ timestamp: 2026-12-11T11:20:23Z
   only after unit 0007 is reviewed and merged into `master`, since the clone is made from `master` and the
   `installation` check is part of that unit. The status is `draft`
 - 2026-12-11T12:51:15Z [human] approved the record. The status is `approved`
+- 2026-12-11T12:52:47Z [Claude Code, anthropic/claude-fable-5-2] began the work. The human decided that the task is
+  recorded on `master` and not on a branch of its own: it changes no file of the repository but this record. The human
+  runs the steps of the README on each device, and this session keeps the record from the results the human reports. The
+  status is `in-progress`
 
 ## Amendments
