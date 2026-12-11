@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: in-progress
+status: implemented
 timestamp: 2026-12-11T01:35:40Z
 ---
 
@@ -113,5 +113,6 @@ timestamp: 2026-12-11T01:35:40Z
   fixed `P3`: plan.md names `withEvent`, which returns new sums, in place of `addEvent`. `P1` and `P2` stay as answered
   in the entry above, and the proposed decline of `C5` stays open until the human decides it. No code changed
 - 2026-12-11T19:29:46Z [human] decided the proposed decline of `C5`: declined
+- 2026-12-11T19:29:46Z [human] set the unit to implemented, on the review at `871496a`. The status is `implemented`
 
 ## Amendments
