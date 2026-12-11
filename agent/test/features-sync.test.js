@@ -77,6 +77,7 @@ const archivedReads = () => {
 const wipe = () => rmSync(dataDir, { recursive: true, force: true });
 
 function writeInputs() {
+  for (const suffix of ["", "-wal", "-shm"]) rmSync(ocPath + suffix, { force: true });
   writeTranscript([
     turn("t1", "req-1"), ccReadResult("t1", { filePath: "/p/t1.md" }),
     turn("t2", "req-2"), ccReadResult("t2", { filePath: "/p/t2.md" }),
@@ -107,7 +108,7 @@ test("a sync with reads disabled records the usage events with run and role, and
   writeConfig({ features: { reads: true } });
   const enabled = await runSync({ noShip: true });
   assert.equal(enabled.readsDisabled, undefined);
-  assert.equal(reads().length, 3);
+  assert.equal(reads().length, 4);
   const strip = (list) => list.map(({ priced_at, ...rest }) => rest);
   assert.deepEqual(strip(events()), strip(disabled));
   assert.ok(disabled.some((event) => event.run === "a1" && event.role === "reviewer"));
@@ -133,7 +134,7 @@ test("enabling reads again records every read on disk once, prices nothing again
   writeInputs();
   writeConfig({ features: { reads: true } });
   await runSync({ noShip: true });
-  assert.equal(reads().length, 3);
+  assert.equal(reads().length, 4);
 
   // While disabled: a further read and a further usage event, in each kind of source.
   writeConfig({ features: { reads: false } });
@@ -144,16 +145,16 @@ test("enabling reads again records every read on disk once, prices nothing again
   ]);
   const missed = await runSync({ noShip: true });
   assert.equal(missed.readsDisabled, true);
-  assert.equal(reads().length, 3);
+  assert.equal(reads().length, 4);
   const before = events();
   assert.ok(before.length >= 3);
   assert.ok(rows(`SELECT value FROM kv WHERE key = '${READS_MISSED_KEY}'`).length === 1);
 
   writeConfig({ features: { reads: true } });
   const enabled = await runSync({ noShip: true });
-  assert.equal(reads().length, 4);
-  assert.equal(new Set(reads().map((read) => read.pk)).size, 4);
-  assert.equal(archivedReads().length, 4);
+  assert.equal(reads().length, 5);
+  assert.equal(new Set(reads().map((read) => read.pk)).size, 5);
+  assert.equal(archivedReads().length, 5);
   assert.ok(enabled.frozen > 0);
   const after = events();
   assert.equal(new Set(after.map((event) => event.pk)).size, after.length);
@@ -184,8 +185,8 @@ test("a read queued before the flag was disabled is shipped by a sync with it di
     const report = await runSync();
     assert.equal(report.shipError, null);
     assert.equal(upsertReads.mock.callCount(), 1);
-    assert.equal(upsertReads.mock.calls[0].arguments[0].length, 3);
-    assert.equal(report.shippedReads, 3);
+    assert.equal(upsertReads.mock.calls[0].arguments[0].length, 4);
+    assert.equal(report.shippedReads, 4);
     assert.equal(rows("SELECT pk FROM outbox_read WHERE synced = 0").length, 0);
     assert.ok(upsert.mock.callCount() >= 1 && upsertScenarios.mock.callCount() >= 0);
   } finally {

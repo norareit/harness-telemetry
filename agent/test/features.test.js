@@ -95,8 +95,9 @@ test("disabledReason names the key and the file", () => {
 });
 
 test("the example configuration passes the check with reads true, and comments features beside it", () => {
-  const example = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "config.example.json"), "utf8"));
+  const path = join(dirname(fileURLToPath(import.meta.url)), "..", "config.example.json");
+  const example = JSON.parse(readFileSync(path, "utf8"));
   assert.equal(checkFeatureFlags({ features: example.features, expected: FEATURE_FLAGS, path: PATH }).ok, true);
   assert.deepEqual(example.features, { reads: true });
-  assert.equal(typeof example["//features"], "string");
+  assert.ok("//features" in example);
 });

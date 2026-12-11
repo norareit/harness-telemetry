@@ -21,6 +21,8 @@ export const DATA_DIR =
     "harness-usage",
   );
 
+// `features` has no built-in value on purpose (unit 0015): a flag is on or off because the file says so, and
+// `doctor` reports the one the file never decided.
 const DEFAULTS = {
   device: hostname().split(".")[0],
   postgres: { dsn: null, connectionTimeoutMillis: 10000, statementTimeoutMillis: 30000 },

@@ -70,6 +70,10 @@ export class LocalStore {
       .run(key, String(value));
   }
 
+  deleteKV(key) {
+    this.db.prepare("DELETE FROM kv WHERE key = ?").run(key);
+  }
+
   resetCursors() {
     this.db.exec("DELETE FROM cc_cursor; DELETE FROM kv WHERE key LIKE 'watermark:%';");
   }

@@ -18,6 +18,8 @@ import { fileURLToPath } from "node:url";
 import { inspectInstallation } from "./installation.js";
 import { loadConfig, expandHome, CONFIG_PATH, DATA_DIR } from "./config.js";
 import { LocalStore } from "./local-store.js";
+import { FEATURE_FLAGS, checkFeatureFlags, featureEnabled } from "./features.js";
+import { READS_MISSED_KEY } from "./sync.js";
 import { loadPricing, hasTokens } from "./pricing.js";
 import { PostgresSink } from "./sink-postgres.js";
 import { reconcile, listModels, readHomeDatabase, describeDatabase, readCalls, schemaOf } from "./sources/opencode.js";
@@ -58,6 +60,7 @@ const CC_BASELINE = {
 // as the flat function it replaced.
 export const CHECKS = [
   { name: "config file", run: checkConfigFile },
+  { name: "feature flags", run: checkFeatureFlagsSet },
   { name: "device name", run: checkDeviceName },
   { name: "data dir", run: checkDataDir },
   { name: "installation", run: checkInstallation },
@@ -192,6 +195,14 @@ function checkConfigFile(ctx) {
   };
 }
 
+function checkFeatureFlagsSet(ctx) {
+  return checkFeatureFlags({
+    features: ctx.config.features,
+    expected: FEATURE_FLAGS,
+    path: ctx.config._path || CONFIG_PATH,
+  });
+}
+
 function checkDeviceName(ctx) {
   return { ok: true, detail: ctx.config.device };
 }
@@ -263,9 +274,12 @@ function checkOpenCodeDb(ctx) {
 // classified by the extractor's own functions. A call whose result came after
 // the last sync began cannot have been recorded yet, so it is not held.
 async function checkReadsRecorded(ctx) {
+  if (!featureEnabled(ctx.config, "reads")) return null;
   if (!ctx.ccEnabled && !ctx.ocEnabled) return null;
   if (ctx.store.getKV("sync:last_run") == null) return { ok: true,
     detail: "no sync yet, nothing to hold the reads against" };
+  if (ctx.store.getKV(READS_MISSED_KEY) !== null) return { ok: true,
+    detail: "the last sync ran with features.reads disabled; reads are recorded from the next sync" };
   // A device whose last sync predates this check has no start recorded, and every call is held.
   const started = ctx.store.getKV("sync:last_run_started");
   const cutoff = started == null ? Infinity : Number(started) * 1000;

@@ -17,6 +17,7 @@ import { runBackfillDryRun } from "./backfill-dry-run.js";
 import { runDoctor } from "./doctor.js";
 import { LocalStore } from "./local-store.js";
 import { loadConfig, CONFIG_PATH } from "./config.js";
+import { disabledReason, featureEnabled } from "./features.js";
 import { loadPricing } from "./pricing.js";
 import { compare, GROUP_KEYS } from "./counterfactual.js";
 import { planRevaluation, applyRevaluation } from "./valuation.js";
@@ -184,7 +185,11 @@ async function cmdSync({ full }) {
     `${label} [${r.device}] extracted { ${parts} }  ` +
       `recorded new=${r.recorded.new} changed=${r.recorded.changed} unchanged=${r.recorded.unchanged}`,
   );
-  console.log(`  reads recorded new=${r.reads.new} changed=${r.reads.changed} unchanged=${r.reads.unchanged}`);
+  console.log(
+    r.readsDisabled
+      ? `  reads not recorded: the feature flag "reads" is disabled`
+      : `  reads recorded new=${r.reads.new} changed=${r.reads.changed} unchanged=${r.reads.unchanged}`,
+  );
   // Worth surfacing: on a backfill this should account for essentially the whole
   // history. If it ever reads 0 there, the plans/004 freeze is not holding and
   // the run just re-valued everything at today's rates.
@@ -355,8 +360,14 @@ async function cmdCompactArchive() {
 
 // The contract with AgentRite (README, "harness-usage reads"): the JSON document
 // goes to standard output and nothing else does. A reason goes to standard
-// error, with status 2 for a bad time and 1 when Postgres cannot answer.
+// error, with status 2 for a bad time and 1 when Postgres cannot answer or the
+// feature flag `reads` is disabled, which is held before `--since` is looked at.
 async function cmdReads() {
+  const config = await loadConfig();
+  if (!featureEnabled(config, "reads")) {
+    console.error(`harness-usage reads: ${disabledReason("reads", config._path || CONFIG_PATH)}`);
+    process.exit(1);
+  }
   if (opts.since === null) bail("reads needs --since <time>");
   let since;
   try {
@@ -368,7 +379,7 @@ async function cmdReads() {
   let document;
   let sink;
   try {
-    sink = new PostgresSink(await loadConfig());
+    sink = new PostgresSink(config);
     document = buildDocument({ since, ...(await sink.runsAndReadsSince(since)) });
   } catch (err) {
     console.error(`harness-usage reads: ${err.message}`);
@@ -569,7 +580,7 @@ function usage() {
   reprice           deliberately re-value stored events (costs are frozen at ingest)
   doctor            preflight + regression checks
   pull-backup       fetch the server's database dumps (backup.source)
-  reads             print, from Postgres, the runs since a time and what they read, as JSON
+  reads             print, from Postgres, the runs since a time and what they read, as JSON (needs features.reads)
 
   --no-ship         sync/backfill: write the local archive only, skip Postgres
 

@@ -80,6 +80,16 @@
     "detectRoot": true
   },
 
+  "//features": [
+    "Feature flags. Every flag `doctor` names must be set to true or false,",
+    "and a name under `features` that is not a flag fails `doctor`.",
+    "reads: true records what Claude Code and OpenCode read, and turns on",
+    "`harness-usage reads` and the 'reads recorded' check."
+  ],
+  "features": {
+    "reads": true
+  },
+
   "//scenarios": [
     "Counterfactual targets materialized into Postgres for the dashboard.",
     "Keys are fully-qualified '<provider>/<model>' as they appear in models.json —",

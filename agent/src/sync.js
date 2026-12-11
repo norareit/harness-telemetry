@@ -16,11 +16,17 @@ import { scenarioRows } from "./counterfactual.js";
 import { extractAll } from "./extraction.js";
 import { ingestEvent } from "./ingest.js";
 import { eventKey } from "./record.js";
+import { featureEnabled } from "./features.js";
 
 // The first sync after feature 0012 reads every transcript again, once, so that
 // the events already stored get a run and a role and the reads of the
 // transcripts on disk are recorded. Set when that pass has run to the end.
 const MIGRATION_KEY = "migration:0012-runs-and-reads";
+
+// Set, before its extraction, by a sync that ran with the flag `reads` disabled, so that the first sync with it
+// enabled again reads every source again and records the reads it missed. It does not start with `watermark:`, so
+// a reset of the cursors keeps it. Deleted once an extraction has run to the end.
+export const READS_MISSED_KEY = "features:reads:missed";
 
 // Epoch seconds as a number, stored as a string by setKV like the OpenCode
 // watermark. doctor reads it back and diffs against now().
@@ -36,6 +42,7 @@ export async function runSync({ full = false, noShip = false } = {}) {
   const pricing = await loadConfiguredPricing(config);
   const store = new LocalStore();
   const startedAt = nowEpoch();
+  const readsEnabled = featureEnabled(config, "reads");
 
   const report = {
     device: config.device,
@@ -59,11 +66,16 @@ export async function runSync({ full = false, noShip = false } = {}) {
     unresolvedScenarios: [],
     prunedScenarios: [],
   };
+  if (!readsEnabled) report.readsDisabled = true;
 
   // A backfill, and the one-time re-read of the migration, ignore the cursors.
   const migrating = store.getKV(MIGRATION_KEY) === null;
-  const rereadAll = full || migrating;
+  // The first sync with reads enabled after one that ran with them disabled reads everything again too.
+  const readsMissed = readsEnabled && store.getKV(READS_MISSED_KEY) !== null;
+  const rereadAll = full || migrating || readsMissed;
   if (rereadAll) store.resetCursors();
+  // Set before the extraction, so that one that commits some sources and then fails still leaves it set.
+  if (!readsEnabled) store.setKV(READS_MISSED_KEY, startedAt);
 
   // Event keys whose pricing inputs changed on this run (an OpenCode boundary
   // row self-corrected, say). Their frozen scenario rows are now stale and must
@@ -83,6 +95,7 @@ export async function runSync({ full = false, noShip = false } = {}) {
       // separately could permanently skip events.
       transact: (work) => store.transactionAsync(work),
       onRead: (raw) => {
+        if (!readsEnabled) return;
         report.reads[store.recordRead({ ...raw, device: config.device })]++;
       },
       onEvent: (raw, billing) => {
@@ -120,6 +133,7 @@ export async function runSync({ full = false, noShip = false } = {}) {
     });
 
     if (migrating) store.setKV(MIGRATION_KEY, nowEpoch());
+    if (readsMissed) store.deleteKV(READS_MISSED_KEY);
 
     // Liveness stamp (plans/007). The agent ran to the end of extraction —
     // written on `--no-ship` runs too, because extraction is the half that
