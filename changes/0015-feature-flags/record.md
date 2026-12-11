@@ -107,5 +107,10 @@ timestamp: 2026-12-11T10:45:10Z
   `backfill` does as `master` stands, with bug 0006 implemented and no list of fields. Requirement 7's phrase on
   `backfill` now names the command, since the sync is itself a re-read. Requirements 11 and 12 do not repeat the earlier
   wording and are unchanged. The status stays `in-progress`
+- 2026-12-11T12:29:36Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, acted on the human's decisions on
+  the proposed declines of the review of `6a8e684`. `S1` is declined: no code changes, since the sync already prices
+  again only an event whose tokens differ, as the corrected requirement 7 says. `P2` is fixed in `d083ae6`:
+  `featureEnabled` is false for a name that is not in `FEATURE_FLAGS`, with a test that fails without the change. The
+  suite reported 558 passed and 0 failed on `d083ae6`
 
 ## Amendments
