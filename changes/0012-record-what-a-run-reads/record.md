@@ -64,3 +64,7 @@ timestamp: 2026-12-10T12:44:13Z
   `first_call_input_tokens` and `whole`, the one-step OpenCode message is worded as an observation and not a guarantee,
   and a decision records that AgentRite's approved unit 0150 is left as it is, since neither exception falls in what its
   report is for. The status stays `draft`
+- 2026-12-11T00:08:36Z [OpenCode, openai/gpt-6.2-sol] as the spec-reviewer, Reviewed `spec.md` and `record.md` at
+  `2005ec6` as a delta from `13e8ecc`. Returned `F15` in
+  `.reviews/0012-record-what-a-run-reads/spec-review-2026-12-11T000814Z-openai-gpt-6.2-sol.md`. Did not independently
+  check the historic OpenCode sample, copied or live harness payloads, or OpenCode 2.x read parts or conversion.
