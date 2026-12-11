@@ -18,5 +18,9 @@ timestamp: 2026-12-11T10:45:10Z
   reads recorded, and not the run and the role of usage events; a flag without a boolean is disabled and the agent keeps
   running; recorded reads stay and queued ones are shipped; enabling again records what is still on disk. The spec
   answers the checklist. The status stays `draft`
+- 2026-12-11T11:37:54Z [Antigravity CLI, google/gemini-4-neon] as the spec-reviewer, reviewed `spec.md` and `record.md`
+  at `717a4f3` as a full review. Returned `F1` and `F2`. The findings are in
+  `.reviews/0015-feature-flags/spec-review-2026-12-11T113706Z-google-gemini-4-neon.md`. Could not check AgentRite's unit
+  0150 or the live installation's configuration file
 
 ## Amendments
