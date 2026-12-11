@@ -31,7 +31,8 @@ A new module, beside `opencode-reads.js`, holds what needs no database:
 * `COUNTERS`, the mapping of each rollup column to the event field it fills: `tokens_input` to `input_tokens`,
   `tokens_output` to `output_tokens`, `tokens_reasoning` to `reasoning_tokens`, `tokens_cache_read` to
   `cache_read_tokens` and `tokens_cache_write` to `cache_write_5m_tokens`. `cache_write_1h_tokens` is always 0
-* `emptySums()`, the five event fields at 0, and `addEvent(sums, event)`, which adds an event's five fields
+* `emptySums()`, the event token fields at 0, and `withEvent(sums, event)`, which returns the sums with an event's
+  token fields added and leaves its arguments as they were
 * `remainderOf(rollup, sums)`: the event fields of the rollup less the sums, or null where the sums exceed the
   rollup in any counter. All zero where they are equal
 * `remainderMessageId(sessionId)`: `remainder:<session id>`. OpenCode's message ids start with `msg_` and hold no

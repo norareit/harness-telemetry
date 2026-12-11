@@ -109,5 +109,8 @@ timestamp: 2026-12-11T01:35:40Z
   `f795b2f`. Returned `P1`, `P2`, `P3` and `C5`. Blocking findings: none. The findings are in
   `.reviews/0014-opencode-usage-outside-messages/review-2026-12-11T184841Z-openai-gpt-6.md`. Could not independently
   replay the reported client database verification because the copy was deleted.
+- 2026-12-11T19:29:25Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, on the delta review of `871496a`,
+  fixed `P3`: plan.md names `withEvent`, which returns new sums, in place of `addEvent`. `P1` and `P2` stay as answered
+  in the entry above, and the proposed decline of `C5` stays open until the human decides it. No code changed
 
 ## Amendments
