@@ -61,6 +61,7 @@ test("the combination selector takes one value and the project selector many", (
 
 test("the combination selector lists the combinations with the most runs first, and only those with 3 runs", () => {
   const { query } = variable("combination");
+  assert.doesNotMatch(query, /\bDISTINCT\b/i, "Postgres refuses DISTINCT with ORDER BY count(*)");
   assert.match(query, /GROUP BY 1\b/);
   assert.match(query, /HAVING count\(\*\) >= 3/);
   assert.match(query, /ORDER BY count\(\*\) DESC, 1\b/);
