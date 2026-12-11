@@ -46,3 +46,12 @@ timestamp: 2026-12-10T12:44:13Z
   `6b6d119` as a delta from `03e2ff4`. Returned `F3`, `F6`, `F8`, `F10` and `F14` in
   `.reviews/0012-record-what-a-run-reads/spec-review-2026-12-10T235835Z-openai-gpt-6.2-sol.md`. Did not independently
   check copied or live harness payloads or OpenCode 2.x read parts or conversion.
+- 2026-12-11T00:02:45Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on the human's decisions on the delta
+  spec review, revised `spec.md`: `F3`, `F6`, `F8`, `F10` and `F14` accepted as recommended. An OpenCode message holds
+  one step, as none of the 9,266 messages with a step's usage in the desktop client's 1.x database had more, and a
+  message of several steps, which keeps the last step's tokens, is a limitation; a read of a file with a line OpenCode
+  shortens can count as whole, as a limitation; for a run from an extra home a file under the container's project
+  directory is the same file under `project`, with the recorded working directory where no repository root is found,
+  which keeps 0150's path rule; `reads` holds the reads recorded so far, with reads a later sync picks up as a
+  limitation; `doctor` checks the local store, as its checks of stored cost and unpriced events do. The status stays
+  `draft`

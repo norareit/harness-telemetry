@@ -32,7 +32,10 @@ so the reads grow more slowly than the usage the server already holds.
    run's project directory is the directory the agent resolves the project of the run's usage from: for a run on the
    device, the repository root or `.harness-split` sub-project of the working directory its harness recorded, and for
    a run from an extra home, which is filed under the `project` of its `homes` entry, the repository root of the
-   working directory recorded in that home, as `/work`. A read is whole only when the call asked for no range of lines
+   working directory recorded in that home, as `/work`. Where no repository root is found, because the directory lies
+   in none or root detection is turned off, it is the working directory the harness recorded. For a run from an extra
+   home, a file under that directory counts as the same file under `project`, so its path is relative. A read is whole
+   only when the call asked for no range of lines
    and the harness reported its result as not truncated. A read of a directory, an image or a PDF, a call that failed
    and a call not yet completed are not recorded.
 3. For all five harnesses, a run is a main session or one subagent of it. Every usage event and every read carries
@@ -58,7 +61,7 @@ so the reads grow more slowly than the usage the server already holds.
    median tokens and cost of a whole run, and the files read most in a chosen period, with the number of reads and
    their estimated tokens. A week's sample is the runs that started in that week, each with the sum of all its usage
    events, whatever time range the dashboard shows. A run's first call is its first usage event.
-8. `doctor` checks that every read-tool call of the transcripts it lists is either in the device's local archive as a
+8. `doctor` checks that every read-tool call of the transcripts it lists is either in the device's local store as a
    read or left out for a reason of requirement 2, and names the first one that is neither. A result of a shape the
    extractor does not recognise is neither.
 9. The README describes what is recorded of a read and a run, the key of a read, the contract of `harness-usage
@@ -95,11 +98,14 @@ so the reads grow more slowly than the usage the server already holds.
   usage event, and a run with no usage event is not in `runs`
 * `role` is `null` where the harness records no agent for the run
 * `reads_recorded` is false for a harness whose reads are not recorded, whose `reads` is then empty and says nothing
-  about what the run read. Where it is true, an empty `reads` says that the run read no file with the read tool
+  about what the run read. Where it is true, `reads` holds the reads of the run recorded so far, and an empty `reads`
+  says that none was recorded, not that the run read nothing: a read of an image or a PDF is never recorded, and a
+  read that completes after the sync that shipped the run's usage comes with a later one
 * `first_call_input_tokens` is the input, cache read and cache write tokens of the run's first call to the model, which
   is its first usage event
-* `path` is relative to `project` when the file lies inside the run's project directory, as requirement 2 says, and
-  absolute otherwise. `whole` and `tokens` are those of requirements 1 and 2
+* `path` is relative to `project` when the file lies inside it, and absolute otherwise. A file under the run's project
+  directory of requirement 2 lies inside `project`, also when the run came from an extra home whose files lie under
+  the container's working directory. `whole` and `tokens` are those of requirements 1 and 2
 * A field this document does not name may be added without a new `version`. A change to a field it names raises
   `version`, since AgentRite refuses a version it does not know
 
@@ -119,8 +125,9 @@ so the reads grow more slowly than the usage the server already holds.
   no access to the database. The README states the contract, and a change to it is a unit of this project
 - The contract fits AgentRite's approved unit 0150 without a change to it. 0150 names no spelling of a harness, so
   this spec gives the names the agent stores, and its example's `claude` is only an example. 0150 makes a path
-  relative to `project` when the file lies inside it, and requirement 2 says what inside is for a run from an extra
-  home, whose `project` is a path or label of the device and whose files lie under the container's working directory
+  relative to `project` when the file lies inside it. A run from an extra home has a `project` that is a path or label
+  of the device, while its files lie under the container's working directory, so requirement 2 maps that directory
+  to `project`: a file under it is the same file under `project`, and its path is relative under both contracts
 - The estimate of 4 characters per token is the rule AgentRite uses too. No tokenizer covers every model the
   harnesses use
 - A read counts the characters the tool returned into the context, not the file's own text. That is what the run took
@@ -131,17 +138,23 @@ so the reads grow more slowly than the usage the server already holds.
   estimated
 - A read is whole only on the harness's own evidence that it asked for the whole file and got it. A read whose result
   holds the whole file without that evidence counts as partial, which undercounts whole reads rather than inventing
-  them
+  them. OpenCode shortens a line longer than 2,000 characters without reporting the result as truncated, so a read of
+  a file with such a line can count as whole. That is accepted as a limitation: the instruction files the figures are
+  for have no such line. Recognising OpenCode's notice of a shortened line was rejected, since it depends on the text
+  of the tool's output, which changes between versions
 - Runs and roles are recorded for all five harnesses, and reads only for the two with a read tool whose result holds
   the content
 - The first call and the whole run follow a harness over time and do not compare harnesses. A harness that has the
   agent read its instructions after the first call, as Codex and Junie do, shows less in its first call than one that
   loads them before it, for the same instructions. The README and the dashboard say so where they show the figures
 - A run's first call is its first usage event, which is what the agent stores. For OpenCode a usage event is a
-  message, and a message of several steps carries the usage of all of them, so where a run's first message has more
-  than one step its first call counts the input of those steps together. That is accepted as a limitation and the
-  README says so. Reading OpenCode's usage per step was rejected, as a change to how its usage is recorded for a figure
-  that follows OpenCode over time either way
+  message, and a message holds one step, one call to the model: in the 1.x database of the desktop client, none of
+  9,266 messages with a step's usage had more than one. Should a message hold several steps, OpenCode keeps the
+  tokens of the last of them on the message, and its usage event gives that step's input and not the first's. That
+  is accepted as a limitation and the README says so. Reading OpenCode's usage per step was rejected, as a change to
+  how its usage is recorded for a case not seen
+- A run's reads are those recorded when the contract is printed. A read that a later sync picks up is missing until
+  then, which is accepted as a limitation: a sync before the release's report records them
 - A run starts at its first usage event and exists only with one, so that `started` and the first call are one event
   and a run's history either reached the agent or did not. A run whose transcript was pruned before the change is
   absent, not present with no reads
@@ -154,8 +167,8 @@ so the reads grow more slowly than the usage the server already holds.
 - A week of the dashboard is the runs that started in it, each counted whole, so that a run that crosses the end of a
   week or of the chosen range is not counted in part. A run still going counts at its total so far, which is accepted
   as a limitation: the figures of the current week can still rise
-- `doctor` checks the device's own archive and not Postgres, as its checks of usage do, so that it works offline and
-  says what the device recorded
+- `doctor` checks the device's local store and not Postgres, as its checks of stored cost and of unpriced events do,
+  so that it works offline and says what the device recorded
 
 ### The checklist for harness sources
 
