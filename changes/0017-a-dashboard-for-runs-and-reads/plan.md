@@ -85,10 +85,10 @@ BTR2.
 
 ## Tasks
 
-- [ ] In `agent/test/schema-parity.test.js`, change the test of the `usage_run` view so that it compares the view of
+- [x] In `agent/test/schema-parity.test.js`, change the test of the `usage_run` view so that it compares the view of
   `01-schema.sql` with that of `005-add-run-model.sql`, and asserts that the fresh view's select list ends with
   `first.model AS model` (R4)
-- [ ] Add `agent/test/dashboards.test.js` with these tests, each reading the files from `server/grafana/dashboards/`
+- [x] Add `agent/test/dashboards.test.js` with these tests, each reading the files from `server/grafana/dashboards/`
   with `readFileSync` and `JSON.parse`:
     - `harness-usage.json` holds none of the titles of the four 0012 panels, and its panel ids are exactly 1, 2, 3, 4,
       50, 10, 13, 11, 20, 21, 22, 23, 12, 30, 40, 41, 42 and 43 (R1)
@@ -106,54 +106,54 @@ BTR2.
       ascending order of time (R6)
     - the target of panel 5 groups by path alone, selects `reads`, `tokens`, `projects` and `tokens_per_read`, and does
       not select `project` (R7)
-- [ ] Run `npm test` in `agent/`, confirm that only the tests above fail, and commit them
-- [ ] Write `server/postgres/migrations/005-add-run-model.sql` in the form of migration 003: a header with the
+- [x] Run `npm test` in `agent/`, confirm that only the tests above fail, and commit them
+- [x] Write `server/postgres/migrations/005-add-run-model.sql` in the form of migration 003: a header with the
   context, that it goes on the server before the `harness-runs` dashboard is loaded, that it is safe to re-run and
   non-destructive, the command to apply it, then `BEGIN`, the `CREATE OR REPLACE VIEW usage_run` of 003 with
   `first.model AS model` after `totals.cost_usd`, `COMMIT`, and a verify query (R4)
-- [ ] Give the view in `server/postgres/init/01-schema.sql` the same definition (R4)
-- [ ] Remove panels 44 to 47 from `server/grafana/dashboards/harness-usage.json` by deleting their blocks and the comma
+- [x] Give the view in `server/postgres/init/01-schema.sql` the same definition (R4)
+- [x] Remove panels 44 to 47 from `server/grafana/dashboards/harness-usage.json` by deleting their blocks and the comma
   after panel 43, without reserializing the file (R1)
-- [ ] Write `server/grafana/dashboards/harness-runs.json` by hand in the format of `harness-usage.json`: the header
+- [x] Write `server/grafana/dashboards/harness-runs.json` by hand in the format of `harness-usage.json`: the header
   fields of that file with uid `harness-runs`, title `Harness Runs and Reads`, tags `harness` and `agentrite`, a range
   of `now-90d` to `now`, the two variables, the annotation and the five panels of the Approach, stacked at `y` 0, 10,
   20, 30 and 40, the table `h: 12` (R1, R2, R3, R4, R5, R6, R7)
-- [ ] Run `npm test` in `agent/` until it passes, and commit the schema and the dashboards
-- [ ] In `AGENTS.md`, under "Specific to this project", add a section that states: a change that moves this project to
+- [x] Run `npm test` in `agent/` until it passes, and commit the schema and the dashboards
+- [x] In `AGENTS.md`, under "Specific to this project", add a section that states: a change that moves this project to
   a newer release of `agentrite` adds every release since the last one in the `AgentRite releases` annotation of
   `server/grafana/dashboards/harness-runs.json`, each with its version and its npm publication time from `npm view
   agentrite time` (R8)
-- [ ] In `README.md`, in the `grafana/grafana:11.4.0` item of "Server stack", name both provisioned dashboards and
+- [x] In `README.md`, in the `grafana/grafana:11.4.0` item of "Server stack", name both provisioned dashboards and
   describe `harness-runs`: the harness and model selector and the project selector, the three medians per role and
   week with the minimum of 3 runs, the runs per week, the AgentRite release markers at their npm publication dates,
   and the files read most summed over the selected projects. In the migrations item, add that `005-add-run-model.sql`
   (the model of a run's first call in `usage_run`) goes on the server before the `harness-runs` dashboard. In "Runs and
   reads", point to the `harness-runs` dashboard for the figures (R9)
-- [ ] Run `npx agentrite wrap` on `AGENTS.md` and `README.md`, and commit them
+- [x] Run `npx agentrite wrap` on `AGENTS.md` and `README.md`, and commit them
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes
-- [ ] `node -e` with `JSON.parse` loads both dashboard files
-- [ ] The release list of the annotation equals the output of `npm view agentrite time`, from 1.0.0 to the version in
+- [x] `npm test` in `agent/` passes
+- [x] `node -e` with `JSON.parse` loads both dashboard files
+- [x] The release list of the annotation equals the output of `npm view agentrite time`, from 1.0.0 to the version in
   `node_modules/agentrite/package.json`, at second precision
-- [ ] In a throwaway Postgres container (`postgres:17-alpine`), created from the `01-schema.sql` of the default
+- [x] In a throwaway Postgres container (`postgres:17-alpine`), created from the `01-schema.sql` of the default
   branch: migration 005 applies twice without error, and the view then equals that of the new `01-schema.sql` in
   `pg_get_viewdef`. With a few synthetic events and reads of two runs of one combination in two projects and a role
   with 2 runs in a week, each panel's SQL, with the Grafana macros replaced by literal times, returns the expected rows:
   the role with 2 runs is absent from the three medians and present in the run counts, and a path read in both projects
   shows `projects` 2
-- [ ] In a throwaway Grafana container (`grafana/grafana:11.4.0`) provisioned from `server/grafana/` and pointed at that
+- [x] In a throwaway Grafana container (`grafana/grafana:11.4.0`) provisioned from `server/grafana/` and pointed at that
   Postgres, both dashboards load, the panels show no query error, every role is listed in the legends, and the release
   markers show on the three charts with their versions. Where Docker is not available, the implementer records that in
   `record.md`, and the check falls to the human's deployment
-- [ ] Nothing is applied to the server's database or Grafana, and the live installation is not touched
-- [ ] `npm run check-changes` passes
+- [x] Nothing is applied to the server's database or Grafana, and the live installation is not touched
+- [x] `npm run check-changes` passes
 
 ## Commit Points
 
-- [ ] `feature-0017 Write the plan`: this plan and its log entry
-- [ ] `feature-0017 Test the runs dashboard and the model of a run`: the two test files, failing
-- [ ] `feature-0017 Move the run and read panels to a dashboard of their own`: migration 005, `01-schema.sql` and both
+- [x] `feature-0017 Write the plan`: this plan and its log entry
+- [x] `feature-0017 Test the runs dashboard and the model of a run`: the two test files, failing
+- [x] `feature-0017 Move the run and read panels to a dashboard of their own`: migration 005, `01-schema.sql` and both
   dashboards
-- [ ] `feature-0017 Document the runs dashboard and the release list`: `AGENTS.md` and `README.md`
+- [x] `feature-0017 Document the runs dashboard and the release list`: `AGENTS.md` and `README.md`

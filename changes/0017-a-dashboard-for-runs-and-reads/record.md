@@ -32,5 +32,16 @@ timestamp: 2026-12-11T11:25:32Z
   as an annotation, with a structural test of both dashboards
 - 2026-12-11T14:18:59Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-11T14:21:12Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the unit. Verified on
+  d431dfc: `npm test` in `agent/` reports 569 pass, 0 fail, and the two new test files failed on 7cb2b39 before the
+  migration and the dashboard existed. In throwaway `postgres:17-alpine` and `grafana/grafana:11.4.0` containers, since
+  removed: migration 005 applied twice on the schema of master without error, and its view equals that of the new
+  01-schema.sql in pg_get_viewdef. With synthetic events of two projects, a role with 2 runs in a week and a run that
+  switched model, panels 1 to 3 returned only the role with 3 runs and the median of its first calls, panel 4 returned
+  both roles, and panel 5 returned a path read in both projects with projects 2. Through the Grafana API, both
+  dashboards loaded, and the five panel queries, the annotation (15 releases) and both variable queries ran without
+  error. The release list matches `npm view agentrite time` for the 15 releases from 1.0.0 to 9.2.0. Not verified: the
+  rendering in a browser, so the legends and the marker labels were not seen. Nothing was applied to the live
+  installation
 
 ## Amendments
