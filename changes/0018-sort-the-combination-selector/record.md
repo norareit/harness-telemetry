@@ -50,5 +50,9 @@ README describes.
   review. Returned `C1`. Blocking findings: none. The findings are in
   `.reviews/0018-sort-the-combination-selector/review-2026-12-11T153307Z-google-gemini-4-neon.md`. Could not verify the
   query against Postgres, the dropdown in Grafana, or the server stack
+- 2026-12-11T15:39:34Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, applied `C1` of the review of
+  `af144ac` in `aa155d3`: the test of the combination query now rejects `DISTINCT`. The test failed with `DISTINCT` put
+  back into the query in a working copy, since reverted, and `npm test` in `agent/` reports 570 pass, 0 fail on
+  `aa155d3`. A review after the fix is still needed
 
 ## Amendments
