@@ -51,3 +51,22 @@ test("the pull retries when the server is unreachable, a bounded number of times
   assert.ok(unit.StartLimitIntervalSec && unit.StartLimitBurst, "the retries must be bounded");
   assert.match(service.ExecStart, /\/agent\/bin\/harness-usage pull-backup$/, "through the wrapper, never node");
 });
+
+// Unit 0007: the installed agent runs from a clone of its own, never from the development checkout.
+const CLONE_PATH = "/.local/lib/harness-telemetry/agent/bin/harness-usage";
+
+for (const name of ["harness-usage", "harness-db-pull"]) {
+  test(`${name}.service runs the agent from the clone`, () => {
+    const path = `../install/${name}.service`;
+    const { ExecStart } = section(path, "Service");
+    assert.ok(ExecStart.startsWith(`%h${CLONE_PATH} `), `ExecStart is ${ExecStart}`);
+    assert.ok(!readFileSync(new URL(path, import.meta.url), "utf8").includes("projects/harness-telemetry"));
+  });
+}
+
+test("the launchd plist runs the agent from the clone", () => {
+  const text = readFileSync(new URL("../install/com.ritenoar.harness-usage.plist", import.meta.url), "utf8");
+  const program = text.match(/<key>ProgramArguments<\/key>\s*<array>\s*<string>([^<]*)<\/string>/);
+  assert.equal(program?.[1], `/Users/USER${CLONE_PATH}`);
+  assert.ok(!text.includes("projects/harness-telemetry"));
+});
