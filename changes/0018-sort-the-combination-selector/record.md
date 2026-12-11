@@ -39,5 +39,12 @@ README describes.
 - 2026-12-11T15:26:40Z [human] approved the record. The status is `approved`
 - 2026-12-11T15:26:58Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work, on `master` as the
   human asked, and not on a branch of the unit. The status is `in-progress`
+- 2026-12-11T15:27:10Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the task on `master` as the
+  human asked. The query of the `combination` variable orders by the number of runs, most first, and leaves out a
+  combination with fewer than 3 runs. The test was seen failing on the commit before the change. A first version kept
+  `DISTINCT` and Postgres refused it, so `DISTINCT` is dropped, since `GROUP BY` makes the rows unique. Verified on
+  `29116b5`: `npm test` in `agent/` reports 570 pass, 0 fail, and the query returns 28 combinations from
+  `claude-code · claude-opus-5-5` down, run read-only against the live database. Not verified: the dropdown in Grafana.
+  The server is not synced, which waits for the review
 
 ## Amendments
