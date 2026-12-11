@@ -26,5 +26,9 @@ timestamp: 2026-12-11T11:25:32Z
   .reviews/0017-a-dashboard-for-runs-and-reads/spec-review-2026-12-11T121426Z-google-gemini-4-neon.md. Could not check
   npm view agentrite time or live Postgres figures (no network or live DB access)
 - 2026-12-11T12:17:50Z [human] approved the spec. The status is `approved`
+- 2026-12-11T14:18:04Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote the plan: the view usage_run gains
+  the model of the first call by migration 005, the four panels of 0012 move to a new dashboard harness-runs with a
+  harness and model selector, a project selector, a fourth chart of runs per week and the AgentRite releases up to 9.2.0
+  as an annotation, with a structural test of both dashboards
 
 ## Amendments
