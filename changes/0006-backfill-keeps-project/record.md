@@ -34,5 +34,14 @@ timestamp: 2026-12-05T13:56:26Z
   `C4`, `C5`. The findings are in
   `.reviews/0006-backfill-keeps-project/review-2026-12-11T104823Z-openai-gpt-6.2-sol.md`. Did not verify R4 on the
   desktop client.
+- 2026-12-11T10:51:15Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S1`, `S2`, `P1`, `P2`,
+  `C1`, `C2`, `C3`, `C4` and `C5`, by the definition of the orchestrator and not by a decision of the human, and fixed
+  them in `20fb2bc`. The dry run reads a temporary copy of the store, so the installation is never opened (`S1`, `C5`),
+  compares each key's final payload with its initial one (`S2`) and shares `loadConfiguredPricing` with the sync (`C4`).
+  `LocalStore.rehearseAsync` and `recordInOutbox` were removed as unneeded, and the plan was changed to say so. Added
+  tests for a missing data directory, a store of an older schema and a key read twice, and the archive and `priced_at`
+  assertions of `P1`. Renamed the one-character names, removed the em dashes and wrapped the long lines of the lines the
+  unit touched, and ticked the boxes of the plan. `npm test` in `agent/` (512 tests) and `npm run check-changes` pass on
+  `20fb2bc`. The review of `5c85362` is not of this tree, so the unit needs a new review
 
 ## Amendments
