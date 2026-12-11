@@ -76,6 +76,8 @@ const archivedReads = () => {
     return [];
   }
 };
+// The time a run priced an event at differs between two fresh stores and is no difference in the event.
+const withoutPricedAt = (list) => list.map(({ priced_at, ...rest }) => rest);
 const wipe = () => rmSync(dataDir, { recursive: true, force: true });
 
 function writeInputs() {
@@ -111,8 +113,7 @@ test("a sync with reads disabled records the usage events with run and role, and
   const enabled = await runSync({ noShip: true });
   assert.equal(enabled.readsDisabled, undefined);
   assert.equal(reads().length, 4);
-  const strip = (list) => list.map(({ priced_at, ...rest }) => rest);
-  assert.deepEqual(strip(events()), strip(disabled));
+  assert.deepEqual(withoutPricedAt(events()), withoutPricedAt(disabled));
   assert.ok(disabled.some((event) => event.run === "a1" && event.role === "reviewer"));
 });
 
@@ -121,15 +122,14 @@ test("a sync with a name under features that is not a flag runs as one without i
   writeInputs();
   writeConfig({ features: { reads: true } });
   const plain = await runSync({ noShip: true });
-  const strip = (list) => list.map(({ priced_at, ...rest }) => rest);
-  const plainEvents = strip(events());
+  const plainEvents = withoutPricedAt(events());
   const plainReads = reads();
   wipe();
   writeConfig({ features: { reads: true, readz: true } });
   const extra = await runSync({ noShip: true });
   assert.deepEqual(extra.reads, plain.reads);
   assert.deepEqual(extra.recorded, plain.recorded);
-  assert.deepEqual(strip(events()), plainEvents);
+  assert.deepEqual(withoutPricedAt(events()), plainEvents);
   assert.deepEqual(reads(), plainReads);
 });
 

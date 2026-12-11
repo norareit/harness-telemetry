@@ -18,9 +18,11 @@ A new pure module `agent/src/features.js` holds the one list of expected flags a
   in <path>`. With none it passes, its detail each expected flag as `<name>=<value>`, joined by `, `
 * `disabledReason(name, path)`: `the feature "<name>" is disabled; set features.<name> to true in <path> to enable it`
 
-`config.js` gets no default for `features`. Its `deepMerge` already copies a non-object value as it is and merges an
-object into `{}`, so `config.features` is what the file holds, or absent. A comment beside `DEFAULTS` says that
-`features` has no built-in value on purpose (unit 0015). `doctor`'s check and the reading of a flag both take the list
+`config.js` gets no default for `features`. `loadConfig` keeps `features` out of `deepMerge`, which would lose a name
+such as `__proto__` and throws on an object value of it, and copies it from the file as it holds it, so
+`config.features` is what the file holds, or absent. A comment beside `DEFAULTS` says that `features` has no built-in
+value on purpose (unit 0015). `harness-usage reads` parses its arguments only after it has held the flag, so that a
+bad argument cannot pre-empt the refusal. `doctor`'s check and the reading of a flag both take the list
 from `FEATURE_FLAGS`, so a later flag is one entry.
 
 The configuration file named in the messages is `config._path`, and `CONFIG_PATH` where there is no file, as `doctor`'s
@@ -83,7 +85,7 @@ at import. Shipping is faked with `mock.method` of `node:test` on `PostgresSink.
 ## Files
 
 - `agent/src/features.js` (new): the list of flags, `featureEnabled`, `checkFeatureFlags`, `disabledReason`
-- `agent/src/config.js`: the comment that `features` has no default
+- `agent/src/config.js`: the comment that `features` has no default, and `features` kept out of the merge
 - `agent/src/local-store.js`: `deleteKV`
 - `agent/src/sync.js`: the flag, `READS_MISSED_KEY`, the re-read on enabling, `readsDisabled` in the report
 - `agent/src/cli.js`: `cmdSync`'s line, `cmdReads`' refusal and its order, the usage text
@@ -168,6 +170,10 @@ at import. Shipping is faked with `mock.method` of `node:test` on `PostgresSink.
   `false`, that a name under `features` that is not a flag fails `doctor`, and that `reads` turns on the recording of
   what Claude Code and OpenCode read, `harness-usage reads` and the "reads recorded" check (R11)
 - [x] Run `npm test` in `agent/`: every test passes
+- [x] Found needed during the review: keep `features` out of the merge in `config.js` and parse the arguments of
+  `reads` after the flag is held, with tests in `agent/test/features-cli.test.js` for an unknown name with an object
+  value, a configuration holding `null`, a `--since` that takes the next option and a malformed first `--since` with
+  the flag enabled (R2, R8, R13)
 
 ### Documentation
 

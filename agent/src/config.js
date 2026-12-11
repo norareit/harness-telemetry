@@ -113,9 +113,11 @@ export async function loadConfig() {
     path = null; // running on defaults
   }
 
-  const cfg = deepMerge(structuredClone(DEFAULTS), raw);
-  // Taken as the file holds it: merging would lose a name such as __proto__, which doctor must still name.
-  if (Object.hasOwn(raw, "features")) cfg.features = structuredClone(raw.features);
+  // `features` stays out of the merge and is taken as the file holds it: merging would lose a name such as
+  // __proto__, or throw on its value, and doctor must still name it.
+  const { features, ...rest } = raw || {};
+  const cfg = deepMerge(structuredClone(DEFAULTS), rest);
+  if (raw && Object.hasOwn(raw, "features")) cfg.features = structuredClone(features);
   cfg._path = path;
   return cfg;
 }

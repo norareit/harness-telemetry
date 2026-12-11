@@ -26,7 +26,8 @@ import { PostgresSink } from "./sink-postgres.js";
 import { buildDocument, parseSince } from "./reads-contract.js";
 
 const [cmd, ...args] = process.argv.slice(2);
-const opts = parseArgs(args);
+// The arguments of `reads` are parsed after its flag is held (cmdReads), so a bad one cannot pre-empt the refusal.
+let opts = cmd === "reads" ? null : parseArgs(args);
 
 try {
   switch (cmd) {
@@ -113,8 +114,7 @@ function parseArgs(argv) {
         o.group = value("--group");
         break;
       case "--since":
-        // `reads` holds the flag before it looks at the time, so a missing or odd value is left to cmdReads.
-        o.since = cmd === "reads" ? (argv[i + 1] === undefined ? null : argv[++i]) : value("--since");
+        o.since = value("--since");
         break;
       case "--only-local":
         o.onlyLocal = true;
@@ -369,6 +369,7 @@ async function cmdReads() {
     console.error(`harness-usage reads: ${disabledReason("reads", config._path || CONFIG_PATH)}`);
     process.exit(1);
   }
+  opts = parseArgs(args);
   if (opts.since === null) bail("reads needs --since <time>");
   let since;
   try {

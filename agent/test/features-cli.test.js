@@ -35,6 +35,7 @@ test("reads with the flag disabled refuses with status 1 whatever --since holds,
     sandbox.run("reads"),
     sandbox.run("reads", "--since", "-bad"),
     sandbox.run("reads", "--since"),
+    sandbox.run("reads", "--since", "--since", "2026-11-01"),
   ];
   for (const result of refusals) {
     assert.equal(result.code, 1);
@@ -94,4 +95,31 @@ test("reads with the flag enabled and a time the parser rejects is a usage error
   context.after(sandbox.cleanup);
   assert.equal(sandbox.run("reads", "--since", "-bad").code, 2);
   assert.equal(sandbox.run("reads", "--since").code, 2);
+});
+
+test("doctor names an unknown flag whose value is an object holding __proto__, and does not throw", (context) => {
+  const sandbox = scratch();
+  context.after(sandbox.cleanup);
+  const text = readFileSync(sandbox.configPath, "utf8")
+    .replace('"reads": true', '"reads": true, "__proto__": {"__proto__": {}}');
+  writeFileSync(sandbox.configPath, text);
+  const result = sandbox.run("doctor", "--only", "feature flags");
+  assert.equal(result.code, 1);
+  assert.match(result.stdout, /features\.__proto__ is not a flag/);
+  assert.doesNotMatch(result.stderr, /TypeError/);
+});
+
+test("a configuration file holding null is read as an empty one", (context) => {
+  const sandbox = scratch();
+  context.after(sandbox.cleanup);
+  writeFileSync(sandbox.configPath, "null");
+  const result = sandbox.run("doctor", "--only", "feature flags");
+  assert.doesNotMatch(result.stderr, /TypeError/);
+  assert.match(result.stdout, /features\.reads is missing/);
+});
+
+test("reads with the flag enabled stays strict: a malformed first --since is a usage error", (context) => {
+  const sandbox = scratch();
+  context.after(sandbox.cleanup);
+  assert.equal(sandbox.run("reads", "--since", "-bad", "--since", "2026-11-01").code, 2);
 });
