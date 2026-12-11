@@ -117,3 +117,17 @@ timestamp: 2026-12-10T12:44:13Z
   none for Postgres. Added instead tests on a recording pool of the read upsert's columns, batching and key, and of the
   two queries of `harness-usage reads` and their parameters, and the review itself ran the migrations, the view and the
   command in PGlite without a failure. The totals of the view are not asserted by any committed test
+- 2026-12-11T00:42:37Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S1` to `S7`, `P1`, `P2`,
+  `C2`, `C3` and `C4` of the review of `15c65cf` by the definition of the orchestrator, not as a decision of the human,
+  and fixed them in `38a0172`. `S1`: a read's key is the JSON of the tuple of harness, session and call. `S2`: the role
+  query of OpenCode keeps only rows whose key columns are text, whose time is a safe integer and whose agent and mode
+  are text. `S3`: the saved Claude Code context is discarded when its cursor's inode differs or its offset passes the
+  file's size, as the line reader discards the cursor. `S4`: a Claude Code read is filed under the project its path is
+  relative to, the root of the run's starting directory. `S5`: a 2.x part is skipped only when the 1.x copy of the call
+  completed. `S6`: a status other than pending, running, completed and error is unrecognised. `S7`: the first weekly
+  bucket starts no earlier than the range. `P1`: a test with two stores on one data directory stands for the overlapping
+  syncs. `P2`: `plan.md` now says the key is set after every source's extraction, each source having a transaction of
+  its own. `C2`: one-letter names renamed. `C4`: the em dashes of changed lines replaced. `C3`: the dashboard's options
+  objects are split, but the descriptions and SQL are JSON strings, which cannot be wrapped, and the file's existing
+  queries are of the same kind, so eight lines still exceed 120 characters. `npm test` in `agent/` ran 494 tests, all
+  passing, on `38a0172`
