@@ -33,5 +33,15 @@ timestamp: 2026-12-11T10:45:10Z
   confirmed, with no change to the spec, what the flag covers, that a missing flag is disabled outside `doctor`, that
   `harness-usage reads` refuses when disabled and that the example sets `reads` to `true`. The findings `F1` and `F2` of
   the spec review are not decided and not acted on. The status stays `draft`
+- 2026-12-11T11:49:17Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, on the human's decisions on the
+  findings of the spec review of `717a4f3`, revised `spec.md`. `F1`, accepted: the decision on enabling again no longer
+  calls bug 0006 approved, and says what a re-read does to a stored event as `master` stands, with 0006 implemented: the
+  event keeps its stored `project`, and every other field is taken from the read. `F2`, decided: with `reads` disabled
+  `harness-usage reads` exits with status 1, the status it has when Postgres cannot be reached or no DSN is configured,
+  which requirement 8 names, the README entry of requirement 11 states and the tests of requirement 12 cover, with
+  status 2 and a status of its own recorded as rejected. Decided with it: where the flag is disabled and `--since` is
+  not an ISO 8601 time, the command refuses for the disabled flag with status 1, in requirement 8 and the tests. The
+  example's comment stays the key `//features` beside `features`, on which the human has no preference. The status stays
+  `draft`
 
 ## Amendments
