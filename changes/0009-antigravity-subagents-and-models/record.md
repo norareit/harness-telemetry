@@ -72,5 +72,14 @@ timestamp: 2026-12-07T17:12:46Z
   .reviews/0009-antigravity-subagents-and-models/spec-review-2026-12-12T173706Z-openai-gpt-6.2-sol.md. Did not
   independently verify live Antigravity observations, the active price catalogue, the reported store contents or copy
   check, or a ship to a running Postgres server.
+- 2026-12-12T17:43:32Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, revised the spec on the spec review
+  of 8c84993, with the maintainer's decision to take F1 to F8: limited requirement 2 to the subagent fields, kept the
+  effort rule for every model name agy writes and qualified the valuation a subagent keeps (F1), let an empty parent and
+  a type that fails the shape check count as absent (F2), corrected the known limit on renamed entries (F3), dropped the
+  statement that stored events stay as they are until the backfill and named the dry run in the README requirement (F4),
+  named the overrides beside the price table (F5), recorded as accepted that the backfill prices the scenario rows of a
+  renamed event again (F6), answered a conversation held by two homes (F7), and required tests that fail before the
+  change, a backfill over built databases and a run of the reader on a copy of the real home (F8). Left out of F4 and F5
+  what describes how the dry run and doctor count today, which the unit does not change. The status is `draft`
 
 ## Amendments
