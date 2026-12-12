@@ -590,6 +590,15 @@ export function readHomeDatabase(dbPath, since = {}, sinceRead = {}, { detectRoo
   }
 }
 
+/**
+ * How many events a sync into an empty store records from a home's database: its messages' events, and the
+ * remainders such a sync keeps. Throws as `readHomeDatabase` does, and the caller must have checked `databaseInHome`.
+ */
+export function countHomeDatabaseEvents(dbPath) {
+  const { events, remainders } = readHomeDatabase(dbPath);
+  return events.length + remainders.filter((remainder) => toRecord(remainder, null)).length;
+}
+
 // Review finding R2. Once OpenCode 2 has replaced `workspace`, the 1.x part can
 // no longer report a branch. A branch it no longer reports did not go away:
 // re-reading the boundary row, or a backfill, would otherwise null a stored

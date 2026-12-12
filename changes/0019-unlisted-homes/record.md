@@ -30,5 +30,9 @@ timestamp: 2026-12-12T13:14:04Z
 - 2026-12-12T14:06:14Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added two tests to `plan.md` and
   `agent/test/unlisted-homes.test.js`: a hard link to a file a listed home holds, and a database that cannot be read
   beside a readable transcript
+- 2026-12-12T14:07:21Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added to `plan.md` a passing
+  detail of its own, and its test, for entries that resolve to no home, as a `*` that matches nothing: the planned
+  detail would have ended without a directory. The test was run before the fix, on the uncommitted implementation, and
+  failed
 
 ## Amendments

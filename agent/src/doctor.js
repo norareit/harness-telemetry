@@ -40,6 +40,7 @@ import { NO_CURSORS, readAppendedLines } from "./sources/appended-lines.js";
 import { providerFromModel } from "./sources/model-vendor.js";
 import { projectRootOf } from "./project.js";
 import { databaseInHome, expandHomes, fileInHome, homeInputPath } from "./homes.js";
+import { findUnlistedHomes } from "./unlisted-homes.js";
 import { backupDir, newestDump } from "./backup.js";
 import { homedir } from "node:os";
 
@@ -73,6 +74,7 @@ export const CHECKS = [
   { name: "antigravity conversations", run: checkAntigravityConversations },
   { name: "reads recorded", run: checkReadsRecorded },
   { name: "extra homes", run: checkExtraHomes },
+  { name: "unlisted homes", run: checkUnlistedHomes },
   { name: "price table", run: checkPriceTable },
   { name: "reasoning tokens billed", run: checkReasoningBilled },
   { name: "scenarios resolve", run: checkScenariosResolve },
@@ -880,6 +882,41 @@ async function checkExtraHomes(ctx) {
       (lines.length ? `: ${lines.join("; ")}` : "") +
       (problems.length ? ` — ${problems.join("; ")}` : ""),
   };
+}
+
+// feature 0019: a directory beside a listed home that holds events and that no entry resolves to. Absent without
+// `homes`, which leaves nothing to look beside.
+async function checkUnlistedHomes(ctx) {
+  if (!ctx.config.homes?.length) return null;
+
+  const enabled = {
+    "claude-code": ctx.ccEnabled,
+    opencode: ctx.ocEnabled,
+    junie: ctx.jnEnabled,
+    codex: ctx.cxEnabled,
+    antigravity: ctx.agEnabled,
+  };
+  const harnesses = Object.keys(enabled).filter((harness) => enabled[harness]);
+  const { directories, homes } = await findUnlistedHomes(ctx.config, harnesses);
+  if (!directories.length) {
+    return { ok: true, detail: "no unlisted home: the entries resolve to no home to look beside" };
+  }
+  if (!homes.length) {
+    const lookedIn = directories.map(tildify).join(", ");
+    return { ok: true, detail: `no unlisted home beside the listed ones, looked in ${lookedIn}` };
+  }
+  return {
+    ok: false,
+    detail:
+      `${homes.length} unlisted home${homes.length === 1 ? "" : "s"} beside the listed ones: ` +
+      `${homes.map(wordUnlistedHome).join("; ")} — add each to "homes" in ${ctx.config._path || CONFIG_PATH} ` +
+      `with its "project": a stored event keeps the project it was first filed under`,
+  };
+}
+
+function wordUnlistedHome({ home, events }) {
+  const counts = Object.entries(events).map(([harness, count]) => `${count} ${harness} event${count === 1 ? "" : "s"}`);
+  return `${tildify(home)} (${counts.join(", ")})`;
 }
 
 // What "extra homes" says of a file the sync would skip.

@@ -64,7 +64,9 @@ The check (R1 to R5, R8):
   `2 unlisted homes beside the listed ones: ~/sb/a (3 claude-code events, 1 opencode event); ~/sb/b (5 codex events)
   — add each to "homes" in <config file> with its "project": a stored event keeps the project it was first filed
   under`. The configuration file is `ctx.config._path`, or `CONFIG_PATH` when the configuration is the built-in one
-* It passes with `no unlisted home beside the listed ones, looked in ~/sb, ~/other`, the directories looked in
+* It passes with `no unlisted home beside the listed ones, looked in ~/sb, ~/other`, the directories looked in, or,
+  where there is
+  no directory to look in, with `no unlisted home: the entries resolve to no home to look beside`
 
 The project of a home is not guessed and nothing is offered for it.
 
@@ -113,6 +115,7 @@ The project of a home is not guessed and nothing is offered for it.
     - [x] A listed home that does not exist: an unlisted home beside the path where it would be is named (R1)
     - [x] Without `homes`, and with `homes: []`, the check returns null (R5)
     - [x] A transcript of an unlisted home that is a hard link to one of a listed home does not count (R2)
+    - [x] Entries that resolve to no home, as a `*` that matches nothing: the check passes and says so (R4)
     - [x] A database that cannot be read, beside a readable transcript: the home is named with the transcript's
           event. It covers R6 also where the test of the unreadable file is skipped (R6)
 - [x] In `agent/test/doctor.test.js`, change the registry test to 29 checks with `unlisted homes` directly after
@@ -122,12 +125,12 @@ The project of a home is not guessed and nothing is offered for it.
       1, the check's name and the unlisted home in the output, `0/1 checks passed`, no other check's name, the
       configuration file unchanged byte for byte, and no `watermark:` key and no event in the data directory (R7, R8)
 - [x] Commit the tests (see Commit Points)
-- [ ] Add `countHomeDatabaseEvents(dbPath)` to `agent/src/sources/opencode.js` (R2)
-- [ ] Write `agent/src/unlisted-homes.js` as the approach describes: the directories looked in, the candidates, the
+- [x] Add `countHomeDatabaseEvents(dbPath)` to `agent/src/sources/opencode.js` (R2)
+- [x] Write `agent/src/unlisted-homes.js` as the approach describes: the directories looked in, the candidates, the
       augmented configuration, the registry of the five harnesses and the counts, returning
       `{ directories, homes: [{ home, events: { <harness>: <count> } }] }` with only homes that have an event and only
       harnesses with events (R1, R2, R4, R6, R7)
-- [ ] Add `checkUnlistedHomes` to `agent/src/doctor.js` and register it as `unlisted homes` directly after
+- [x] Add `checkUnlistedHomes` to `agent/src/doctor.js` and register it as `unlisted homes` directly after
       `extra homes`, with the detail of the approach for failing and passing (R1, R3, R4, R5, R8)
 - [ ] In `README.md`, under "`doctor` checks", add an entry for **unlisted homes** after **extra homes**: where it
       looks, that it fails naming each directory beside a listed home that holds events a sync would record and that
@@ -152,6 +155,6 @@ The project of a home is not guessed and nothing is offered for it.
       first task alone, with `npm test` passing
 - [x] `feature-0019 Test the unlisted homes check`: `agent/test/unlisted-homes.test.js`, the registry test and the
       test through the entry point. These tests fail here, as the check does not exist yet; every other test passes
-- [ ] `feature-0019 Name the homes that hold events and are not listed`: `countHomeDatabaseEvents`,
+- [x] `feature-0019 Name the homes that hold events and are not listed`: `countHomeDatabaseEvents`,
       `agent/src/unlisted-homes.js` and the check, with `npm test` passing
 - [ ] `feature-0019 Describe the unlisted homes check in the README`: the two README changes

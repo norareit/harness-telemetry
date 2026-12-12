@@ -3,7 +3,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, writeFileSync, mkdtempSync, unlinkSync, existsSync, rmSync, mkdirSync, realpathSync } from "node:fs";
+import {
+  readdirSync, readFileSync, writeFileSync, mkdtempSync, unlinkSync, existsSync, rmSync, mkdirSync, realpathSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

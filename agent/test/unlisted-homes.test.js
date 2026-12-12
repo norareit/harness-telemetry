@@ -61,7 +61,8 @@ function writeTranscript(path, ...records) {
 // A Claude Code transcript of one event per request id, in a home.
 function transcript(home, ...requestIds) {
   const project = makeDirectory(home, ".claude", "projects", "proj");
-  return writeTranscript(join(project, "s1.jsonl"), ...(requestIds.length ? requestIds : ["r1"]).map((id) => record(id)));
+  const records = (requestIds.length ? requestIds : ["r1"]).map((id) => record(id));
+  return writeTranscript(join(project, "s1.jsonl"), ...records);
 }
 
 const openCodePath = (home) => join(makeDirectory(home, ".local", "share", "opencode"), "opencode.db");
@@ -82,7 +83,8 @@ function junieHome(home) {
 }
 
 function codexHome(home) {
-  codexRollout(join(home, ".codex", "sessions"), { lines: [codexSessionMeta(), codexTurnContext(), codexUsageRecord()] });
+  const lines = [codexSessionMeta(), codexTurnContext(), codexUsageRecord()];
+  codexRollout(join(home, ".codex", "sessions"), { lines });
 }
 
 function antigravityHome(home) {
@@ -216,4 +218,10 @@ test("the check is absent without homes", async (context) => {
   const ctx = f.ctx();
   delete ctx.config.homes;
   assert.equal(await run(ctx), null);
+});
+
+test("with entries that resolve to no home the check passes and says so", async (context) => {
+  const f = fixture(context);
+  const result = await run(f.ctx([{ home: join(f.dir, "nothing", "*") }]));
+  assert.deepEqual(result, { ok: true, detail: "no unlisted home: the entries resolve to no home to look beside" });
 });
