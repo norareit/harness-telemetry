@@ -27,5 +27,8 @@ timestamp: 2026-12-12T13:14:04Z
   status stays `approved`
 - 2026-12-12T14:05:18Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-12T14:06:14Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, added two tests to `plan.md` and
+  `agent/test/unlisted-homes.test.js`: a hard link to a file a listed home holds, and a database that cannot be read
+  beside a readable transcript
 
 ## Amendments

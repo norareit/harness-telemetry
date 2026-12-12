@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, writeFileSync, mkdtempSync, unlinkSync, existsSync, rmSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync, mkdtempSync, unlinkSync, existsSync, rmSync, mkdirSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -253,4 +253,30 @@ test("14: pull-backup without backup.source exits 2 and names the setting", (t) 
   assert.equal(r.code, 2, r.stderr);
   assert.match(r.stderr, /backup\.source/);
   assert.match(r.stderr, /config\.json/);
+});
+
+// feature 0019: the check through the entry point, alone, and writing nothing.
+test("15: doctor --only 'unlisted homes' fails and names the home beside a listed one", (t) => {
+  const s = scratch();
+  t.after(s.cleanup);
+  const listed = join(s.dir, "sb", "listed");
+  const unlisted = join(s.dir, "sb", "unlisted");
+  mkdirSync(listed, { recursive: true });
+  const project = join(unlisted, ".claude", "projects", "proj");
+  mkdirSync(project, { recursive: true });
+  writeFileSync(join(project, "sess1.jsonl"), JSON.stringify(rec("r1")) + "\n");
+  s.writeConfig({ homes: [{ home: listed }] });
+  const config = readFileSync(s.configPath);
+
+  const r = s.run("doctor", "--only", "unlisted homes");
+
+  assert.equal(r.code, 1, r.stderr);
+  assert.match(r.stdout, /unlisted homes/);
+  assert.ok(r.stdout.includes(`${realpathSync(unlisted)} (1 claude-code event)`), r.stdout);
+  assert.match(r.stdout, /0\/1 checks passed/);
+  assert.doesNotMatch(r.stdout, /extra homes|device name|config file/);
+  assert.deepEqual(readFileSync(s.configPath), config);
+  assert.deepEqual(Object.keys(readKV(s.dataDir)).filter((key) => key.startsWith("watermark:")), []);
+  assert.deepEqual(readOutbox(s.dataDir), []);
+  assert.equal(countArchive(s.dataDir), 0);
 });

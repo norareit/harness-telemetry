@@ -88,37 +88,40 @@ The project of a home is not guessed and nothing is offered for it.
       `agent/src/sources/antigravity.js`, export it, and export the per-input listings of conversations
       (`conversationsOf`) and of Junie sessions with an `events.jsonl` (`sessionsOf` in `agent/src/sources/junie.js`),
       changing no behavior. `npm test` passes unchanged (R2, R6)
-- [ ] Write `agent/test/unlisted-homes.test.js`. Every fixture lives in a temporary directory, and the context's
+- [x] Write `agent/test/unlisted-homes.test.js`. Every fixture lives in a temporary directory, and the context's
       `config.sources` gives each harness's own root or database there, so that no test touches a real home or
       depends on `HOME`. The context has no `store`, so a check that touched one would throw (R7). Cases (R10):
-    - [ ] One listed home and, beside it, an unlisted home with one event of each of the five harnesses: the check
+    - [x] One listed home and, beside it, an unlisted home with one event of each of the five harnesses: the check
           fails, and its detail names the home with a count for each harness, the configuration file given as
           `_path`, the advice to add it to `homes` with its `project`, and that a stored event keeps its first
           project (R2, R3)
-    - [ ] An unlisted home whose only event is the remainder of an OpenCode 2 session, a session with usage in its
+    - [x] An unlisted home whose only event is the remainder of an OpenCode 2 session, a session with usage in its
           rollup and no message, built with `openCodeDb` and `{ v2: true }`: the check fails and names the home with
           `1 opencode event` (R2, R3)
-    - [ ] Two unlisted homes: both are named, in path order (R3)
-    - [ ] An unlisted directory with no events, as a sandbox's home with empty `.claude/projects` and an OpenCode
+    - [x] Two unlisted homes: both are named, in path order (R3)
+    - [x] An unlisted directory with no events, as a sandbox's home with empty `.claude/projects` and an OpenCode
           database without messages: the check passes, does not name it, and names the directory it looked in (R4)
-    - [ ] A disabled source: an unlisted home whose only events are Codex's, with `cxEnabled: false`, passes (R2)
-    - [ ] An entry ending in `*` beside a home with events: nothing is unlisted and the check passes (R1)
-    - [ ] The device's own home beside a listed one, the context's own roots lying in it: it is not named (R2)
-    - [ ] A symlink, beside the listed home, to a directory with events elsewhere: it is not named (R1)
-    - [ ] A file that leads outside its directory: an unlisted home whose only transcript is a symlink to a
+    - [x] A disabled source: an unlisted home whose only events are Codex's, with `cxEnabled: false`, passes (R2)
+    - [x] An entry ending in `*` beside a home with events: nothing is unlisted and the check passes (R1)
+    - [x] The device's own home beside a listed one, the context's own roots lying in it: it is not named (R2)
+    - [x] A symlink, beside the listed home, to a directory with events elsewhere: it is not named (R1)
+    - [x] A file that leads outside its directory: an unlisted home whose only transcript is a symlink to a
           transcript outside it is not named, and one that holds such a link beside a transcript of its own is
           named with the count of its own alone (R6)
-    - [ ] A file that cannot be read beside one that can: an unlisted home with an unreadable transcript (mode
+    - [x] A file that cannot be read beside one that can: an unlisted home with an unreadable transcript (mode
           `000`, skipped when running as root) and a readable Codex rollout is named with the rollout's events (R6)
-    - [ ] A listed home that does not exist: an unlisted home beside the path where it would be is named (R1)
-    - [ ] Without `homes`, and with `homes: []`, the check returns null (R5)
-- [ ] In `agent/test/doctor.test.js`, change the registry test to 29 checks with `unlisted homes` directly after
+    - [x] A listed home that does not exist: an unlisted home beside the path where it would be is named (R1)
+    - [x] Without `homes`, and with `homes: []`, the check returns null (R5)
+    - [x] A transcript of an unlisted home that is a hard link to one of a listed home does not count (R2)
+    - [x] A database that cannot be read, beside a readable transcript: the home is named with the transcript's
+          event. It covers R6 also where the test of the unreadable file is skipped (R6)
+- [x] In `agent/test/doctor.test.js`, change the registry test to 29 checks with `unlisted homes` directly after
       `extra homes` (R1, R8)
-- [ ] In `agent/test/cli.test.js`, add a test that writes a configuration through `scratch()` with one listed home
+- [x] In `agent/test/cli.test.js`, add a test that writes a configuration through `scratch()` with one listed home
       and an unlisted one with a transcript beside it, runs `doctor --only "unlisted homes"`, and asserts exit code
       1, the check's name and the unlisted home in the output, `0/1 checks passed`, no other check's name, the
       configuration file unchanged byte for byte, and no `watermark:` key and no event in the data directory (R7, R8)
-- [ ] Commit the tests (see Commit Points)
+- [x] Commit the tests (see Commit Points)
 - [ ] Add `countHomeDatabaseEvents(dbPath)` to `agent/src/sources/opencode.js` (R2)
 - [ ] Write `agent/src/unlisted-homes.js` as the approach describes: the directories looked in, the candidates, the
       augmented configuration, the registry of the five harnesses and the counts, returning
@@ -147,7 +150,7 @@ The project of a home is not guessed and nothing is offered for it.
 
 - [x] `feature-0019 Export the per-input listings and count an Antigravity conversation once`: the refactor of the
       first task alone, with `npm test` passing
-- [ ] `feature-0019 Test the unlisted homes check`: `agent/test/unlisted-homes.test.js`, the registry test and the
+- [x] `feature-0019 Test the unlisted homes check`: `agent/test/unlisted-homes.test.js`, the registry test and the
       test through the entry point. These tests fail here, as the check does not exist yet; every other test passes
 - [ ] `feature-0019 Name the homes that hold events and are not listed`: `countHomeDatabaseEvents`,
       `agent/src/unlisted-homes.js` and the check, with `npm test` passing
