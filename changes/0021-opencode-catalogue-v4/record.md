@@ -48,5 +48,9 @@ timestamp: 2026-12-12T16:31:20Z
   from `c27fb6f`. Returned `P2`. Blocking findings: none. The findings are in
   `.reviews/0021-opencode-catalogue-v4/review-2026-12-12T164922Z-openai-gpt-6.2-sol.md`. Did not verify the desktop
   catalogue count or the reported price for `openai/gpt-6.3-astra`.
+- 2026-12-12T16:50:19Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted `P2` of the review of
+  `9cda55a` and fixed it: the two tasks under "Review fixes" in `plan.md` name the requirements they support, R1 for the
+  tests switched to the v4 key and R4 for the names in the tests that run once per key. Only the documents of the unit
+  changed, so the suite was not run again
 
 ## Amendments

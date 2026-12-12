@@ -69,8 +69,8 @@ taken.
   tests that need some catalogue, and not one under a given key, give the helpers the v4 key, since the helpers now take
   one: the five of an unusable `models.json` beside a catalogue, the one of a missing `models.json`, the one of an
   unusable catalogue without `models.json`, and the one without `catalogDbPath`. The first six fail without the fix only
-  because of that key, and say nothing more about it than the tests above
-- [x] `C1`: in the same file, give the bindings `t`, `s` and `p` full names in the tests that run once per key
+  because of that key, and say nothing more about it than the tests above (R1)
+- [x] `C1`: in the same file, give the bindings `t`, `s` and `p` full names in the tests that run once per key (R4)
 
 ## Verification
 
