@@ -120,5 +120,7 @@ timestamp: 2026-12-07T23:21:43Z
   commit can separate them. Only rewriting the history of the branch would, which changes the commit ids that the log
   entries and reviews of this unit name, and the sources of the finding found no fault in the resulting code. Declining
   it records the exception to the standards for this one commit
+- 2026-12-12T21:39:26Z [human] decided the proposed decline of `C3`: declined. Commit `d28e606` stays as it is, as an
+  exception to the rule that a commit does not mix refactoring and behavior
 
 ## Amendments
