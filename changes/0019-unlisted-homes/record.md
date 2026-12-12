@@ -23,5 +23,7 @@ timestamp: 2026-12-12T13:14:04Z
   review is in `.reviews/0019-unlisted-homes/spec-review-2026-12-12T135847Z-google-gemini-4-neon.md`. Could not check
   the live desktop client state cited in the spec
 - 2026-12-12T14:00:11Z [human] approved the spec. The status is `approved`
+- 2026-12-12T14:04:41Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote `plan.md` against `556115e`. The
+  status stays `approved`
 
 ## Amendments
