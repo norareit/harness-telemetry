@@ -114,8 +114,8 @@ set out under Verification for the maintainer.
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes, also run as `HOME=$(mktemp -d) npm test` (R5)
-- [ ] `npm run check-changes` passes
+- [x] `npm test` in `agent/` passes, also run as `HOME=$(mktemp -d) npm test` (R5)
+- [x] `npm run check-changes` passes
 
 The run on a copy of the real Antigravity home (R5) is made on the desktop client before rollout, by the maintainer or a
 session there, and logged in `record.md`. It has no box, since no run in the sandbox can tick it:
