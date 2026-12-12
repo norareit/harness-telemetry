@@ -61,7 +61,7 @@ in a section of their own at the end. Each goes through the real commands agains
   `agent/test/doctor.test.js` and those in `agent/test/unlisted-homes.test.js` unchanged (R3)
 - [x] `git diff origin/master -- agent/src` shows a change in `agent/src/doctor.js` only, so that what a sync records is
   unchanged (R3)
-- [ ] `npm run check-changes` at the root passes
+- [x] `npm run check-changes` at the root passes
 
 Nothing is run against the live installation or its data.
 

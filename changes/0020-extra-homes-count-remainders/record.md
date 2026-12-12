@@ -16,5 +16,13 @@ timestamp: 2026-12-12T13:57:47Z
   for is in the tree since unit 0019, as `countHomeDatabaseEvents`, so the fix is the check calling it
 - 2026-12-12T18:25:27Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-12T18:25:53Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, committed the three regression
+  tests as `ab26236` and the fix as `dd0c180`. On the tree of the tests, without the fix, `npm test` in `agent/`
+  reported 634 passed and 2 failed: the home with a remainder beside messages, where the check said 2 of 3 stored
+  events, and the home whose only event is a remainder, where it said 0 of 1
+- 2026-12-12T18:25:53Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, ran on `dd0c180`: `npm test` in
+  `agent/` reported 636 passed and 0 failed, and `npm run check-changes` passed. Against `origin/master`, the only file
+  changed under `agent/src/` is `doctor.js`. Nothing was run against the live installation or its data. The unit awaits
+  its review
 
 ## Amendments
