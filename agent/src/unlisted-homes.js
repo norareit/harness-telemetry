@@ -5,9 +5,9 @@
 // `inputsFor`, each source's listing and each source's parser treat it as a listed one. A directory beside a listed
 // home is as untrusted as a listed home.
 
-import { readdirSync, realpathSync } from "node:fs";
+import nodeFs from "node:fs";
 import { dirname, join } from "node:path";
-import { databaseInHome, expandHomes, inputsFor, listInput } from "./homes.js";
+import { databaseInHome, expandHomes, inputsFor, listInput, realOrSame, subdirectories } from "./homes.js";
 import { countConversationEvents, conversationsOf } from "./sources/antigravity.js";
 import { countHomeEvents, listTranscripts } from "./sources/claude-code.js";
 import { listRollouts, summarizeHomeRollout } from "./sources/codex.js";
@@ -82,7 +82,7 @@ async function identified(paths, countOf) {
 export async function findUnlistedHomes(config, harnesses) {
   const listed = expandHomes(config.homes).map(({ home }) => home);
   const directories = [...new Set(listed.map((home) => dirname(home)))].sort();
-  const candidates = unlisted(directories.flatMap(subdirectories), listed);
+  const candidates = unlisted(directories.flatMap(directoriesIn), listed);
   const augmented = { ...config, homes: [...config.homes, ...candidates.map((home) => ({ home }))] };
 
   const found = new Map(candidates.map((home) => [home, {}]));
@@ -133,27 +133,13 @@ async function countOf(file) {
   }
 }
 
-// As `*` does, this leaves out a symlink to a directory. A directory that cannot be listed gives nothing.
-function subdirectories(directory) {
-  try {
-    return readdirSync(directory, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => join(directory, entry.name));
-  } catch {
-    return [];
-  }
+function directoriesIn(directory) {
+  return subdirectories(nodeFs, directory).map((name) => join(directory, name));
 }
 
 // The directories no listed home is, by their real paths, in path order.
 function unlisted(directories, listed) {
-  const known = new Set(listed.map(realOrSame));
-  return directories.filter((directory) => !known.has(realOrSame(directory))).sort();
-}
-
-function realOrSame(path) {
-  try {
-    return realpathSync(path);
-  } catch {
-    return path;
-  }
+  const real = (path) => realOrSame(nodeFs, path);
+  const known = new Set(listed.map(real));
+  return directories.filter((directory) => !known.has(real(directory))).sort();
 }

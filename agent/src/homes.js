@@ -300,7 +300,8 @@ function expandPattern(pattern, fs) {
   return dirs;
 }
 
-function subdirectories(fs, dir) {
+/** The names of the directories in `dir`, as `*` matches them; none where `dir` cannot be listed. */
+export function subdirectories(fs, dir) {
   try {
     return fs
       .readdirSync(dir, { withFileTypes: true })
@@ -330,7 +331,8 @@ function present(fs, path) {
   }
 }
 
-function realOrSame(fs, path) {
+/** The real path of `path`, or `path` as written when it cannot be resolved. */
+export function realOrSame(fs, path) {
   try {
     return fs.realpathSync(path);
   } catch {

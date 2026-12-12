@@ -144,7 +144,7 @@ The project of a home is not guessed and nothing is offered for it.
 These replace the parts of the approach that they contradict: the candidates are no longer appended to one
 configuration together, and no candidate's files are held against another's.
 
-- [ ] C1: export `subdirectories` and `realOrSame` from `agent/src/homes.js` and use them in
+- [x] C1: export `subdirectories` and `realOrSame` from `agent/src/homes.js` and use them in
       `agent/src/unlisted-homes.js`, changing no behavior (R1, R2)
 - [ ] C3: give the fixtures and results of the new tests names longer than one character (standards)
 - [ ] S1, S2: add tests to `agent/test/unlisted-homes.test.js`: two unlisted homes that hard-link one transcript are
