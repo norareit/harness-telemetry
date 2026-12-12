@@ -176,6 +176,38 @@ test("a file a sync already reads through a listed home does not count", async (
   assert.equal((await run(sandbox.ctx())).ok, true);
 });
 
+test("an unlisted home does not hide another that holds the same file", async (context) => {
+  const sandbox = fixture(context);
+  const first = transcript(sandbox.home("a"));
+  const second = join(makeDirectory(sandbox.home("b"), ".claude", "projects", "proj"), "s1.jsonl");
+  linkSync(first, second);
+  const result = await run(sandbox.ctx());
+  assert.match(result.detail, /a \(1 claude-code event\); .*b \(1 claude-code event\)/);
+});
+
+// A sync gives a Junie log to the first input that holds it, in path order, and reads nothing without a creation time.
+function sharedJunieLog(sandbox, unlistedName) {
+  const session = { id: "session-1", events: [responseLine()] }; // no summary.json, so no creation time
+  const unread = junieSession(join(sandbox.listed, ".junie", "sessions"), session);
+  const home = sandbox.home(unlistedName);
+  junieHome(home);
+  const log = join(home, ".junie", "sessions", "session-1", "events.jsonl");
+  rmSync(log);
+  linkSync(unread, log);
+}
+
+test("a log a listed home holds and no sync reads counts where listing would read it", async (context) => {
+  const sandbox = fixture(context);
+  sharedJunieLog(sandbox, "a");
+  assert.match((await run(sandbox.ctx())).detail, /a \(1 junie event\)/);
+});
+
+test("a log that stays with an earlier listed home, which cannot read it, does not count", async (context) => {
+  const sandbox = fixture(context);
+  sharedJunieLog(sandbox, "new");
+  assert.equal((await run(sandbox.ctx())).ok, true);
+});
+
 test("a symlink to a directory is not looked at", async (context) => {
   const sandbox = fixture(context);
   const elsewhere = makeDirectory(sandbox.dir, "elsewhere");
