@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-07T17:12:46Z
 ---
 
@@ -151,5 +151,6 @@ timestamp: 2026-12-07T17:12:46Z
   from `0aa5c52`. Returned no findings. Blocking findings: none. The review is in
   `.reviews/0009-antigravity-subagents-and-models/review-2026-12-12T180654Z-openai-gpt-6.2-sol.md`. Did not verify the
   run on a copy of the real Antigravity home.
+- 2026-12-12T18:10:46Z [human] set the unit to implemented, on the review at `faacb76`. The status is `implemented`
 
 ## Amendments
