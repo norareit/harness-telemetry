@@ -11,9 +11,12 @@
 //                   4 cache_write_tokens, 5 cache_read_tokens,
 //                   9 thinking_output_tokens, 10 response_output_tokens,
 //                   11 response_id
-//     19            the model's name
+//     19            the model's name, a Claude one ending in the session's effort
 //     20            custom_metadata, a string map as repeated { 1 key, 2 value };
-//                   `last_step_index` names the generation's step
+//                   `last_step_index` names the generation's step, and in a
+//                   subagent's conversation `parent_cascade_id` names the
+//                   conversation that started it and `subagent_type` its type
+//                   (both, and the effort, seen with `agy` 1.5.28 and 1.5.30)
 //
 // A row of `steps` holds in `metadata` 1.1 the step's creation time in seconds.
 // conversation_summaries.db gives per conversation its `last_modified_time` and
@@ -34,7 +37,9 @@ import { readdir, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { databaseInHome, homeEvents, homeInputPath, inputsFor, listInput, wellFormed } from "../homes.js";
+import {
+  databaseInHome, homeEvents, homeInputPath, inputsFor, listInput, wellFormed, wellFormedLabel,
+} from "../homes.js";
 import { projectRootOf } from "../project.js";
 import { fileIdentity, firstPerFile, keepUnlinked } from "./file-identity.js";
 import { providerFromModel } from "./model-vendor.js";
@@ -87,15 +92,29 @@ function lastStepIndexOf(metadata) {
   return Number.isSafeInteger(index) ? index : null;
 }
 
-function generationEvent(usage, model) {
+// A subagent's generation names the conversation that started it. A type that is
+// unfit is dropped here, since the whole event of a home would be dropped for it.
+function subagentFieldsOf(metadata) {
+  if (!metadata.get("parent_cascade_id")) return { agent: null, role: null, is_sidechain: false };
+  const type = metadata.get("subagent_type");
+  const label = type && wellFormedLabel(type) ? type : null;
+  return { agent: label, role: label, is_sidechain: true };
+}
+
+// The price table keys on the model, and the effort changes how many tokens are
+// used, not what one costs.
+function withoutEffort(name) {
+  return name.replace(/-(none|low|medium|high|xhigh|max)$/, "");
+}
+
+function generationEvent(usage, model, metadata) {
   return {
     harness: HARNESS,
     message_id: usage.responseId,
     provider: providerFromModel(model),
     model,
-    agent: null,
+    ...subagentFieldsOf(metadata),
     git_branch: null,
-    is_sidechain: false,
     input_tokens: usage.input,
     output_tokens: Math.max(0, usage.output - usage.thinking),
     reasoning_tokens: usage.thinking,
@@ -107,7 +126,7 @@ function generationEvent(usage, model) {
 
 /**
  * One `gen_metadata.data` blob, as `{ modelCall, counters, event, lastStepIndex,
- * problems }`. `event` lacks `session_id`, `ts` and `project`, which the
+ * problems }`. `event` lacks `session_id`, `run`, `ts` and `project`, which the
  * conversation supplies, and is null without counters or a response_id, and for
  * a model name that does not decode. `problems` names what a row with counters
  * lacks. Never throws.
@@ -122,15 +141,16 @@ export function parseGeneration(data) {
   // Wrapped, to tell a name that does not decode from an absent one, which still
   // gives an event.
   const name = decoded(() => ({ text: textOf(call, 19) }));
-  const model = name?.text || null;
+  const model = name?.text ? withoutEffort(name.text) : null;
   const problems = [];
   if (!model) problems.push("no model name");
   if (!usage.responseId) problems.push("no response_id");
+  const metadata = metadataOf(call);
   return {
     modelCall: true,
     counters: true,
-    event: name && usage.responseId ? generationEvent(usage, model) : null,
-    lastStepIndex: lastStepIndexOf(metadataOf(call)),
+    event: name && usage.responseId ? generationEvent(usage, model, metadata) : null,
+    lastStepIndex: lastStepIndexOf(metadata),
     problems,
   };
 }
@@ -276,7 +296,7 @@ export function readConversation(dbPath, { conversationId, project = null }) {
     const time = timeOf(lastStepIndex);
     result.problems.push(...problems, ...(time === null ? ["no step time"] : []));
     if (!event || time === null) continue;
-    result.events.push({ ...event, session_id: conversationId, run: conversationId, role: null,
+    result.events.push({ ...event, session_id: conversationId, run: conversationId,
       ts: new Date(time).toISOString(), project });
   }
   return result;

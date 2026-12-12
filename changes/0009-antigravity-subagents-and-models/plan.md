@@ -88,14 +88,14 @@ set out under Verification for the maintainer.
 - [x] Run `npm test` in `agent/`: only tests added above fail, and those that pin what stays (a generation without a
   parent, a name without an effort, the tokens) pass. Log in `record.md` which failed, and commit the tests (commit
   point 2) (R5)
-- [ ] In `agent/src/sources/antigravity.js`, add `subagentFieldsOf` and have `generationEvent` set `agent`, `role` and
+- [x] In `agent/src/sources/antigravity.js`, add `subagentFieldsOf` and have `generationEvent` set `agent`, `role` and
   `is_sidechain` from it, removing `role: null` from `readConversation` (R1, R2)
-- [ ] In `agent/src/sources/antigravity.js`, add `withoutEffort` and apply it to the decoded name in `parseGeneration`
+- [x] In `agent/src/sources/antigravity.js`, add `withoutEffort` and apply it to the decoded name in `parseGeneration`
   (R3)
-- [ ] In the header comment of `agent/src/sources/antigravity.js`, name `parent_cascade_id` and `subagent_type` beside
+- [x] In the header comment of `agent/src/sources/antigravity.js`, name `parent_cascade_id` and `subagent_type` beside
   `last_step_index`, seen with `agy` 1.5.28 and 1.5.30, and the effort at the end of a Claude model's name. Correct the
   comment of `parseGeneration` where it lists what the conversation supplies (R1, R3)
-- [ ] Run `npm test` in `agent/`: everything passes. Commit the source (commit point 3) (R1, R2, R3, R4)
+- [x] Run `npm test` in `agent/`: everything passes. Commit the source (commit point 3) (R1, R2, R3, R4)
 - [ ] Update `README.md` (R6):
     - "The Antigravity source", "Provider and model": the model is the name in the row without the effort at its end,
       with the six efforts and an example, and the event is priced under that name
@@ -140,5 +140,5 @@ The `backfill --dry-run` and the `backfill` on the live store are the maintainer
   no behavior
 - [x] `feature-0009 Add the tests of Antigravity subagents and model efforts`: the helper and the tests, failing only
   where they cover the new behavior
-- [ ] `feature-0009 Read Antigravity subagents and remove the effort from a model's name`: the source
+- [x] `feature-0009 Read Antigravity subagents and remove the effort from a model's name`: the source
 - [ ] `feature-0009 Describe Antigravity subagents and models`: the README
