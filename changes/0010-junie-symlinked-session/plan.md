@@ -113,6 +113,8 @@ The tasks of the review of `8c893e5`:
 
 ## Verification
 
+The first two checks are those of the first build. The runs after each review's findings are those `record.md` logs.
+
 - [x] At the commit of the tests, `npm test` in `agent/` fails in the four new tests marked as failing and in no other
 - [x] At the commit of the fix, `npm test` in `agent/` passes, with every existing test unchanged
 - [x] The spec's steps, run through `harness-usage sync --no-ship` with a temporary `HOME`, configuration and data

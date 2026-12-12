@@ -112,5 +112,13 @@ timestamp: 2026-12-07T23:21:43Z
   reviews `review-2026-12-12T212018Z-openai-gpt-6.2-sol.md`, `review-2026-12-12T212025Z-openai-gpt-6.3-astra.md`,
   `review-2026-12-12T212047Z-google-gemini-4-neon.md` and `review-2026-12-12T212101Z-anthropic-claude-fable-5-2.md`.
   Left no source review out
+- 2026-12-12T21:37:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `P1` of the merged review
+  of `09a7d0f`, as accepted by the definition of the orchestrator and not as a decision of the human, and marked in
+  "Verification" of `plan.md` which checks are those of the first build
+- 2026-12-12T21:37:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, proposed to decline `C3`: the
+  finding is right that `d28e606` holds both the changes of behavior and the restructuring of `doctor.js`, but no later
+  commit can separate them. Only rewriting the history of the branch would, which changes the commit ids that the log
+  entries and reviews of this unit name, and the sources of the finding found no fault in the resulting code. Declining
+  it records the exception to the standards for this one commit
 
 ## Amendments
