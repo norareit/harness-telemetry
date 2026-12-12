@@ -126,5 +126,10 @@ timestamp: 2026-12-07T23:21:43Z
   delta review from `09a7d0f`. Returned no findings. The findings are in
   `.reviews/0010-junie-symlinked-session/review-2026-12-12T213948Z-openai-gpt-6.2-sol.md`. Ran the full agent suite in
   an isolated checkout. Did not rerun the disposable CLI scenarios or use the live installation.
+- 2026-12-12T21:40:03Z [Claude Code, anthropic/claude-fable-5-2] as the reviewer, reviewed the unit at `13acdf7` for
+  merging, as a delta review from `09a7d0f`. Returned no findings. The review is in
+  `.reviews/0010-junie-symlinked-session/review-2026-12-12T213950Z-anthropic-claude-fable-5-2.md`. Ran the suite on a
+  copy of the commit outside the working tree, where `agent/node_modules` was missing. Did not verify that nothing
+  touched the live installation
 
 ## Amendments
