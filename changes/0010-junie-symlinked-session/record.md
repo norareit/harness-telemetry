@@ -33,5 +33,9 @@ timestamp: 2026-12-07T23:21:43Z
 - 2026-12-12T21:07:09Z [Antigravity CLI, google/gemini-4-neon] as the reviewer, reviewed the unit at `214692a` for
   merging as a full review. Returned `S1`. The findings are in
   `.reviews/0010-junie-symlinked-session/review-2026-12-12T210649Z-google-gemini-4-neon.md`
+- 2026-12-12T21:07:09Z [Claude Code, anthropic/claude-fable-5-2] as the reviewer, reviewed the unit at `214692a` for
+  merging, as a full review, since the run held no review before it. Returned `S1`, `S2` and `C1`. The findings are in
+  `.reviews/0010-junie-symlinked-session/review-2026-12-12T210624Z-anthropic-claude-fable-5-2.md`. Did not verify that
+  nothing touched the live installation
 
 ## Amendments
