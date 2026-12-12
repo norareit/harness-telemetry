@@ -48,5 +48,9 @@ timestamp: 2026-12-07T17:12:46Z
   requirement to the data model and the reading of the archive (F12), narrowed what is said of two subagents of one type
   (F13) and what doctor's check must show (F14), and required a test at the sink and a throwaway Postgres in the check
   on a real copy (F15). The status is `draft`
+- 2026-12-12T17:25:37Z [Junie, openai/gpt-6.2-sol] as the spec-reviewer, reviewed the spec and record at 660e688 as a
+  delta from bce44c7. Findings F11, F14, F16 and F17, in
+  .reviews/0009-antigravity-subagents-and-models/spec-review-2026-12-12T172504Z-openai-gpt-6.2-sol.md. Did not
+  independently verify the Antigravity CLI observations, the reported store contents or the dated price catalogues
 
 ## Amendments
