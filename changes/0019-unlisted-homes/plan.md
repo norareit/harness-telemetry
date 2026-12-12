@@ -84,7 +84,7 @@ The project of a home is not guessed and nothing is offered for it.
 
 ## Tasks
 
-- [ ] Extract `countConversationEvents({ conversationId, realPath })` from `summarizeHome` in
+- [x] Extract `countConversationEvents({ conversationId, realPath })` from `summarizeHome` in
       `agent/src/sources/antigravity.js`, export it, and export the per-input listings of conversations
       (`conversationsOf`) and of Junie sessions with an `events.jsonl` (`sessionsOf` in `agent/src/sources/junie.js`),
       changing no behavior. `npm test` passes unchanged (R2, R6)
@@ -145,7 +145,7 @@ The project of a home is not guessed and nothing is offered for it.
 
 ## Commit Points
 
-- [ ] `feature-0019 Export the per-input listings and count an Antigravity conversation once`: the refactor of the
+- [x] `feature-0019 Export the per-input listings and count an Antigravity conversation once`: the refactor of the
       first task alone, with `npm test` passing
 - [ ] `feature-0019 Test the unlisted homes check`: `agent/test/unlisted-homes.test.js`, the registry test and the
       test through the entry point. These tests fail here, as the check does not exist yet; every other test passes

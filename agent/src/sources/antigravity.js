@@ -289,7 +289,8 @@ function summariesOf({ path, home }) {
   return readSummaries(path);
 }
 
-async function conversationsOf(input) {
+/** The conversations the extractor reads of one input of `inputsFor`. */
+export async function conversationsOf(input) {
   const conversations = await listInput(input, listConversations, (conversation) => conversation.path);
   if (!input.home) return conversations;
   return conversations.filter(({ realPath }) => openableInHome(input.home, realPath));
@@ -335,6 +336,11 @@ export async function* extractAntigravity({ store, config, full = false }) {
   }
 }
 
+/** How many events a home's conversation gives. Throws when the database cannot be read. */
+export function countConversationEvents({ conversationId, realPath }) {
+  return readConversation(realPath, { conversationId }).events.filter(wellFormed).length;
+}
+
 /**
  * How many events a home's conversations give, read in full the way the
  * extractor reads them, and those it would skip, each as `{ path, error }`:
@@ -356,7 +362,7 @@ export async function summarizeHome(home) {
       continue;
     }
     try {
-      summary.events += readConversation(realPath, { conversationId }).events.filter(wellFormed).length;
+      summary.events += countConversationEvents({ conversationId, realPath });
     } catch (error) {
       summary.skipped.push({ path, error });
     }

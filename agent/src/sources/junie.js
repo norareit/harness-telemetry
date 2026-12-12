@@ -234,8 +234,8 @@ async function* sessionEvents({ store, full, session, index, input, detectRoot }
   }
 }
 
-// The sessions with an events.jsonl to read for one input.
-function sessionsOf(input) {
+/** The sessions with an events.jsonl to read for one input of `inputsFor`. */
+export function sessionsOf(input) {
   const logged = async (root) => (await listSessions(root)).filter((session) => session.eventsPath);
   return listInput(input, logged, (session) => session.eventsPath);
 }
