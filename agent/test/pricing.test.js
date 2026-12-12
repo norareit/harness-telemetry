@@ -363,34 +363,42 @@ function pricingSources(t, { modelsAgeDays = 1, catalog, modelsJsonText } = {}) 
   return { modelsJson, catalogDb };
 }
 
-const v2Catalog = (ageDays, input = 3) => (path) =>
-  openCodeDb(path, {
-    v1: false,
-    v2: true,
-    kv: { "models-dev:v3:catalog": catalogValue(Date.now() - ageDays * 86_400_000, {
-      "openai/gpt-6.2-sol": { text: { input: { price: input }, output: { price: 10 } } },
-    }) },
+// The key moved with OpenCode: 2.4.2 wrote the catalogue under v3, 2.4.5 writes it under v4 (unit 0021).
+const V4_KEY = "models-dev:v4:catalog";
+const V3_KEY = "models-dev:v3:catalog";
+
+const pricedCatalog = (ageDays, input = 3) =>
+  catalogValue(Date.now() - ageDays * 86_400_000, {
+    "openai/gpt-6.2-sol": { text: { input: { price: input }, output: { price: 10 } } },
   });
 
-test("loadPricing: the catalogue wins when it is fresher than models.json, and is converted", async (t) => {
-  const s = pricingSources(t, { modelsAgeDays: 5, catalog: v2Catalog(1) });
-  const p = await loadPricing({ modelsJsonPath: s.modelsJson, catalogDbPath: s.catalogDb });
-  assert.equal(p.meta.source, "catalog");
-  assert.equal(p.meta.modelsPath, `${s.catalogDb}#kv:models-dev:v3:catalog`);
-  assert.ok(Date.now() - p.meta.updatedAt < 2 * 86_400_000);
-  assert.equal(p.meta.tableError, null);
-  assert.deepEqual(p.resolve("openai", "gpt-6.2-sol").card.base, {
-    input: 3, output: 10, cache_read: null, cache_write: null,
-  });
-});
+/** Makes a database whose `kv` table holds `rows`, a map of key to value. */
+const catalogRows = (rows) => (path) =>
+  openCodeDb(path, { v1: false, v2: true, kv: rows, kvTimeUpdated: Date.now() });
+const catalogRow = (key, value) => catalogRows({ [key]: value });
+const v2Catalog = (key, ageDays) => catalogRow(key, pricedCatalog(ageDays));
 
-test("loadPricing: models.json wins when it is fresher than the catalogue", async (t) => {
-  const s = pricingSources(t, { modelsAgeDays: 1, catalog: v2Catalog(5) });
-  const p = await loadPricing({ modelsJsonPath: s.modelsJson, catalogDbPath: s.catalogDb });
-  assert.equal(p.meta.source, "models.json");
-  assert.equal(p.meta.modelsPath, s.modelsJson);
-  assert.equal(p.resolve("openai", "gpt-6.2-sol").card.base.input, 2);
-});
+for (const key of [V4_KEY, V3_KEY]) {
+  test(`loadPricing: a catalogue under ${key} wins when fresher than models.json, and is converted`, async (t) => {
+    const s = pricingSources(t, { modelsAgeDays: 5, catalog: v2Catalog(key, 1) });
+    const p = await loadPricing({ modelsJsonPath: s.modelsJson, catalogDbPath: s.catalogDb });
+    assert.equal(p.meta.source, "catalog");
+    assert.equal(p.meta.modelsPath, `${s.catalogDb}#kv:${key}`);
+    assert.ok(Date.now() - p.meta.updatedAt < 2 * 86_400_000);
+    assert.equal(p.meta.tableError, null);
+    assert.deepEqual(p.resolve("openai", "gpt-6.2-sol").card.base, {
+      input: 3, output: 10, cache_read: null, cache_write: null,
+    });
+  });
+
+  test(`loadPricing: models.json wins when it is fresher than the catalogue under ${key}`, async (t) => {
+    const s = pricingSources(t, { modelsAgeDays: 1, catalog: v2Catalog(key, 5) });
+    const p = await loadPricing({ modelsJsonPath: s.modelsJson, catalogDbPath: s.catalogDb });
+    assert.equal(p.meta.source, "models.json");
+    assert.equal(p.meta.modelsPath, s.modelsJson);
+    assert.equal(p.resolve("openai", "gpt-6.2-sol").card.base.input, 2);
+  });
+}
 
 // Every way the catalogue can be absent is a normal case, never a price-table
 // error: on a device still on OpenCode 1 it is absent every time.
@@ -401,7 +409,7 @@ const ABSENT = {
     openCodeDb(path, { v1: false, v2: true, kv: { "migration.v1-v2": { phase: "completed" } } }),
   "a body that does not parse": (path) =>
     openCodeDb(path, {
-      v1: false, v2: true, kv: { "models-dev:v3:catalog": { updatedAt: Date.now(), body: "{not json" } },
+      v1: false, v2: true, kv: { [V3_KEY]: { updatedAt: Date.now(), body: "{not json" } },
     }),
   "a file that is not a database": (path) => writeFileSync(path, "not a database".repeat(20)),
 };
@@ -426,56 +434,99 @@ test("loadPricing: with neither source the table fails to load, as before", asyn
 });
 
 test("loadPricing: without catalogDbPath only models.json is read, dated by its mtime", async (t) => {
-  const s = pricingSources(t, { modelsAgeDays: 3, catalog: v2Catalog(0) });
+  const s = pricingSources(t, { modelsAgeDays: 3, catalog: v2Catalog(V4_KEY, 0) });
   const p = await loadPricing({ modelsJsonPath: s.modelsJson });
   assert.equal(p.meta.source, "models.json");
   assert.ok(Math.abs(Date.now() - p.meta.updatedAt - 3 * 86_400_000) < 60_000);
 });
 
 // Review finding R1: an unusable catalogue must not displace a working models.json.
-const catalogRow = (value, kvTimeUpdated = Date.now()) => (path) =>
-  openCodeDb(path, { v1: false, v2: true, kv: { "models-dev:v3:catalog": value }, kvTimeUpdated });
 const UNUSABLE = {
-  "an empty body": [catalogRow({ updatedAt: Date.now(), digest: "d", body: "{}" }), /no usable rate card/],
+  "an empty body": [{ updatedAt: Date.now(), digest: "d", body: "{}" }, /no usable rate card/],
   "a body whose models have no usable cost": [
-    catalogRow({
+    {
       updatedAt: Date.now(),
       body: JSON.stringify({ openai: { models: { "gpt-6.2-sol": { cost: { text: { input: { price: 2 } } } } } } }),
-    }),
+    },
     /no usable rate card/,
   ],
   "models given as an array (R4)": [
-    catalogRow({
+    {
       updatedAt: Date.now(),
       body: JSON.stringify({
         openai: { models: [{ cost: { text: { input: { price: 3 }, output: { price: 10 } } } }] },
       }),
-    }),
+    },
     /no usable rate card/,
   ],
-  "no updatedAt of its own, however new the row is": [
-    catalogRow({ digest: "d", body: catalogValue(0, { "openai/gpt-6.2-sol": { text: { input: { price: 3 },
-      output: { price: 10 } } } }).body }),
-    /updatedAt/,
-  ],
-  "an updatedAt that is not a positive number": [
-    catalogRow({ ...catalogValue(0, { "openai/gpt-6.2-sol": { text: { input: { price: 3 }, output: { price: 10 } } } }),
-      updatedAt: "2026-11-27" }),
-    /updatedAt/,
-  ],
-  "a body that does not parse": [catalogRow({ updatedAt: Date.now(), body: "{not json" }), /parse|JSON/],
+  "no updatedAt of its own, however new the row is": [{ digest: "d", body: pricedCatalog(0).body }, /updatedAt/],
+  "an updatedAt that is not a positive number": [{ ...pricedCatalog(0), updatedAt: "2026-11-27" }, /updatedAt/],
+  "a body that does not parse": [{ updatedAt: Date.now(), body: "{not json" }, /parse|JSON/],
 };
 
-for (const [name, [make, reason]] of Object.entries(UNUSABLE)) {
-  test(`loadPricing (R1): a catalogue with ${name} is ignored and says why`, async (t) => {
-    const s = pricingSources(t, { modelsAgeDays: 5, catalog: make });
-    const p = await loadPricing({ modelsJsonPath: s.modelsJson, catalogDbPath: s.catalogDb });
-    assert.equal(p.meta.source, "models.json");
-    assert.equal(p.meta.tableError, null);
-    assert.equal(p.price(event({ provider: "openai", model: "gpt-6.2-sol", input_tokens: 10 })).priced_by, "table");
-    assert.match(p.meta.ignored.join("; "), reason);
+for (const key of [V4_KEY, V3_KEY]) {
+  for (const [name, [value, reason]] of Object.entries(UNUSABLE)) {
+    test(`loadPricing (R1): a catalogue under ${key} with ${name} is ignored and says why`, async (t) => {
+      const s = pricingSources(t, { modelsAgeDays: 5, catalog: catalogRow(key, value) });
+      const p = await loadPricing({ modelsJsonPath: s.modelsJson, catalogDbPath: s.catalogDb });
+      assert.equal(p.meta.source, "models.json");
+      assert.equal(p.meta.tableError, null);
+      assert.equal(p.price(event({ provider: "openai", model: "gpt-6.2-sol", input_tokens: 10 })).priced_by, "table");
+      assert.equal(p.meta.ignored.length, 1);
+      assert.match(p.meta.ignored[0], reason);
+      assert.ok(p.meta.ignored[0].startsWith(`${s.catalogDb}#kv:${key}: `), p.meta.ignored[0]);
+    });
+  }
+}
+
+// A database with both rows (unit 0021): the order of the keys decides, not the age of the rows. Each source has
+// another input price: 4 for the v4 row, 3 for the v3 row, 2 for models.json.
+async function loadBothRows(context, { v4Row, v3Row, modelsAgeDays = 5 }) {
+  const sources = pricingSources(context, {
+    modelsAgeDays,
+    catalog: catalogRows({ [V3_KEY]: v3Row, [V4_KEY]: v4Row }),
+  });
+  const pricing = await loadPricing({ modelsJsonPath: sources.modelsJson, catalogDbPath: sources.catalogDb });
+  return { ...sources, meta: pricing.meta, inputPrice: pricing.resolve("openai", "gpt-6.2-sol").card.base.input };
+}
+
+test("loadPricing: the v4 row is read beside a fresher v3 one", async (context) => {
+  const loaded = await loadBothRows(context, { v4Row: pricedCatalog(3, 4), v3Row: pricedCatalog(1, 3) });
+  assert.equal(loaded.inputPrice, 4);
+  assert.equal(loaded.meta.modelsPath, `${loaded.catalogDb}#kv:${V4_KEY}`);
+  assert.deepEqual(loaded.meta.ignored, []);
+});
+
+test("loadPricing: a v3 row fresher than models.json does not count beside an older usable v4 one", async (context) => {
+  const loaded = await loadBothRows(context, {
+    v4Row: pricedCatalog(3, 4), v3Row: pricedCatalog(1, 3), modelsAgeDays: 2,
+  });
+  assert.equal(loaded.inputPrice, 2);
+  assert.equal(loaded.meta.modelsPath, loaded.modelsJson);
+  assert.deepEqual(loaded.meta.ignored, []);
+});
+
+for (const [name, v4Row] of Object.entries({
+  "an empty body": UNUSABLE["an empty body"][0],
+  "a value that is not JSON": "{not json",
+})) {
+  test(`loadPricing: the v3 row is read beside a v4 one with ${name}`, async (context) => {
+    const loaded = await loadBothRows(context, { v4Row, v3Row: pricedCatalog(1, 3) });
+    assert.equal(loaded.inputPrice, 3);
+    assert.equal(loaded.meta.modelsPath, `${loaded.catalogDb}#kv:${V3_KEY}`);
+    assert.equal(loaded.meta.ignored.length, 1);
+    assert.ok(loaded.meta.ignored[0].startsWith(`${loaded.catalogDb}#kv:${V4_KEY}: `), loaded.meta.ignored[0]);
   });
 }
+
+test("loadPricing: with both rows unusable models.json is used, and each row is reported", async (context) => {
+  const unusable = UNUSABLE["an empty body"][0];
+  const loaded = await loadBothRows(context, { v4Row: unusable, v3Row: unusable });
+  assert.equal(loaded.inputPrice, 2);
+  assert.deepEqual(loaded.meta.ignored, [V4_KEY, V3_KEY].map(
+    (key) => `${loaded.catalogDb}#kv:${key}: no usable rate card`,
+  ));
+});
 
 test("loadPricing (R1): an absent catalogue is not reported as ignored", async (t) => {
   const absent = [
@@ -492,7 +543,7 @@ test("loadPricing (R1): an absent catalogue is not reported as ignored", async (
 });
 
 test("loadPricing (R1): with no models.json, an unusable catalogue leaves the table failed to load", async (t) => {
-  const s = pricingSources(t, { catalog: UNUSABLE["an empty body"][0] });
+  const s = pricingSources(t, { catalog: catalogRow(V4_KEY, UNUSABLE["an empty body"][0]) });
   const p = await loadPricing({ modelsJsonPath: join(s.catalogDb, "..", "missing.json"), catalogDbPath: s.catalogDb });
   assert.ok(p.meta.tableError);
   assert.equal(p.meta.source, null);
@@ -511,7 +562,7 @@ const UNUSABLE_MODELS_JSON = {
 
 for (const [name, text] of Object.entries(UNUSABLE_MODELS_JSON)) {
   test(`loadPricing (R4): a newer models.json with ${name} does not beat a working catalogue`, async (t) => {
-    const s = pricingSources(t, { modelsAgeDays: 0, modelsJsonText: text, catalog: v2Catalog(3) });
+    const s = pricingSources(t, { modelsAgeDays: 0, modelsJsonText: text, catalog: v2Catalog(V4_KEY, 3) });
     const p = await loadPricing({ modelsJsonPath: s.modelsJson, catalogDbPath: s.catalogDb });
     assert.equal(p.meta.source, "catalog");
     assert.equal(p.meta.tableError, null);
@@ -530,7 +581,7 @@ for (const [name, text] of Object.entries(UNUSABLE_MODELS_JSON)) {
 }
 
 test("loadPricing (R4): a missing models.json is not reported as ignored", async (t) => {
-  const s = pricingSources(t, { catalog: v2Catalog(1) });
+  const s = pricingSources(t, { catalog: v2Catalog(V4_KEY, 1) });
   const p = await loadPricing({ modelsJsonPath: join(s.catalogDb, "..", "missing.json"), catalogDbPath: s.catalogDb });
   assert.equal(p.meta.source, "catalog");
   assert.deepEqual(p.meta.ignored, []);

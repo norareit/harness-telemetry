@@ -4,14 +4,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  readdirSync, readFileSync, writeFileSync, mkdtempSync, unlinkSync, existsSync, rmSync, mkdirSync, realpathSync,
+  copyFileSync, readdirSync, readFileSync, writeFileSync, mkdtempSync, unlinkSync, existsSync, rmSync, mkdirSync,
+  realpathSync, utimesSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
-import { scratch, readOutbox, readScenarios } from "./helpers.js";
+import { FIXTURE_MODELS, openCodeDb, scratch, readOutbox, readScenarios } from "./helpers.js";
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), "..", "bin", "harness-usage");
 
@@ -281,4 +282,33 @@ test("15: doctor --only 'unlisted homes' fails and names the home beside a liste
   assert.deepEqual(Object.keys(readKV(area.dataDir)).filter((key) => key.startsWith("watermark:")), []);
   assert.deepEqual(readOutbox(area.dataDir), []);
   assert.equal(countArchive(area.dataDir), 0);
+});
+
+// bug 0021: OpenCode 2.4.5 keeps its catalogue under the v4 key alone.
+test("16: doctor --only 'price table' names a fresher catalogue under the v4 key", (context) => {
+  const area = scratch();
+  context.after(area.cleanup);
+  const modelsJson = join(area.dir, "models.json");
+  copyFileSync(FIXTURE_MODELS, modelsJson);
+  const fiveDaysAgo = new Date(Date.now() - 5 * 86_400_000);
+  utimesSync(modelsJson, fiveDaysAgo, fiveDaysAgo);
+  const cost = { text: { input: { price: 3 }, output: { price: 10 } } };
+  const catalogDb = openCodeDb(join(area.dir, "opencode.db"), {
+    v1: false,
+    v2: true,
+    kv: {
+      "models-dev:v4:catalog": {
+        updatedAt: Date.now(),
+        digest: "d",
+        body: JSON.stringify({ openai: { models: { "gpt-6.2-sol": { cost } } } }),
+      },
+    },
+  });
+  area.writeConfig({ pricing: { modelsJson, catalogDb } });
+
+  const result = area.run("doctor", "--only", "price table");
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.ok(result.stdout.includes(`1 models from ${catalogDb}#kv:models-dev:v4:catalog`), result.stdout);
+  assert.match(result.stdout, /1\/1 checks passed/);
 });

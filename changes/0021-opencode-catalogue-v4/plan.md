@@ -36,13 +36,13 @@ taken.
 
 ## Tasks
 
-- [ ] In `agent/test/pricing.test.js`, give the helpers `v2Catalog` and `catalogRow` the key of the row they write, and
+- [x] In `agent/test/pricing.test.js`, give the helpers `v2Catalog` and `catalogRow` the key of the row they write, and
   run these existing tests once per key, with the key in the test's name: the catalogue wins when it is fresher
   (asserting `meta.modelsPath` is `<db>#kv:<key>`), `models.json` wins when it is fresher, and every `UNUSABLE` case. In
   the `UNUSABLE` cases assert also that `meta.ignored` holds exactly one reason and that it starts with
   `<db>#kv:<key>: `. The tests with the v4 row alone that expect the catalogue or a reason fail without the fix (R1, R2,
   R3, R4)
-- [ ] In the same file, add tests for a database with both rows, each row with another input price so that the test sees
+- [x] In the same file, add tests for a database with both rows, each row with another input price so that the test sees
   which one was read (R2, R3, R4):
     - A usable v4 row of 3 days and a v3 row of 1 day beside a `models.json` of 5 days: the v4 row is read,
       `meta.modelsPath` names its key and `meta.ignored` is empty
@@ -51,7 +51,7 @@ taken.
       row is read, `meta.modelsPath` names its key, and `meta.ignored` holds one reason, which starts with
       `<db>#kv:models-dev:v4:catalog: `
     - Both rows unusable: `models.json` is used, and `meta.ignored` holds a reason for each key, v4 first
-- [ ] In `agent/test/cli.test.js`, add a test that points `pricing.catalogDb` at a database made by `openCodeDb` with
+- [x] In `agent/test/cli.test.js`, add a test that points `pricing.catalogDb` at a database made by `openCodeDb` with
   the v4 row alone, updated now, and `pricing.modelsJson` at a `models.json` dated 5 days ago, and asserts that
   `doctor --only "price table"` exits with 0 and names `<db>#kv:models-dev:v4:catalog` (R1, R3, R4)
 - [ ] In `agent/src/pricing.js`, replace `CATALOG_KEY` by `CATALOG_KEYS`, with a comment on why the order matters and
@@ -65,7 +65,7 @@ taken.
 
 ## Verification
 
-- [ ] At the commit of the tests, `npm test` in `agent/` fails only in tests that this unit adds or changes, and the
+- [x] At the commit of the tests, `npm test` in `agent/` fails only in tests that this unit adds or changes, and the
   cases with the v3 row alone fail only where they assert that a reason names the key
 - [ ] At the last commit, `npm test` in `agent/` passes. The suite had 611 passing tests before the unit
 - [ ] `grep -rn "models-dev:v3" agent/src README.md` shows no place that names the v3 key as the only one
@@ -73,5 +73,5 @@ taken.
 
 ## Commit Points
 
-- [ ] The tests of `agent/test/pricing.test.js` and `agent/test/cli.test.js`, before the code
+- [x] The tests of `agent/test/pricing.test.js` and `agent/test/cli.test.js`, before the code
 - [ ] `agent/src/pricing.js` with its comments, and `README.md`
