@@ -22,7 +22,9 @@ import { FEATURE_FLAGS, checkFeatureFlags, featureEnabled } from "./features.js"
 import { READS_MISSED_KEY } from "./sync.js";
 import { loadPricing, hasTokens } from "./pricing.js";
 import { PostgresSink } from "./sink-postgres.js";
-import { reconcile, listModels, readHomeDatabase, describeDatabase, readCalls, schemaOf } from "./sources/opencode.js";
+import {
+  reconcile, listModels, countHomeDatabaseEvents, describeDatabase, readCalls, schemaOf,
+} from "./sources/opencode.js";
 import { DatabaseSync } from "node:sqlite";
 import { scanRecord } from "./sources/claude-code-reads.js";
 import { readKey } from "./record.js";
@@ -846,7 +848,7 @@ async function checkExtraHomes(ctx) {
       } else {
         try {
           // The extractor's own read, so whatever makes it skip fails here.
-          parts.push(`${readHomeDatabase(dbPath).events.length} opencode events`);
+          parts.push(`${countHomeDatabaseEvents(dbPath)} opencode events`);
         } catch (err) {
           problems.push(cannotRead(dbPath, err));
         }

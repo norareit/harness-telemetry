@@ -772,7 +772,8 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
   first sync, and after a sync that ran with `features.reads` disabled, with a note that reads are recorded from the
   next sync; absent when both sources are disabled or the flag is
 * **extra homes**: each directory the `homes` entries resolve to, with its project, transcript count, OpenCode
-  event count, Junie event count, Codex event count and Antigravity event count. Fails when an entry without `*` does
+  event count, Junie event count, Codex event count and Antigravity event count. The OpenCode event count includes the
+  remainders. Fails when an entry without `*` does
   not exist, when a
   transcript, database or
   Junie event log, Codex rollout or Antigravity conversation is there and cannot be read the way the extractor reads it,

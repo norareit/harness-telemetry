@@ -47,19 +47,19 @@ in a section of their own at the end. Each goes through the real commands agains
   the check says the same number. It fails before the fix, with 0 (R1, R5)
 - [x] Add a test of a home with one session whose rollup equals its message and one whose message exceeds its rollup:
   the sync stores 2 events, and the check says the same number. It passes before the fix too (R2, R5)
-- [ ] In `checkExtraHomes` of `agent/src/doctor.js`, give `countHomeDatabaseEvents(dbPath)` as the number of OpenCode
+- [x] In `checkExtraHomes` of `agent/src/doctor.js`, give `countHomeDatabaseEvents(dbPath)` as the number of OpenCode
   events, with the wording of the detail, the `try` and the problems as they are. Import it in place of
   `readHomeDatabase`, which `doctor.js` uses nowhere else, and wrap the import, which would pass 120 characters (R1, R2,
   R3)
-- [ ] In `README.md`, have the entry for "extra homes" say that the OpenCode event count includes the remainders, and
+- [x] In `README.md`, have the entry for "extra homes" say that the OpenCode event count includes the remainders, and
   change nothing else of what the entry says (R4)
 
 ## Verification
 
 - [x] At the commit of the tests, `npm test` in `agent/` fails in the first two new tests and in no other
-- [ ] At the commit of the fix, `npm test` in `agent/` passes, with the existing tests of "extra homes" in
+- [x] At the commit of the fix, `npm test` in `agent/` passes, with the existing tests of "extra homes" in
   `agent/test/doctor.test.js` and those in `agent/test/unlisted-homes.test.js` unchanged (R3)
-- [ ] `git diff origin/master -- agent/src` shows a change in `agent/src/doctor.js` only, so that what a sync records is
+- [x] `git diff origin/master -- agent/src` shows a change in `agent/src/doctor.js` only, so that what a sync records is
   unchanged (R3)
 - [ ] `npm run check-changes` at the root passes
 
@@ -68,4 +68,4 @@ Nothing is run against the live installation or its data.
 ## Commit Points
 
 - [x] `bugfix-0020`: the three regression tests, of which the first two fail
-- [ ] `bugfix-0020`: the count in `agent/src/doctor.js`, and the README
+- [x] `bugfix-0020`: the count in `agent/src/doctor.js`, and the README
