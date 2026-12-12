@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: in-progress
+status: implemented
 timestamp: 2026-12-12T16:31:20Z
 ---
 
@@ -52,5 +52,6 @@ timestamp: 2026-12-12T16:31:20Z
   `9cda55a` and fixed it: the two tasks under "Review fixes" in `plan.md` name the requirements they support, R1 for the
   tests switched to the v4 key and R4 for the names in the tests that run once per key. Only the documents of the unit
   changed, so the suite was not run again
+- 2026-12-12T16:51:18Z [human] set the unit to implemented, on the review at `9cda55a`. The status is `implemented`
 
 ## Amendments
