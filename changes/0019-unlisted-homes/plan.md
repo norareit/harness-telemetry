@@ -148,11 +148,11 @@ configuration together, and no candidate's files are held against another's.
 - [x] C1: export `subdirectories` and `realOrSame` from `agent/src/homes.js` and use them in
       `agent/src/unlisted-homes.js`, changing no behavior (R1, R2)
 - [x] C3: give the fixtures and results of the new tests names longer than one character (standards)
-- [ ] S1, S2: add tests to `agent/test/unlisted-homes.test.js`: two unlisted homes that hard-link one transcript are
+- [x] S1, S2: add tests to `agent/test/unlisted-homes.test.js`: two unlisted homes that hard-link one transcript are
       both named. A Junie log that a listed home holds without a creation time counts for an unlisted home that sorts
       before the listed one, and not for one that sorts after it, as a sync gives a file to the first input that holds
       it (R2, R3)
-- [ ] S1, S2: judge each candidate on its own, appended alone to the configuration. A file of a candidate does not
+- [x] S1, S2: judge each candidate on its own, appended alone to the configuration. A file of a candidate does not
       count when an earlier input of `inputsFor` holds it, or when a listed home's later input holds it and gives an
       event from it (R2, R3)
 - [ ] C2: replace the em dash of the failing detail, of its test and of the test file's header. The detail reads

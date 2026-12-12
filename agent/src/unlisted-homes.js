@@ -1,9 +1,9 @@
 // The homes that hold events and are not listed (feature 0019): the directories beside the homes the `homes` entries
 // resolve to, and what a sync would record from each if it were listed. It reads and writes nothing else.
 //
-// The sync's own rules decide what is read: every candidate is appended to the configuration as a further home, so that
-// `inputsFor`, each source's listing and each source's parser treat it as a listed one. A directory beside a listed
-// home is as untrusted as a listed home.
+// The sync's own rules decide what is read: each candidate in turn is appended to the configuration as a further home,
+// so that `inputsFor`, each source's listing and each source's parser treat it as a listed one. A directory beside a
+// listed home is as untrusted as a listed home.
 
 import nodeFs from "node:fs";
 import { dirname, join } from "node:path";
@@ -83,11 +83,21 @@ export async function findUnlistedHomes(config, harnesses) {
   const listed = expandHomes(config.homes).map(({ home }) => home);
   const directories = [...new Set(listed.map((home) => dirname(home)))].sort();
   const candidates = unlisted(directories.flatMap(directoriesIn), listed);
-  const augmented = { ...config, homes: [...config.homes, ...candidates.map((home) => ({ home }))] };
 
   const found = new Map(candidates.map((home) => [home, {}]));
   for (const harness of harnesses) {
-    for (const [home, count] of await countCandidates(harness, augmented, found)) found.get(home)[harness] = count;
+    // The device's own input and the listed homes' are the same for every candidate, so each is listed once.
+    const filesByHome = new Map();
+    const filesIn = (input) => {
+      if (!filesByHome.has(input.home)) filesByHome.set(input.home, filesOf(harness, input));
+      return filesByHome.get(input.home);
+    };
+    for (const home of candidates) {
+      // Alone, so that no candidate hides another.
+      const augmented = { ...config, homes: [...config.homes, { home }] };
+      const count = await countCandidate(inputsFor(harness, augmented), home, filesIn);
+      if (count) found.get(home)[harness] = count;
+    }
   }
   const homes = [...found]
     .filter(([, events]) => Object.keys(events).length)
@@ -95,25 +105,34 @@ export async function findUnlistedHomes(config, harnesses) {
   return { directories, homes };
 }
 
-// One harness's events per candidate, only those with any. A file the device's own input or a listed home holds is
-// not counted, nor one already counted for a candidate earlier in path order.
-async function countCandidates(harness, augmented, candidates) {
-  const inputs = inputsFor(harness, augmented);
+// The events a sync would record from a candidate that it does not read already, given the inputs of one harness with
+// the candidate listed. Not counted is a file that an earlier input holds, which the sync gives it to, and one that a
+// listed home after it reads today.
+async function countCandidate(inputs, candidate, filesIn) {
+  const at = inputs.findIndex(({ home }) => home === candidate);
+  if (at < 0) return 0;
   const claimed = new Set();
-  for (const input of inputs.filter(({ home }) => !candidates.has(home))) {
-    for (const { fileId } of await filesOf(harness, input)) claimed.add(fileId);
+  for (const input of inputs.slice(0, at)) {
+    for (const { fileId } of await filesIn(input)) claimed.add(fileId);
   }
-  const counts = new Map();
-  for (const input of inputs.filter(({ home }) => candidates.has(home))) {
-    let events = 0;
-    for (const file of await filesOf(harness, input)) {
-      if (claimed.has(file.fileId)) continue;
-      claimed.add(file.fileId);
-      events += await countOf(file);
+  let events = 0;
+  for (const file of await filesIn(inputs[at])) {
+    if (claimed.has(file.fileId)) continue;
+    claimed.add(file.fileId);
+    const count = await countOf(file);
+    if (count && !(await isRead(file.fileId, inputs.slice(at + 1), filesIn))) events += count;
+  }
+  return events;
+}
+
+// Whether one of `inputs` holds the file and gives an event from it.
+async function isRead(fileId, inputs, filesIn) {
+  for (const input of inputs) {
+    for (const file of await filesIn(input)) {
+      if (file.fileId === fileId && (await countOf(file))) return true;
     }
-    if (events) counts.set(input.home, events);
   }
-  return counts;
+  return false;
 }
 
 // An input or a file that cannot be read gives nothing, and the others are still counted.
