@@ -127,21 +127,23 @@ export async function listSessions(root) {
 
   const byIdentity = new Map(); // a Map keeps the first listing's position on replace
   for (const entry of entries) {
-    if (!entry.name.startsWith("session-") || !(entry.isDirectory() || entry.isSymbolicLink())) continue;
+    if (!(entry.isDirectory() || entry.isSymbolicLink())) continue;
     const listed = await listedSession(root, entry);
     if (listed) keepUnlinked(byIdentity, listed.identity, listed);
   }
   return [...byIdentity.values()].map((listed) => listed.session);
 }
 
-// A directory that only a link can have named otherwise than a session keeps the
-// link's name, the only id it has.
+// The session id of an entry, or null for one that is no session. A link to a
+// directory that is not named as a session keeps its own name, the only id the
+// session has.
 function sessionIdOf(entryName, realName) {
-  return /^session-./.test(realName) ? realName : entryName;
+  if (/^session-./.test(realName)) return realName;
+  return entryName.startsWith("session-") ? entryName : null;
 }
 
 // One entry of a sessions root, with what tells two paths to it apart, or null
-// for a link that leads nowhere.
+// for one that is no session or a link that leads nowhere.
 async function listedSession(root, entry) {
   const dir = join(root, entry.name);
   let realDir;
@@ -151,6 +153,7 @@ async function listedSession(root, entry) {
     return null;
   }
   const sessionId = sessionIdOf(entry.name, basename(realDir));
+  if (!sessionId) return null;
   const session = { sessionId, dir, eventsPath: null, realPath: null, fileId: null };
   const log = join(dir, "events.jsonl");
   try {
@@ -258,9 +261,21 @@ export function sessionsOf(input) {
   return listInput(input, logged, (session) => session.realPath);
 }
 
+// An earlier release stored the resume point under the listed path, which is not
+// the real one under a relative root or behind a symlink. It is taken over while
+// there is none under the real path, so that the file is not read again.
+function takingOver(store, listedPath) {
+  return {
+    getFileCursor: (path) => store.getFileCursor(path) ?? store.getFileCursor(listedPath),
+    setFileCursor: (path, cursor) => store.setFileCursor(path, cursor),
+  };
+}
+
 // The events of the complete lines added to a session's events.jsonl.
 async function* newEvents({ store, full, session, meta }) {
-  for await (const { line, offset, complete } of readAppendedLines({ store, path: session.realPath, full })) {
+  const cursors = takingOver(store, session.eventsPath);
+  const lines = readAppendedLines({ store: cursors, path: session.realPath, full });
+  for await (const { line, offset, complete } of lines) {
     if (!complete) continue;
     yield* parseResponseLine(line, { sessionId: session.sessionId, offset, ...meta }) ?? [];
   }

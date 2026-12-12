@@ -927,10 +927,10 @@ const cannotRead = (path, error) => `cannot read ${path}: ${error.message}`;
 
 // Reads each file of a home the way an extractor does, and names those it would
 // skip.
-async function skippedFiles(home, paths, read) {
+async function skippedFiles(home, paths, read, checkedPathOf = (path) => path) {
   const problems = [];
   for (const path of paths) {
-    if (!fileInHome(home, path)) {
+    if (!fileInHome(home, checkedPathOf(path))) {
       problems.push(notInHome(path));
       continue;
     }
@@ -976,7 +976,7 @@ async function summarizeJunieHome(home) {
     const summary = await summarizeHomeSession(session, await sessionMeta(session, index, home));
     events += summary.events;
     for (const model of summary.models) models.add(model);
-  });
+  }, (path) => logged.get(path).realPath);
   return { events, models, problems: [...problems, ...skipped] };
 }
 

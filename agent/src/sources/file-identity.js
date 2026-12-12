@@ -12,8 +12,8 @@ export async function fileIdentity(path) {
 
 /**
  * Keeps in `byIdentity` one listing per file, of those one reached without a
- * symlink, so that a file keeps the path its cursor is stored under. `listed`
- * says with `viaLink` how it was reached.
+ * symlink where there is one, so that the path listed does not depend on which
+ * links lead to the file. `listed` says with `viaLink` how it was reached.
  */
 export function keepUnlinked(byIdentity, identity, listed) {
   const kept = byIdentity.get(identity);

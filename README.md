@@ -53,7 +53,7 @@ device without Junie, set `enabled` to `false`, or `doctor` fails on the missing
   still being written is left for the next. The resume point is kept under the real path of `events.jsonl`.
 * **Key.** `session_id` is the session directory's name, and `message_id` is `<byte offset of the line>:<index of the
   entry>`, as a response has no id of its own. A session reached through a symlink has the name of the directory the
-  link leads to, or the link's own when that directory is not named as a session.
+  link leads to, whatever the link is named, or the link's own when that directory is not named as a session.
 * **Tokens.** `inputTokens` → `input_tokens`, `cacheInputTokens` → `cache_read_tokens`, `cacheCreateTokens` →
   `cache_write_5m_tokens` (Junie reports no TTL), `outputTokens` → `output_tokens`. `reasoning_tokens` and
   `cache_write_1h_tokens` are 0, and a missing counter is 0.
