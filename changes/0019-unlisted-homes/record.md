@@ -14,5 +14,9 @@ timestamp: 2026-12-12T13:14:04Z
   at `eea53c4` as a full review. Returned `F1`. The findings are in
   `.reviews/0019-unlisted-homes/spec-review-2026-12-12T135401Z-google-gemini-4-neon.md`. Could not check the live
   desktop client state cited in the spec
+- 2026-12-12T13:57:47Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on the human's decision on the finding
+  of the spec review of `eea53c4`, revised `spec.md`. `F1`, accepted: what a sync would record is what counts as an
+  event, the remainder of an OpenCode 2 session included, in requirement 2, a test in requirement 10 and the decision
+  that events decide, which no longer refers to how "extra homes" counts. The status stays `draft`
 
 ## Amendments

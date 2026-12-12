@@ -19,9 +19,10 @@ project before the first sync that reads the home.
 1. `doctor` has a check named `unlisted homes`, directly after "extra homes". It looks at the directories beside the
    listed homes: every directory whose parent is also the parent of a home the `homes` entries resolve to, whether or
    not that listed home exists. A symlink to a directory is not looked at, as `*` does not match one.
-2. The check fails when one of those directories is an unlisted home: no entry resolves to it, and it holds at least
-   one event that a sync would record if it were listed, from any harness whose source is enabled. Input that a sync
-   already reads, as the device's own or through a listed home, does not count, whichever path leads to it.
+2. The check fails when one of those directories is an unlisted home: no entry resolves to it, and it holds at least one
+   event that a sync would record if it were listed, from any harness whose source is enabled. The remainder a sync
+   records for a session of OpenCode 2, usage that belongs to no message, is such an event. Input that a sync already
+   reads, as the device's own or through a listed home, does not count, whichever path leads to it.
 3. The detail of the failure names every unlisted home, all of them when there are several, each with its number of
    events per harness that has any. It names the configuration file and says to add each home to `homes` with its
    `project`, and that a stored event keeps the project it was first filed under.
@@ -38,7 +39,8 @@ project before the first sync that reads the home.
 9. The README's list of `doctor`'s checks describes the check, and its section on extra homes says that a new home
    beside a listed one is not read until it is listed and that this check names it.
 10. Unit tests that touch no real home and pass with an empty `HOME` cover: an unlisted home with events of each
-    harness; two unlisted homes, which are both named; a directory with no events; a disabled source, whose events do
+    harness; an unlisted home whose only event is the remainder of an OpenCode 2 session, which is named with that
+    event; two unlisted homes, which are both named; a directory with no events; a disabled source, whose events do
     not count; an entry ending in `*`, beside which nothing is unlisted; the device's own home beside a listed one;
     a symlink to a directory; a file that leads outside its directory, which is not read; a file that cannot be read
     beside one that can; a listed home that does not exist, whose neighbors are still looked at; and the check left
@@ -55,8 +57,9 @@ project before the first sync that reads the home.
   Rejected: a built-in path of AgentRite's, since the extra homes know nothing about AgentRite and the README says so;
   and a new key that names the directories to look in, which is one more thing to forget, as the entry itself was.
 - **Events decide, not files.** A sandbox writes an empty database and empty directories before its first session, and
-  some sessions hold no usage. Failing on those would ask for an entry that collects nothing. Counting the events the
-  way "extra homes" does costs reading the unlisted homes in full, which are few, and none once they are listed.
+  some sessions hold no usage. Failing on those would ask for an entry that collects nothing. What a sync would record
+  is the measure, and not what another check counts, so that the check fails exactly when listing the home would add
+  something. It costs reading the unlisted homes in full, which are few, and none once they are listed.
 - **It fails rather than notes.** `doctor` knows only passing and failing, and a note in a passing check is not seen.
   Events that are not collected are a defect of the configuration, as a missing flag is.
 - **A check of its own, not a part of "extra homes".** "Extra homes" answers whether the listed homes are read in
