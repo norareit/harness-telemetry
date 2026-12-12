@@ -59,5 +59,13 @@ timestamp: 2026-12-07T17:12:46Z
   the stored events, since doctor's check counts per provider and model (F14), limited the known limit on a re-filed
   subagent to a renamed root (F16), and stated the freeze of the billing and of the scenario rows for a re-read with
   unchanged inputs, with reprice as the exception (F17). The status is `draft`
+- 2026-12-12T17:34:06Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, rewrote the spec from scratch, on the
+  maintainer's rejection of the previous one as too large for the problem, with their decisions: a subagent keeps its
+  own conversation id as session and run, and only agent, role and is_sidechain change; the effort is removed from a
+  Claude model's name; and there is no migration, the stored events being put right by one backfill at rollout after
+  backfill --dry-run. Dropped every requirement, decision and limit that existed only for moving events, the findings of
+  the earlier spec reviews on them included. Checked in the code and on a throwaway copy of the store that a re-read
+  updates a stored event of each kind under its key and queues it for the ship, whose upsert updates every column
+  outside the key. The status is `draft`
 
 ## Amendments
