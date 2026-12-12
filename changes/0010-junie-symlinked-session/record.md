@@ -96,5 +96,8 @@ timestamp: 2026-12-07T23:21:43Z
   delta review from `8c893e5`. Returned `P1` and `C3`. The findings are in
   `.reviews/0010-junie-symlinked-session/review-2026-12-12T212018Z-openai-gpt-6.2-sol.md`. Ran the full suite and
   checked the cursor migrations in disposable copies; did not use the live installation.
+- 2026-12-12T21:20:48Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `09a7d0f` for merging as a
+  delta review from `8c893e5`. Returned `C3`. The findings are in
+  `.reviews/0010-junie-symlinked-session/review-2026-12-12T212025Z-openai-gpt-6.3-astra.md`.
 
 ## Amendments
