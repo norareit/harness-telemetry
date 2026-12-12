@@ -86,5 +86,13 @@ timestamp: 2026-12-07T17:12:46Z
   .reviews/0009-antigravity-subagents-and-models/spec-review-2026-12-12T174549Z-openai-gpt-6.2-sol.md. Did not
   independently verify real agy behavior, the active price catalogue, the reported store counts or the maintainer’s copy
   check. The prior disposable SQLite and Postgres check used synthetic extractor output, not the proposed parser.
+- 2026-12-12T17:53:15Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, revised the spec on the spec review
+  of 30a612a, with the maintainer's decision to take its findings only as far as they need no growth of the spec: gave
+  the parent one rule in requirement 1 and the checklist (F2), named a home in conversion as outside the usage supported
+  (F3), reduced what the dry run must show to no new event (F4), attributed the unpriced events to the recorded store
+  and dropped the promise that doctor names a deleted conversation's event (F5), and limited the repricing of scenario
+  rows to scenarios that still resolve (F9). Left out of F4 the order of the rollout steps and that Postgres follows at
+  the ship, and of F5 what holds when no rate card is found at the backfill, as the maintainer's rollout and existing
+  behaviour. The status is `draft`
 
 ## Amendments

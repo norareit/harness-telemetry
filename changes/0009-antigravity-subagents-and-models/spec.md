@@ -16,7 +16,8 @@ subagents and models other than Gemini. Both were run since, with `agy` 1.5.28 a
 
 Today the reader records a subagent's generation as it records any other, with `agent` and `role` null and
 `is_sidechain` false. It records a Claude generation under the name with the effort, which the price table does not
-list, so the event is unpriced and costed at $0, and `doctor`'s check "no unpriced billable events" fails on it. The
+list. The six stored events of that kind are unpriced and costed at $0, and `doctor`'s check "no unpriced billable
+events" fails on them. The
 table lists `anthropic/claude-sonnet-5-5` and `anthropic/claude-opus-5-5`.
 
 On 2026-12-12 the store held six such Claude events and the events of two subagents. The conversations of all of them
@@ -28,7 +29,8 @@ the store for one event of each kind.
 
 ## Requirements
 
-1. A generation that holds a `parent_cascade_id` that is not empty is recorded with `is_sidechain` true, and with
+1. A generation that holds a `parent_cascade_id` that decodes to text and is not empty is recorded with `is_sidechain`
+   true, and with
    `agent` and `role` its `subagent_type`. A `subagent_type` that is missing, or that would not pass the shape check
    unit 0003 holds a home's event against, counts as absent: `agent` and `role` are null and the event is still
    recorded. Its `session_id` and its `run` stay the id of its own conversation.
@@ -50,7 +52,7 @@ the store for one event of each kind.
 ## Decisions
 
 * **The usage supported.** The maintainer's `agy` on the desktop client and in AgentRite sandbox homes, in the format
-  of `agy` 1.5.28 and 1.5.30, with the Claude models it offers.
+  of `agy` 1.5.28 and 1.5.30, with the Claude models it offers. A home in conversion to another format is not.
 * **A subagent keeps its own conversation as session and run.** Only `agent`, `role` and `is_sidechain` change, so no
   event changes its key and nothing stored has to move. The table "Top sessions by cost" shows a subagent as a row of
   its own, which is accepted. Filing a subagent under the conversation the user started was rejected: its stored
@@ -61,13 +63,13 @@ the store for one event of each kind.
   `pricing-overrides.json` per model and effort was rejected: each would repeat a rate the table has, and the model
   would stay split by effort on the dashboard.
 * **No migration.** Stored events are put right by one `backfill` at rollout, run by the maintainer after
-  `backfill --dry-run` has shown the affected events as changed and none as new. A subagent's events get their
+  `backfill --dry-run` has shown no event as new. A subagent's events get their
   `agent`, `role` and `is_sidechain` and keep their valuation, unless their model changes too. An event whose name
   loses its effort is priced then, with the rates of that day, as any event whose model changed, and its
-  counterfactual scenario rows are priced again with it. That is accepted.
+  counterfactual scenario rows are priced again, where their scenario still resolves. That is accepted.
 * **Known limits.**
     * A conversation deleted from the Antigravity home before the backfill keeps its stored events as they are: a
-      subagent's without its type, and a Claude one unpriced under the name with the effort, which `doctor` names
+      subagent's without its type, and a Claude one under the name with the effort
     * `agy` reports no cache write for a Claude generation, though Anthropic charges for one, so the cost of a Claude
       generation that writes to the cache is understated
     * A Claude model without a rate card, from the price table or an override, stays unpriced, as for the other
@@ -98,8 +100,8 @@ unchanged: a subagent's database is read as any conversation.
   `pricing-overrides.json` for a model the table lacks. The backfill prices the stored Claude events once
 * 11, agent and sidechain: requirement 1
 * 14, versions of the format: the usage supported, and the known limit on renamed entries
-* 16, untrusted input: unit 0003's rules, unchanged. A `parent_cascade_id` or `subagent_type` that is not well formed
-  counts as absent (requirement 1)
+* 16, untrusted input: unit 0003's rules, unchanged. Requirement 1 says which `parent_cascade_id` and `subagent_type`
+  count as absent
 * 18, `doctor`: unit 0003's checks, unchanged. Antigravity keeps no rollup to reconcile against
 * 20, tests and verification: requirement 5, and `backfill --dry-run` before the backfill at rollout
 * 21, README: requirement 6
