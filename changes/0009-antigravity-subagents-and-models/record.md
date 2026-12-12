@@ -133,5 +133,9 @@ timestamp: 2026-12-07T17:12:46Z
   differs from that of 623c95c only in the Antigravity "Other fields" and "A run and its role" items. On the tree of
   0e242cc, `npm test` in `agent/` and `HOME=$(mktemp -d) npm test` each report 633 pass and 0 fail, and
   `npm run check-changes` passes
+- 2026-12-12T18:04:49Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `0aa5c52` as a delta review
+  from `c1cbcbf`. Returned `C2`. Blocking findings: `C2`. The findings are in
+  `.reviews/0009-antigravity-subagents-and-models/review-2026-12-12T180430Z-openai-gpt-6.2-sol.md`. Did not verify the
+  run on a copy of the real Antigravity home.
 
 ## Amendments
