@@ -100,5 +100,9 @@ timestamp: 2026-12-07T17:12:46Z
   sandbox's Antigravity home holds no conversation. The status stays `approved`
 - 2026-12-12T17:57:13Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-12T17:57:58Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, ran `npm test` in `agent/` on
+  2ca902e, the tests without the source change: 628 pass and 5 fail, namely the subagent's type as agent and role, the
+  subagent with a missing or unfit type, the removal of the effort, the backfill over events stored before, and the run
+  and role of an Antigravity subagent
 
 ## Amendments
