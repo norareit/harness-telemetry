@@ -62,5 +62,9 @@ timestamp: 2026-12-07T23:21:43Z
   delta review from `214692a`. Returned `S2`, `S5`, `S6`, `P1` and `C2`. The findings are in
   `.reviews/0010-junie-symlinked-session/review-2026-12-12T211443Z-openai-gpt-6.2-sol.md`. Ran the full suite in an
   isolated checkout; did not use the live installation.
+- 2026-12-12T21:15:51Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `8c893e5` for merging as a
+  delta review from `214692a`. Returned `S6`, `S7` and `P1`. The findings are in
+  `.reviews/0010-junie-symlinked-session/review-2026-12-12T211515Z-openai-gpt-6.3-astra.md`. Ran the suites in isolated
+  copies with the locked dependencies because the shared checkout lacked `pg`.
 
 ## Amendments
