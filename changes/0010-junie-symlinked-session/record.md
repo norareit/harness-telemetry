@@ -106,5 +106,11 @@ timestamp: 2026-12-07T23:21:43Z
   merging, as a delta review from `8c893e5`. Returned `C3`. The findings are in
   `.reviews/0010-junie-symlinked-session/review-2026-12-12T212101Z-anthropic-claude-fable-5-2.md`. Did not verify that
   nothing touched the live installation
+- 2026-12-12T21:21:57Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `09a7d0f` into one. Returned `P1` and `C3`. Blocking findings: `C3`. The merged review is
+  `.reviews/0010-junie-symlinked-session/merged-2026-12-12T212157Z-anthropic-claude-sonnet-5-5.md`, of the source
+  reviews `review-2026-12-12T212018Z-openai-gpt-6.2-sol.md`, `review-2026-12-12T212025Z-openai-gpt-6.3-astra.md`,
+  `review-2026-12-12T212047Z-google-gemini-4-neon.md` and `review-2026-12-12T212101Z-anthropic-claude-fable-5-2.md`.
+  Left no source review out
 
 ## Amendments
