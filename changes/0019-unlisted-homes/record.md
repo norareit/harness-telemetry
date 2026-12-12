@@ -86,5 +86,8 @@ timestamp: 2026-12-12T13:14:04Z
   `agent/` (611 passing), `env HOME= node --no-warnings --test test/unlisted-homes.test.js` (19 passing),
   `node --no-warnings --test test/cli.test.js` (15 passing), `npm run check-changes` (exit 0) and
   `git diff --check 556115e`. Nothing was run against the live installation
+- 2026-12-12T16:26:08Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `b9e78cf` as a delta review
+  from `bc2a4b0`. Verified `S4` as corrected. Returned no findings. Blocking findings: none. The findings are in
+  `.reviews/0019-unlisted-homes/review-2026-12-12T162548Z-openai-gpt-6.2-sol.md`. Did not check live device data.
 
 ## Amendments
