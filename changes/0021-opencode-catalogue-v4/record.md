@@ -33,5 +33,9 @@ timestamp: 2026-12-12T16:31:20Z
   10,963 models, a price for `openai/gpt-6.3-astra` and no ignored row. `doctor` was not run against the live data, and
   the live installation and its store were not touched. The events stored without a price stay so until the human
   updates the installation and runs `harness-usage reprice --unpriced-only`
+- 2026-12-12T16:43:02Z [Junie, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `c27fb6f` as a full review.
+  Returned `P1` and `C1`. Blocking findings: `C1`. The findings are in
+  `.reviews/0021-opencode-catalogue-v4/review-2026-12-12T164241Z-openai-gpt-6.2-sol.md`. Did not verify the desktop
+  catalogue count or the reported price for `openai/gpt-6.3-astra`.
 
 ## Amendments
