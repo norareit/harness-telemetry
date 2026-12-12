@@ -37,5 +37,11 @@ timestamp: 2026-12-07T23:21:43Z
   merging, as a full review, since the run held no review before it. Returned `S1`, `S2` and `C1`. The findings are in
   `.reviews/0010-junie-symlinked-session/review-2026-12-12T210624Z-anthropic-claude-fable-5-2.md`. Did not verify that
   nothing touched the live installation
+- 2026-12-12T21:07:56Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `214692a` into one. Returned `S1`, `S2`, `S3`, `S4`, `S5` and `C1`. Blocking findings: `S1`, `S2`, `S3`. The merged
+  review is `.reviews/0010-junie-symlinked-session/merged-2026-12-12T210756Z-anthropic-claude-sonnet-5-5.md`, of the
+  source reviews `review-2026-12-12T210433Z-openai-gpt-6.2-sol.md`, `review-2026-12-12T210444Z-openai-gpt-6.3-astra.md`,
+  `review-2026-12-12T210649Z-google-gemini-4-neon.md` and `review-2026-12-12T210624Z-anthropic-claude-fable-5-2.md`.
+  Left no source review out
 
 ## Amendments
