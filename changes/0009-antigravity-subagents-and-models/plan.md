@@ -117,7 +117,7 @@ set out under Verification for the maintainer.
 - [x] In this plan, have the run on a copy of the real home read each event's fields from the copy's store, which `show`
   and `doctor` do not print (review finding `P1`, R5)
 - [x] In `agent/test/runs.test.js`, wrap the import of the helpers to 120 characters (review finding `C1`)
-- [ ] In this plan, give the event in the snippet that reads the copy's store no one-character name (review finding
+- [x] In this plan, give the event in the snippet that reads the copy's store no one-character name (review finding
   `C2`)
 
 ## Verification
