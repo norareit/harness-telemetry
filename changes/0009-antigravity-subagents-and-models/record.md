@@ -39,5 +39,14 @@ timestamp: 2026-12-07T17:12:46Z
   .reviews/0009-antigravity-subagents-and-models/spec-review-2026-12-12T171251Z-openai-gpt-6.2-sol.md. Did not
   independently check the Antigravity CLI observations, subscription, model menu and effort list, cache or subagent
   behavior, GPT or Orchestrator behavior, the dated catalogues, or the reported store contents and doctor result.
+- 2026-12-12T17:22:09Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, revised the spec on the spec review
+  of bce44c7, with the maintainer's decision to take F3 and F7 to F15: named the root in the check on a real copy (F3),
+  let a malformed root or type count as absent, stated that there is no rollup and recorded a format in conversion as a
+  known limit (F7), excepted a deleted conversation from requirement 11 (F8), corrected the pricing inputs, which hold
+  no billing (F9), let the scenario rows of a moved event move with it (F10), required Postgres to be put right at the
+  first ship that succeeds and recorded a store restored before it as a known limit (F11), extended the README
+  requirement to the data model and the reading of the archive (F12), narrowed what is said of two subagents of one type
+  (F13) and what doctor's check must show (F14), and required a test at the sink and a throwaway Postgres in the check
+  on a real copy (F15). The status is `draft`
 
 ## Amendments
