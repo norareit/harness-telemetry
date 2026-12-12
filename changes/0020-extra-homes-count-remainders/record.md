@@ -45,5 +45,8 @@ timestamp: 2026-12-12T13:57:47Z
   `b984839`. On `b984839`, `npm test` in `agent/` reported 636 passed and 0 failed, and `npm run check-changes` passed.
   On the tree committed there, with `agent/src/doctor.js` taken from `ab26236` for the run, `npm test` reported 634
   passed and 2 failed, the two regression tests, with 2 of 3 stored events and 0 of 1. The fix awaits its review
+- 2026-12-12T18:30:39Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `e76b2c5` as a delta review
+  from `56c40dc`. Returned no findings. Blocking findings: none. The findings are in
+  `.reviews/0020-extra-homes-count-remainders/review-2026-12-12T183025Z-openai-gpt-6.2-sol.md`.
 
 ## Amendments
