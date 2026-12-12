@@ -49,5 +49,9 @@ timestamp: 2026-12-12T13:14:04Z
   `agent/` (607 passing), `env HOME= node --no-warnings --test test/unlisted-homes.test.js` (15 passing),
   `node --no-warnings --test test/cli.test.js` (15 passing) and `npm run check-changes` (exit 0). Nothing was run
   against the live installation
+- 2026-12-12T14:13:34Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `3f220aa` as a full review.
+  Returned `S1`, `S2`, `S3`, `C1`, `C2`, and `C3`. Blocking findings: `S1`, `S2`, `S3`, `C1`, `C2`, `C3`. The findings
+  are in `.reviews/0019-unlisted-homes/review-2026-12-12T141224Z-openai-gpt-6.2-sol.md`. Did not verify the live desktop
+  client state or the local test order before the uncommitted empty-expansion fix.
 
 ## Amendments
