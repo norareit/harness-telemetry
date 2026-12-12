@@ -67,5 +67,10 @@ timestamp: 2026-12-07T17:12:46Z
   the earlier spec reviews on them included. Checked in the code and on a throwaway copy of the store that a re-read
   updates a stored event of each kind under its key and queues it for the ship, whose upsert updates every column
   outside the key. The status is `draft`
+- 2026-12-12T17:38:10Z [Junie, openai/gpt-6.2-sol] as the spec-reviewer, Reviewed the spec and record in full at
+  8c84993. Findings F1 to F8, in
+  .reviews/0009-antigravity-subagents-and-models/spec-review-2026-12-12T173706Z-openai-gpt-6.2-sol.md. Did not
+  independently verify live Antigravity observations, the active price catalogue, the reported store contents or copy
+  check, or a ship to a running Postgres server.
 
 ## Amendments
