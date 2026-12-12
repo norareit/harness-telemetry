@@ -622,6 +622,10 @@ check and the read are two steps, so a sandbox running during a sync could swap 
 has no project in it, so a home that presents the session id and message id of an existing event overwrites that
 event; the ids are not guessable.
 
+A new home beside a listed one, such as the home of a new sandbox, is not read until it is listed, by an entry of its
+own or a `*` that matches it. `doctor`'s "unlisted homes" check names it. Choose its `project` before the first sync
+that reads it, since a stored event keeps its project, also in a `backfill`.
+
 ### Scheduling
 
 **Linux — systemd user timer:**
@@ -757,6 +761,11 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
   a file inside its home (the file is named). Absent without `homes`. The checks above and "models priced" keep reading
   the device's own home only,
   except that "models priced" reads the Junie sessions and Codex rollouts of the extra homes too.
+* **unlisted homes**: the directories beside the listed homes, in every directory that holds a home the `homes` entries
+  resolve to. Fails naming each one that no entry resolves to and that holds events a sync would record if it were
+  listed, with their number per harness and the configuration file. Input a sync already reads, as the device's own or
+  through a listed home, does not count, and a symlink to a directory is not looked at. Passes naming the directories it
+  looked in, so a directory without events does not fail it. It reads and writes nothing else. Absent without `homes`
 * **price table** — loads, model count, and which source won (`models.json` or OpenCode 2's catalogue). A source that is
   there but unusable (no usable rate card, or a catalogue without a valid `updatedAt`) is named and never wins on
   freshness; with no usable source the check fails
