@@ -505,7 +505,8 @@ test("a generation read with other usage replaces its event, and a backfill give
 
 // The store as the agent left it before unit 0009: the effort in the name, and no subagent.
 function storeAsBefore(dataDir, stored) {
-  const store = new LocalStore(dataDir);
+  mkdirSync(dataDir, { recursive: true });
+  const store = new LocalStore({ dataDir });
   try {
     for (const item of stored) store.record(item);
   } finally {
