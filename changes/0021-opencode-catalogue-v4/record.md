@@ -37,5 +37,12 @@ timestamp: 2026-12-12T16:31:20Z
   Returned `P1` and `C1`. Blocking findings: `C1`. The findings are in
   `.reviews/0021-opencode-catalogue-v4/review-2026-12-12T164241Z-openai-gpt-6.2-sol.md`. Did not verify the desktop
   catalogue count or the reported price for `openai/gpt-6.3-astra`.
+- 2026-12-12T16:48:01Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted `P1` and `C1` of the review
+  of `c27fb6f`, and fixed both in `69b7c7c`. For `P1` the plan now has a task that accounts for the eight existing tests
+  that were switched to the v4 key. The tests themselves stay on that key. For `C1` the tests that run once per key name
+  their context, sources and pricing in full. Tests outside those loops keep the short names they had before the unit
+- 2026-12-12T16:48:01Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, ran on `69b7c7c`: `npm test` in
+  `agent/` (625 passing) and `npm run check-changes` (exit 0). Since `c27fb6f`, no file outside the unit's directory
+  changed but `agent/test/pricing.test.js`
 
 ## Amendments
