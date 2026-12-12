@@ -54,13 +54,13 @@ taken.
 - [x] In `agent/test/cli.test.js`, add a test that points `pricing.catalogDb` at a database made by `openCodeDb` with
   the v4 row alone, updated now, and `pricing.modelsJson` at a `models.json` dated 5 days ago, and asserts that
   `doctor --only "price table"` exits with 0 and names `<db>#kv:models-dev:v4:catalog` (R1, R3, R4)
-- [ ] In `agent/src/pricing.js`, replace `CATALOG_KEY` by `CATALOG_KEYS`, with a comment on why the order matters and
+- [x] In `agent/src/pricing.js`, replace `CATALOG_KEY` by `CATALOG_KEYS`, with a comment on why the order matters and
   why the keys are listed rather than matched by pattern, split `readCatalog` as described above, and adapt
   `loadPricing` (R1, R2, R3)
-- [ ] In the same file, update the comments that name the v3 key or "v3 schema": the header, the one above
+- [x] In the same file, update the comments that name the v3 key or "v3 schema": the header, the one above
   `loadPricing`, the one above `readCatalog`, and the one above `fromCatalogCost`, which says that the shape of `cost`
   is the same under both keys (R1, R2)
-- [ ] In `README.md`, under "Pricing", name both keys where the paragraph names the `kv` row: `models-dev:v4:catalog`,
+- [x] In `README.md`, under "Pricing", name both keys where the paragraph names the `kv` row: `models-dev:v4:catalog`,
   or `models-dev:v3:catalog` where the v4 row is missing or not usable. The rest of the paragraph keeps its meaning (R5)
 
 ## Verification
@@ -74,4 +74,4 @@ taken.
 ## Commit Points
 
 - [x] The tests of `agent/test/pricing.test.js` and `agent/test/cli.test.js`, before the code
-- [ ] `agent/src/pricing.js` with its comments, and `README.md`
+- [x] `agent/src/pricing.js` with its comments, and `README.md`

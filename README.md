@@ -798,8 +798,9 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 
 Rates come from OpenCode's copy of the models.dev catalogue (covers both harnesses, but only refreshed while OpenCode
 runs — see [The price table depends on OpenCode](#the-price-table-depends-on-opencode)): `~/.cache/opencode/models.json`
-from OpenCode 1, or the `kv` row `models-dev:v3:catalog` in OpenCode 2's `opencode.db` (`pricing.catalogDb`), whichever
-is fresher. The catalogue's costs are in a newer schema; `fromCatalogCost` converts them to `models.json`'s shape,
+from OpenCode 1, or the `kv` row `models-dev:v4:catalog` in OpenCode 2's `opencode.db` (`pricing.catalogDb`), or its
+row `models-dev:v3:catalog` where the v4 row is missing or not usable, whichever of the file and the row is fresher. The
+catalogue's costs are in a newer schema; `fromCatalogCost` converts them to `models.json`'s shape,
 keeping the text rates and context tiers and ignoring what `models.json` never had (service-tier, region and
 time-of-day multipliers, image, audio and video prices). `agent/pricing-overrides.json`
 does two jobs: it fills table misses (a model the table does not carry, or carries only under another provider), and it

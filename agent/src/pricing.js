@@ -9,9 +9,11 @@
 //     has moved to OpenCode 2 it stays on disk and ages, and under the freeze
 //     (plan 004) a stale table is permanent damage — hence fresher wins.
 //   - OpenCode 2's copy, in opencode.db: table `kv`, row
-//     `models-dev:v3:catalog`, `{updatedAt, digest, body}` with `body` a JSON
-//     string. Same provider → models layout, but each `cost` is in models.dev's
-//     v3 schema, which fromCatalogCost converts to models.json's flat shape.
+//     `models-dev:v4:catalog`, or `models-dev:v3:catalog` where the v4 row is
+//     missing or not usable (CATALOG_KEYS): `{updatedAt, digest, body}` with
+//     `body` a JSON string. Same provider → models layout, but each `cost` is
+//     in the catalogue's own schema, the same under both keys, which
+//     fromCatalogCost converts to models.json's flat shape.
 //     A 1.x database has no `kv` table at all: that is the normal case for a
 //     device still on OpenCode 1, never an error.
 //
@@ -53,7 +55,13 @@ import { DatabaseSync } from "node:sqlite";
 import { expandHome } from "./config.js";
 
 const DEFAULT_MODELS_JSON = "~/.cache/opencode/models.json";
-const CATALOG_KEY = "models-dev:v3:catalog";
+
+// The keys OpenCode 2 has kept its catalogue under, newest first: the first
+// usable row is read, also when a later one is fresher, since a v3 row beside a
+// v4 one is what an older OpenCode left behind. They are listed and not matched
+// by pattern: a later version may change the shape of the prices, and a price
+// read wrongly is frozen in the events, where a missing one can be repaired.
+const CATALOG_KEYS = ["models-dev:v4:catalog", "models-dev:v3:catalog"];
 
 /**
  * Load the price table and the overrides.
@@ -61,9 +69,9 @@ const CATALOG_KEY = "models-dev:v3:catalog";
  * `catalogDbPath` is OpenCode's database, read for its catalogue; without it
  * only models.json is read. `meta` says which source won: `source`
  * ('models.json' | 'catalog' | null), `modelsPath` (its path; for the
- * catalogue `<db>#kv:models-dev:v3:catalog`), `updatedAt` (epoch ms: the
- * file's mtime, or the catalogue's own updatedAt) and `tableError` (set only
- * when neither source loads).
+ * catalogue `<db>#kv:<key>`, with the key that was read), `updatedAt` (epoch
+ * ms: the file's mtime, or the catalogue's own updatedAt) and `tableError` (set
+ * only when neither source loads).
  */
 export async function loadPricing({ modelsJsonPath, catalogDbPath, overridesPath } = {}) {
   const modelsPath = expandHome(modelsJsonPath || DEFAULT_MODELS_JSON);
@@ -89,12 +97,14 @@ export async function loadPricing({ modelsJsonPath, catalogDbPath, overridesPath
     if (json.ignored) ignored.push(json.ignored);
   }
 
-  const catalog = catalogDbPath ? readCatalog(expandHome(catalogDbPath)) : null;
-  if (catalog?.ignored) ignored.push(catalog.ignored);
-  if (catalog?.table && (source === null || catalog.updatedAt > updatedAt)) {
-    ({ table, updatedAt, path } = catalog);
-    source = "catalog";
-    tableError = null;
+  if (catalogDbPath) {
+    const { catalog, ignored: ignoredRows } = readCatalog(expandHome(catalogDbPath));
+    ignored.push(...ignoredRows);
+    if (catalog && (source === null || catalog.updatedAt > updatedAt)) {
+      ({ table, updatedAt, path } = catalog);
+      source = "catalog";
+      tableError = null;
+    }
   }
 
   let overrides = {};
@@ -155,29 +165,58 @@ function usableCard(cost) {
 }
 
 /**
- * OpenCode 2's catalogue from its database, converted to models.json's shape.
+ * OpenCode 2's catalogue from its database, as { catalog, ignored }: the first
+ * usable row of CATALOG_KEYS, or null, and the reasons of the unusable rows
+ * tried before it.
  *
- * - null when it is ABSENT: no file, no `kv` table (every 1.x database), no
- *   catalogue row. The table is looked up before it is queried, so the common
- *   1.x case is a plain answer rather than a caught error.
- * - { ignored: reason } when it is there but UNUSABLE (review finding R1): not
- *   a database, a value or body that does not parse, no positive `updatedAt`
- *   of its own (the row's time_updated says when the row was written, not how
- *   fresh the prices are), or no usable rate card (usableTable). Such a catalogue
- *   must not displace a working models.json.
- * - { table, updatedAt, path } otherwise.
+ * No file, no `kv` table (every 1.x database) and no catalogue row are the
+ * catalogue being ABSENT, which gives no reason. The table is looked up before
+ * it is queried, so the common 1.x case is a plain answer rather than a caught
+ * error. A file that is not a database gives one reason, which names the file
+ * alone.
  */
 function readCatalog(dbPath) {
-  if (!existsSync(dbPath)) return null;
-  const ignored = (why) => ({ ignored: `${dbPath}: ${why}` });
+  const ignored = [];
+  if (!existsSync(dbPath)) return { catalog: null, ignored };
   let db;
   try {
     db = new DatabaseSync(dbPath, { readOnly: true });
     const hasKv = db
       .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'kv'")
       .get();
-    if (!hasKv) return null;
-    const row = db.prepare("SELECT value FROM kv WHERE key = ?").get(CATALOG_KEY);
+    if (!hasKv) return { catalog: null, ignored };
+    for (const key of CATALOG_KEYS) {
+      const row = readCatalogRow(db, dbPath, key);
+      if (row?.table) return { catalog: row, ignored };
+      if (row) ignored.push(row.ignored);
+    }
+  } catch (err) {
+    ignored.push(`${dbPath}: cannot read the catalogue: ${err.message}`);
+  } finally {
+    try {
+      db?.close();
+    } catch {}
+  }
+  return { catalog: null, ignored };
+}
+
+/**
+ * The catalogue under one key, converted to models.json's shape.
+ *
+ * - null when there is no such row.
+ * - { ignored: reason } when it is there but UNUSABLE (review finding R1): a
+ *   value or body that does not parse, no positive `updatedAt` of its own (the
+ *   row's time_updated says when the row was written, not how fresh the prices
+ *   are), or no usable rate card (usableTable). Such a catalogue must not
+ *   displace a working models.json, nor end the reading of the next key, so
+ *   its errors are caught here.
+ * - { table, updatedAt, path } otherwise.
+ */
+function readCatalogRow(db, dbPath, key) {
+  const path = `${dbPath}#kv:${key}`;
+  const ignored = (why) => ({ ignored: `${path}: ${why}` });
+  try {
+    const row = db.prepare("SELECT value FROM kv WHERE key = ?").get(key);
     if (!row) return null;
     if (typeof row.value !== "string") return ignored("the catalogue value is not text");
     const value = JSON.parse(row.value);
@@ -188,13 +227,9 @@ function readCatalog(dbPath) {
     if (!body || typeof body !== "object" || Array.isArray(body)) return ignored("the catalogue body is not a table");
     const table = fromCatalog(body);
     if (!usableTable(table)) return ignored("no usable rate card");
-    return { table, updatedAt: value.updatedAt, path: `${dbPath}#kv:${CATALOG_KEY}` };
+    return { table, updatedAt: value.updatedAt, path };
   } catch (err) {
     return ignored(`cannot read the catalogue: ${err.message}`);
-  } finally {
-    try {
-      db?.close();
-    } catch {}
   }
 }
 
@@ -220,7 +255,8 @@ function fromCatalog(body) {
 const WRITE_TTLS = ["5m", "30m", "1h", "12h"];
 
 /**
- * A models.dev v3 catalogue `cost` in models.json's flat shape
+ * A models.dev catalogue `cost`, of the same shape under both CATALOG_KEYS, in
+ * models.json's flat shape
  * ({input, output, cache_read?, cache_write?, tiers?}), or null when it has no
  * text input and output price or holds a rate that is not a number — a table
  * miss, like an entry without a cost.
