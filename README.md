@@ -65,60 +65,85 @@ device without Junie, set `enabled` to `false`, or `doctor` fails on the missing
   `pricing-overrides.json` at the rates of the undated names.
 * **Other fields.** `project` is the repository root of the session's project directory, `git_branch` is empty, `agent`
   is the agent's name and `is_sidechain` is true for every agent but the main one. Junie's own cost figure is not
-  stored. A Junie home holds the login in `.junie/secure_credentials.json`, so keep a copy of one private. ## The Codex
-  source The agent reads Codex's sessions in `~/.codex/sessions` (`sources.codex.root`). `enabled` and `billing`
-  (default `free`) are set under `sources.codex`. On a device without Codex, set `enabled` to `false`, or `doctor` fails
-  on the missing directory. * **Where.** `<YYYY>/<MM>/<DD>/rollout-*.jsonl`, one file per session and per subagent, one
-  event per `token_usage_record` line, which is one API response. Only what was added since the last run is read, and a
-  line still being written is left for the next. A record takes its model and session fields from lines before it, so
-  the agent keeps them per file in its store for a run that starts further on. * **Key.** `session_id` is the record's
-  `session_id` and `message_id` its `response_id`. A record without a `response_id` is not recorded, and `doctor` counts
-  it. * **`token_count` lines are ignored.** They carry the same counts as the records, but repeat and have no id. *
-  **Tokens.** `cached_input_tokens` → `cache_read_tokens`, `cache_write_input_tokens` → `cache_write_5m_tokens` (Codex
+  stored.
+
+A Junie home holds the login in `.junie/secure_credentials.json`, so keep a copy of one private.
+
+## The Codex source
+
+The agent reads Codex's sessions in `~/.codex/sessions` (`sources.codex.root`). `enabled` and `billing` (default
+`free`) are set under `sources.codex`. On a device without Codex, set `enabled` to `false`, or `doctor` fails on the
+missing directory.
+
+* **Where.** `<YYYY>/<MM>/<DD>/rollout-*.jsonl`, one file per session and per subagent, one event per
+  `token_usage_record` line, which is one API response. Only what was added since the last run is read, and a line
+  still being written is left for the next. A record takes its model and session fields from lines before it, so the
+  agent keeps them per file in its store for a run that starts further on.
+* **Key.** `session_id` is the record's `session_id` and `message_id` its `response_id`. A record without a
+  `response_id` is not recorded, and `doctor` counts it.
+* **`token_count` lines are ignored.** They carry the same counts as the records, but repeat and have no id.
+* **Tokens.** `cached_input_tokens` → `cache_read_tokens`, `cache_write_input_tokens` → `cache_write_5m_tokens` (Codex
   reports no TTL), and `input_tokens` is Codex's `input_tokens` without both. `reasoning_output_tokens` →
   `reasoning_tokens`, and `output_tokens` is Codex's `output_tokens` without it. Neither goes below 0,
-  `cache_write_1h_tokens` is 0, and a missing counter is 0. * **Time.** The `timestamp` of the record's line. *
-  **Provider and model.** The provider is the `model_provider` of the file's first `session_meta`. The model is that of
-  the last `turn_context` before the record, with `-fast` appended when the last `thread_settings_applied` before it has
-  the `priority` service tier, which is how OpenCode names that tier. * **Other fields.** From the file's first
-  `session_meta`: `project` is the repository root of its `cwd`, `git_branch` its branch, and `agent` its `source`
-  (`cli`, `exec` or `vscode`), or for a subagent the subagent's role. `is_sidechain` is true when the record's
-  `thread_id` differs from its `session_id`. Known limits: * Codex reported no cache write in any session seen. They are
-  taken to be part of `input_tokens`, as cache reads are. If they are not, the input is undercounted by that many
-  tokens, and no check shows it. * A rejected request or a compaction was not seen. One that writes a
-  `token_usage_record` is recorded like any other, and one that writes none is not visible to the agent. * Whether Codex
-  deletes rollout files is not known. A file deleted before a sync has read it loses what was not read. * Only the
-  `default` and `priority` tiers were seen. A turn on another tier is recorded under its base model. * Codex was not
-  seen to make hard links. A rollout file reached through hard links under more than one path is read again from its
-  start when a later run reads it by another of them. Nothing is counted twice, though its events may move to the
-  project of the other path. * Sessions that Codex has archived out of `sessions` are not read, and `CODEX_HOME` is not
-  honoured: set `sources.codex.root` instead. A Codex home holds the login in `.codex/auth.json`, so keep a copy of one
-  private. ## The Antigravity source The agent reads Antigravity CLI (`agy`) in `~/.gemini/antigravity-cli`
-  (`sources.antigravity.root`). `enabled` and `billing` (default `free`) are set under `sources.antigravity`. On a
-  device without Antigravity CLI, set `enabled` to `false`, or `doctor` fails on the missing directory. The usage is in
-  protobuf messages whose schema Google does not publish. The agent decodes them itself, with field numbers read from
-  the `agy` 1.5.23 binary, so any release can break the reading. `doctor`'s `antigravity conversations` check shows such
-  a change: it fails when a row with token counters lacks a model name, a `response_id` or a step time, and when most
-  model calls have no token counters. * **Where.** `conversations/<conversation id>.db`, one SQLite database per
-  conversation: one event per row of `gen_metadata` that holds a token counter, with its time from the `steps` table.
-  `conversation_summaries.db` gives each conversation's workspace and last change. Every database is opened read-only,
-  so a running `agy` is not disturbed. A conversation is read again in full when its `last_modified_time` has changed,
-  and on every run when it is not in the summaries. * **Key.** `session_id` is the conversation id and `message_id` the
-  row's `response_id`. A row without a `response_id` is not recorded, and `doctor` counts it as a failure. A row without
-  a token counter, such as a rejected request or a generation left unfinished, is not usage. * **Tokens.**
-  `input_tokens` → `input_tokens`, as reported: it excludes the cache reads. `cache_read_tokens` → `cache_read_tokens`,
-  `cache_write_tokens` → `cache_write_5m_tokens` (Antigravity reports no TTL), `thinking_output_tokens` →
-  `reasoning_tokens`, and `output_tokens` is Antigravity's `output_tokens` without the thinking, not below 0.
-  `cache_write_1h_tokens` is 0, and a missing counter is 0. * **Time.** The creation time of the step that the row's
-  `last_step_index` names, else of the conversation's first step. A row in a conversation without either gives no event.
-  * **Provider and model.** The model is the name in the row without the effort at its end, one of `-none`, `-low`,
+  `cache_write_1h_tokens` is 0, and a missing counter is 0.
+* **Time.** The `timestamp` of the record's line.
+* **Provider and model.** The provider is the `model_provider` of the file's first `session_meta`. The model is that of
+  the last `turn_context` before the record, with `-fast` appended when the last `thread_settings_applied` before it
+  has the `priority` service tier, which is how OpenCode names that tier.
+* **Other fields.** From the file's first `session_meta`: `project` is the repository root of its `cwd`, `git_branch`
+  its branch, and `agent` its `source` (`cli`, `exec` or `vscode`), or for a subagent the subagent's role.
+  `is_sidechain` is true when the record's `thread_id` differs from its `session_id`.
+
+Known limits:
+
+* Codex reported no cache write in any session seen. They are taken to be part of `input_tokens`, as cache reads are.
+  If they are not, the input is undercounted by that many tokens, and no check shows it.
+* A rejected request or a compaction was not seen. One that writes a `token_usage_record` is recorded like any other,
+  and one that writes none is not visible to the agent.
+* Whether Codex deletes rollout files is not known. A file deleted before a sync has read it loses what was not read.
+* Only the `default` and `priority` tiers were seen. A turn on another tier is recorded under its base model.
+* Codex was not seen to make hard links. A rollout file reached through hard links under more than one path is read
+  again from its start when a later run reads it by another of them. Nothing is counted twice, though its events may
+  move to the project of the other path.
+* Sessions that Codex has archived out of `sessions` are not read, and `CODEX_HOME` is not honoured: set
+  `sources.codex.root` instead.
+
+A Codex home holds the login in `.codex/auth.json`, so keep a copy of one private.
+
+## The Antigravity source
+
+The agent reads Antigravity CLI (`agy`) in `~/.gemini/antigravity-cli` (`sources.antigravity.root`). `enabled` and
+`billing` (default `free`) are set under `sources.antigravity`. On a device without Antigravity CLI, set `enabled` to
+`false`, or `doctor` fails on the missing directory.
+
+The usage is in protobuf messages whose schema Google does not publish. The agent decodes them itself, with field
+numbers read from the `agy` 1.5.23 binary, so any release can break the reading. `doctor`'s `antigravity
+conversations` check shows such a change: it fails when a row with token counters lacks a model name, a `response_id`
+or a step time, and when most model calls have no token counters.
+
+* **Where.** `conversations/<conversation id>.db`, one SQLite database per conversation: one event per row of
+  `gen_metadata` that holds a token counter, with its time from the `steps` table. `conversation_summaries.db` gives
+  each conversation's workspace and last change. Every database is opened read-only, so a running `agy` is not
+  disturbed. A conversation is read again in full when its `last_modified_time` has changed, and on every run when it
+  is not in the summaries.
+* **Key.** `session_id` is the conversation id and `message_id` the row's `response_id`. A row without a `response_id`
+  is not recorded, and `doctor` counts it as a failure. A row without a token counter, such as a rejected request or a
+  generation left unfinished, is not usage.
+* **Tokens.** `input_tokens` → `input_tokens`, as reported: it excludes the cache reads. `cache_read_tokens` →
+  `cache_read_tokens`, `cache_write_tokens` → `cache_write_5m_tokens` (Antigravity reports no TTL),
+  `thinking_output_tokens` → `reasoning_tokens`, and `output_tokens` is Antigravity's `output_tokens` without the
+  thinking, not below 0. `cache_write_1h_tokens` is 0, and a missing counter is 0.
+* **Time.** The creation time of the step that the row's `last_step_index` names, else of the conversation's first
+  step. A row in a conversation without either gives no event.
+* **Provider and model.** The model is the name in the row without the effort at its end, one of `-none`, `-low`,
   `-medium`, `-high`, `-xhigh` and `-max`, so `claude-sonnet-5-5-low` is recorded as `claude-sonnet-5-5`. The provider
-  follows from that model as for Junie, and the event is priced under them. * **Other fields.** `project` is the
-  repository root of the first `file://` URI of the conversation's `workspace_uris`, or empty without one. `git_branch`
-  is empty. A generation with a `parent_cascade_id` that is a text and not empty is a subagent's: `is_sidechain` is true
-  and `agent` is its `subagent_type`, empty where that is missing or not usable. Its `session_id` stays the id of its
-  own conversation, so it is a session of its own. Any other generation, one whose `parent_cascade_id` is empty or does
-  not decode as text included, is a main conversation's: `agent` is empty and `is_sidechain` false.
+  follows from that model as for Junie, and the event is priced under them.
+* **Other fields.** `project` is the repository root of the first `file://` URI of the conversation's `workspace_uris`,
+  or empty without one. `git_branch` is empty. A generation with a `parent_cascade_id` that is a text and not empty is a
+  subagent's: `is_sidechain` is true and `agent` is its `subagent_type`, empty where that is missing or not usable. Its
+  `session_id` stays the id of its own conversation, so it is a session of its own. Any other generation, one whose
+  `parent_cascade_id` is empty or does not decode as text included, is a main conversation's: `agent` is empty and
+  `is_sidechain` false.
 
 Events stored before the agent read subagents and removed the effort are put right by one `harness-usage backfill`,
 after `harness-usage backfill --dry-run` has shown no event as new. A subagent's event keeps its valuation, unless its
