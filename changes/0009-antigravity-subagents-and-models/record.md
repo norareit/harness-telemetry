@@ -34,5 +34,10 @@ timestamp: 2026-12-07T17:12:46Z
   the desktop client, one that started a subagent and one of two generations on a Claude model, which confirmed the
   format, and updated what is stored now to the six Claude events and two subagents the store holds. The status is
   `draft`
+- 2026-12-12T17:13:31Z [Junie, openai/gpt-6.2-sol] as the spec-reviewer, Reviewed the spec and record at bce44c7 as a
+  delta from e5e0abb. Findings F3 and F7 to F15, in
+  .reviews/0009-antigravity-subagents-and-models/spec-review-2026-12-12T171251Z-openai-gpt-6.2-sol.md. Did not
+  independently check the Antigravity CLI observations, subscription, model menu and effort list, cache or subagent
+  behavior, GPT or Orchestrator behavior, the dated catalogues, or the reported store contents and doctor result.
 
 ## Amendments
