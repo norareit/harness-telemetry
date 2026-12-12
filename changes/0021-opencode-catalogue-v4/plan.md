@@ -67,9 +67,9 @@ taken.
 
 - [x] At the commit of the tests, `npm test` in `agent/` fails only in tests that this unit adds or changes, and the
   cases with the v3 row alone fail only where they assert that a reason names the key
-- [ ] At the last commit, `npm test` in `agent/` passes. The suite had 611 passing tests before the unit
-- [ ] `grep -rn "models-dev:v3" agent/src README.md` shows no place that names the v3 key as the only one
-- [ ] `npm run check-changes` passes
+- [x] At the last commit, `npm test` in `agent/` passes. The suite had 611 passing tests before the unit
+- [x] `grep -rn "models-dev:v3" agent/src README.md` shows no place that names the v3 key as the only one
+- [x] `npm run check-changes` passes
 
 ## Commit Points
 
