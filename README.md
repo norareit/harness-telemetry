@@ -50,9 +50,10 @@ device without Junie, set `enabled` to `false`, or `doctor` fails on the missing
 * **Where.** `<session>/events.jsonl`, one event per entry of the `modelUsage` of each LLM response in it. The
   session's creation time and project directory come from its `summary.json`, and from `index.jsonl` when it has none.
   A session that has neither yet is left for a later run. Only what was added since the last run is read, and a line
-  still being written is left for the next.
+  still being written is left for the next. The resume point is kept under the real path of `events.jsonl`.
 * **Key.** `session_id` is the session directory's name, and `message_id` is `<byte offset of the line>:<index of the
-  entry>`, as a response has no id of its own.
+  entry>`, as a response has no id of its own. A session reached through a symlink has the name of the directory the
+  link leads to, or the link's own when that directory is not named as a session.
 * **Tokens.** `inputTokens` → `input_tokens`, `cacheInputTokens` → `cache_read_tokens`, `cacheCreateTokens` →
   `cache_write_5m_tokens` (Junie reports no TTL), `outputTokens` → `output_tokens`. `reasoning_tokens` and
   `cache_write_1h_tokens` are 0, and a missing counter is 0.

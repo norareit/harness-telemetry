@@ -16,8 +16,8 @@
 // not stored. It routes every model through its own provider, so the provider
 // is the model's vendor, read from the name.
 
-import { lstat, readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { lstat, readdir, readFile, realpath } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { fileInHome, homeEvents, inputsFor, listInput, wellFormed } from "../homes.js";
 import { projectRootOf } from "../project.js";
 import { NO_CURSORS, readAppendedLines } from "./appended-lines.js";
@@ -105,12 +105,16 @@ function responseEvents(record, { sessionId, offset, projectDir }) {
 
 /**
  * Every session directory under a sessions root, as `{ sessionId, dir,
- * eventsPath, fileId }` in readdir order, each once however many paths, through
- * symlinks or hard links, lead to its events.jsonl. Of those paths, one reached
- * without a symlink is kept, so that a file keeps the path its cursor is stored
- * under. `fileId` is the device and inode of events.jsonl, and both are null for
- * a session without one, which has nothing to read but may have a summary. A
- * missing root is empty, not an error. Shared with `doctor`.
+ * eventsPath, realPath, fileId }` in readdir order, each once however many
+ * paths, through symlinks or hard links, lead to its events.jsonl. Of those
+ * paths, one reached without a symlink is kept. `sessionId` is the name of the
+ * directory the entry leads to, or the entry's own when that directory is not
+ * named as a session. `realPath` is the real path of events.jsonl, which its
+ * cursor is stored under, so that a renamed or replaced link does not lose it.
+ * `fileId` is the device and inode of events.jsonl. It, `eventsPath` and
+ * `realPath` are null for a session without one, which has nothing to read but
+ * may have a summary. A missing root is empty, not an error. Shared with
+ * `doctor`.
  */
 export async function listSessions(root) {
   let entries;
@@ -130,16 +134,30 @@ export async function listSessions(root) {
   return [...byIdentity.values()].map((listed) => listed.session);
 }
 
+// A directory that only a link can have named otherwise than a session keeps the
+// link's name, the only id it has.
+function sessionIdOf(entryName, realName) {
+  return /^session-./.test(realName) ? realName : entryName;
+}
+
 // One entry of a sessions root, with what tells two paths to it apart, or null
 // for a link that leads nowhere.
 async function listedSession(root, entry) {
   const dir = join(root, entry.name);
-  const session = { sessionId: entry.name, dir, eventsPath: null, fileId: null };
+  let realDir;
+  try {
+    realDir = await realpath(dir);
+  } catch {
+    return null;
+  }
+  const sessionId = sessionIdOf(entry.name, basename(realDir));
+  const session = { sessionId, dir, eventsPath: null, realPath: null, fileId: null };
   const log = join(dir, "events.jsonl");
   try {
     const fileId = await fileIdentity(log);
     const viaLink = entry.isSymbolicLink() || (await lstat(log)).isSymbolicLink();
-    return { session: { ...session, eventsPath: log, fileId }, viaLink, identity: fileId };
+    const realPath = await realpath(log);
+    return { session: { ...session, eventsPath: log, realPath, fileId }, viaLink, identity: fileId };
   } catch {
     // No events.jsonl, or a directory that cannot be entered.
   }
@@ -237,12 +255,12 @@ async function* sessionEvents({ store, full, session, index, input, detectRoot }
 /** The sessions with an events.jsonl to read for one input of `inputsFor`. */
 export function sessionsOf(input) {
   const logged = async (root) => (await listSessions(root)).filter((session) => session.eventsPath);
-  return listInput(input, logged, (session) => session.eventsPath);
+  return listInput(input, logged, (session) => session.realPath);
 }
 
 // The events of the complete lines added to a session's events.jsonl.
 async function* newEvents({ store, full, session, meta }) {
-  for await (const { line, offset, complete } of readAppendedLines({ store, path: session.eventsPath, full })) {
+  for await (const { line, offset, complete } of readAppendedLines({ store, path: session.realPath, full })) {
     if (!complete) continue;
     yield* parseResponseLine(line, { sessionId: session.sessionId, offset, ...meta }) ?? [];
   }
