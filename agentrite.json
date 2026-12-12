@@ -6,7 +6,7 @@
   "bell": true,
   "modelServer": true,
   "standards": "node_modules/agentrite/standards.md",
-  "orchestrator": "node_modules/agentrite/orchestrator.json",
+  "orchestrator": "orchestrator.json",
   "roles": {
     "specifier": "node_modules/agentrite/roles/specifier.md",
     "planner": "node_modules/agentrite/roles/planner.md",
