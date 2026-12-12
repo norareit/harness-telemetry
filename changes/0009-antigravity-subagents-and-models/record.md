@@ -26,5 +26,13 @@ timestamp: 2026-12-07T17:12:46Z
   billable events passes again: recorded the four events stored now, added requirements 8 and 9 on the rate card of a
   name with an effort and on the stored events, decided how such a name resolves and that the first sync puts the stored
   events right, and added two known limits. The status is `draft`
+- 2026-12-12T17:09:48Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, checked the spec against what was
+  implemented since its last revision, at the maintainer's request, and revised it with their decisions: a subagent is a
+  run of its own with its type as the role, as unit 0012 asks of every event (requirements 1, 2 and 6), a subagent's
+  event that moves under its root keeps its stored project and valuation (requirement 10), and the archive does not
+  bring the old event back (requirement 11). Took in the evidence of two agy 1.5.30 conversations run for the check on
+  the desktop client, one that started a subagent and one of two generations on a Claude model, which confirmed the
+  format, and updated what is stored now to the six Claude events and two subagents the store holds. The status is
+  `draft`
 
 ## Amendments

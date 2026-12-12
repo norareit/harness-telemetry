@@ -11,6 +11,10 @@ that started one subagent and two conversations on Claude Sonnet 5.5, one of a s
 `agy` offered Gemini 4 Neon, Carbon and Hydrogen, three "Orchestrator" models, and Claude Opus 5.5 and Claude
 Sonnet 5.5, each Claude model at the efforts Low, Medium and High. It offered no GPT model.
 
+On 2026-12-12, with `agy` 1.5.30 on the same client, the specifier ran a conversation that started one subagent and a
+Claude Sonnet 5.5 conversation of two generations. `agy` offered the same models, and the databases were laid out as
+this Context describes, with the one difference named under "What a Claude generation writes".
+
 ### What a subagent writes
 
 * A subagent has a conversation database of its own, and a row of its own in `conversation_summaries.db`, with the
@@ -27,6 +31,10 @@ Unit 0003's reader records a subagent's generations as a conversation of their o
 `session_id`, with `agent` null and `is_sidechain` false. The dashboard's table of sessions then shows the subagent as
 a session of its own, apart from the conversation that started it.
 
+Since unit 0012 every event also carries a `run`, a main session or one subagent of it, and the `role` the run was
+started in. The reader records every Antigravity generation with `run` the id of its conversation and `role` null, a
+subagent's too.
+
 ### What a Claude generation writes
 
 * The same `ModelUsageStats` as a Gemini generation, with the model's name in field 19, a `response_id`, and the same
@@ -35,7 +43,8 @@ a session of its own, apart from the conversation that started it.
   a session at Gemini 4 Neon (Low) writes `gemini-4-neon`
 * `input_tokens` does not include the cache reads, as for Gemini. The three generations of one conversation had 6,398,
   568 and 491 input tokens beside 8,754, 14,874 and 15,241 cache reads, while a first generation without cache had
-  15,154 input tokens
+  15,154 input tokens. With `agy` 1.5.30 a first generation read from the cache too: the two generations of one
+  conversation had 15,089 and 584 input tokens beside 8,754 and 23,557 cache reads
 * `cache_write_tokens` and `thinking_output_tokens` were absent in every one
 * `api_provider` is 26, against 24 for Gemini, and the entries `used_claude` and `used_non_gemini_model` of field 20
   are `true`
@@ -46,57 +55,89 @@ at $0.
 
 ### What is stored now
 
-On 2026-12-11 the agent's store held four such events, from the two Claude conversations of the spec review: one
-of one generation and one of three, all with model `claude-sonnet-5-5-low`, `billing` `free` and `priced_by` `none`.
-They are the only events on which `doctor`'s check "no unpriced billable events" fails. Its hint, to add an entry to
-`pricing-overrides.json` and run `harness-usage reprice --unpriced-only`, would price them under the name with the
-effort. The databases of both conversations are still in the Antigravity home.
+On 2026-12-12 the agent's store held six such events, from three Claude conversations: the two of the spec review, of
+one generation and of three, and the one of that day, of two. All have model `claude-sonnet-5-5-low`, `billing`
+`free` and `priced_by` `none`. They are the only events with tokens on which `doctor`'s check "no unpriced billable
+events" fails. Its hint, to add an entry to `pricing-overrides.json` and run `harness-usage reprice
+--unpriced-only`, would price them under the name with the effort.
 
-The price table of that day lists `anthropic/claude-sonnet-5-5` and `anthropic/claude-opus-5-5`, the two Claude
-models `agy` offers, under the names without the effort. Neither `pricing-overrides.json` nor the table has a name
-with an effort.
+The store also held the events of two subagents, each under the subagent's own id: one generation from the spec
+review and three from 2026-12-12, all of `gemini-4-neon` and priced by the table. The databases of all five
+conversations are still in the Antigravity home.
+
+The price table of 2026-12-11 and that of 2026-12-12 list `anthropic/claude-sonnet-5-5` and
+`anthropic/claude-opus-5-5`, the two Claude models `agy` offers, under the names without the effort. Neither
+`pricing-overrides.json` nor the table has a name with an effort.
 
 A sync skips a conversation whose row in `conversation_summaries.db` has not changed since the last sync, so a
 conversation read before the change is not read again by a sync that only follows the watermarks.
+
+### What a stored event keeps
+
+An event is stored under its key: its harness, `session_id` and `message_id`. Two rules hold by that key. Since unit
+0006 a re-read keeps the `project` of the stored event, so that a project put right by hand is not moved back. Since
+plan 004 a re-read keeps the stored valuation, its cost, rate card, `priced_by` and `priced_at`, as long as the
+pricing inputs are those of the stored event, which are its provider, model, billing and token counts. An event that
+is read under another key than before has no stored event, and gets neither.
+
+The archive of events is appended to and never shortened by a sync: a line whose source data changed is followed by a
+newer line of the same key, and `restore-archive` and `compact-archive` take the last line of each key. The archive
+already holds the two subagents' events under the subagents' own ids. Nothing in the agent removes a stored event
+today, from the store, the archive or Postgres.
 
 ## Requirements
 
 1. A generation of a subagent is recorded with `session_id` the `root_cascade_id` of the generation, `agent` its
    `subagent_type`, and `is_sidechain` true. A generation is a subagent's when its `root_cascade_id` is set and differs
-   from the id of its own conversation. Without `subagent_type`, `agent` is null.
+   from the id of its own conversation. Without `subagent_type`, `agent` is null. Its `run` is the id of its own
+   conversation and its `role` its `subagent_type`, null without one.
 2. A generation without `root_cascade_id`, or with its own conversation's id there, is recorded as unit 0003 records
-   it.
+   it, with `run` the id of its conversation and `role` null.
 3. The model of a generation is the name in the row with the effort that `agy` appends removed, as `claude-sonnet-5-5`
    for `claude-sonnet-5-5-low`. The efforts are those `agy` takes: `none`, `low`, `medium`, `high`, `xhigh` and `max`.
    The provider is derived from that model, by the rule of unit 0003.
 4. After the first sync with the change, each generation is in the ledger once, as requirements 1 to 3 say. Events
    recorded before the change, under a subagent's own id or with the effort in the model's name, are not left beside
-   them. This holds in the agent's own store and in the Postgres sink, and for a conversation read before the change
-   whose row in `conversation_summaries.db` has not changed since.
+   them, and neither are the counterfactual scenario rows of an event that is not left. This holds in the agent's own
+   store and in the Postgres sink, and for a conversation read before the change whose row in
+   `conversation_summaries.db` has not changed since.
 5. The token mapping of unit 0003 holds unchanged for a model other than Gemini.
 6. The README's section on the Antigravity source describes subagents and models other than Gemini as requirements 1
-   to 3 do, and states the known limits of this unit in place of the two it lifts.
+   to 3 do, and states the known limits of this unit in place of the two it lifts. Its section on runs and reads
+   states the run and the role of an Antigravity subagent as requirement 1 does.
 7. The reader is covered by unit tests on databases built by the tests, with a subagent's conversation, a subagent of
-   a subagent, and a Claude generation, that touch no real home and pass with an empty `HOME`. Before the change is
-   put to use, a sync of a copy of a real Antigravity home that holds a subagent and a Claude conversation files the
-   subagent's events under the conversation that started it, and `doctor` reports no unpriced Antigravity event.
+   a subagent, and a Claude generation, that touch no real home and pass with an empty `HOME`. Tests of the same kind
+   cover requirements 10 and 11: a subagent's event stored before the change keeps its project and its valuation
+   under the new key, and a store restored from the archive holds it once. Before the change is put to use, a sync of
+   a copy of a real Antigravity home that holds a subagent and a Claude conversation files the subagent's events under
+   the conversation that started it, and `doctor` reports no unpriced Antigravity event.
 8. A generation whose name carries an effort is priced at ingest with the rate card of its provider and the model of
    requirement 3, from `pricing-overrides.json` where it has one, else from the price table, as any event is. With the
    price table of 2026-12-11, a generation of `claude-sonnet-5-5-low`, `-medium` or `-high` carries the rate card of
    `anthropic/claude-sonnet-5-5`, and one of `claude-opus-5-5` at any effort that of `anthropic/claude-opus-5-5`, with
    `priced_by` `table`.
-9. The four events of "What is stored now" are, after the first sync with the change, stored with model
+9. The six Claude events of "What is stored now" are, after the first sync with the change, stored with model
    `claude-sonnet-5-5` and the rate card of requirement 8, once each and under their own keys, in the agent's store
    and in Postgres, and `doctor`'s check "no unpriced billable events" passes on that store. Before the change is put
    to use, this is shown by a sync with the change of a copy of the agent's store and of the Antigravity home. On the
    live installation it follows from the first sync once the change is put to use, without an entry in
    `pricing-overrides.json` and without `reprice`.
+10. A subagent's event that was stored before the change under the subagent's own id is, under its new key, stored
+    with the `project` of that stored event. It also carries that event's valuation, its cost, rate card, `priced_by`
+    and `priced_at`, when its pricing inputs are those of the stored event. When they differ, as for a subagent of a
+    Claude model whose name loses its effort, it is priced at that sync by requirement 8. This holds in the agent's
+    store and in Postgres.
+11. After the first sync with the change, a store restored from the archive with `restore-archive` holds each
+    generation once, under the key requirements 1 to 3 give it, and no event under a subagent's own id whose
+    generation the archive holds under its root. This holds before and after `compact-archive`. No generation that
+    the archive held before the change is lost from it.
 
 ## Decisions
 
 * **The usage supported.** The maintainer's `agy` on the desktop client and in AgentRite sandbox homes, in the format
-  of `agy` 1.5.28 that the Context records, with subagents started by `invoke_subagent` and the Claude models `agy`
-  offers. A later release that lays the data out otherwise is detected by unit 0003's `doctor` check as far as that
+  of `agy` 1.5.28 and 1.5.30 that the Context records, with subagents started by `invoke_subagent` and the Claude
+  models `agy` offers. A later release that lays the data out otherwise is detected by unit 0003's `doctor` check as far
+  as that
   check reaches, and not beyond it (see the known limits).
 * **A subagent is filed under the root conversation, not its parent.** For a subagent started by the main agent the
   two are the same. For one started by another subagent, the root is the conversation the user started, and the
@@ -107,6 +148,12 @@ conversation read before the change is not read again by a sync that only follow
 * **`agent` is the subagent's type.** It is the one thing the data says of the subagent, and the Codex source records
   a subagent's role there too. Two subagents of the same type are not told apart, which does not change the cost of a
   session.
+* **A subagent is a run of its own, with its type as the role.** Unit 0012 defines a run as a main session or one
+  subagent of it, and the Codex source records a subagent with its own id as `run` and its role as `role`. The
+  figures on runs, as the tokens of a run's first call per role, then hold for an Antigravity subagent as for any
+  other. Giving a subagent the root conversation as its `run` and no role was rejected: its calls would count as
+  later calls of the main run, and the first call of the subagent, which is what those figures are for, would not be
+  seen.
 * **The effort is removed from the model's name.** The price table keys on the model, and the effort changes the
   number of tokens, not the price per token. Recorded with the effort, every Claude generation is unpriced and costed
   at $0. Removing only the efforts `agy` takes, and only at the end of the name, leaves a name that carries no effort,
@@ -116,6 +163,17 @@ conversation read before the change is not read again by a sync that only follow
   the old event would count the generation twice. An event whose model loses its effort keeps its key and is updated
   as any re-read event whose pricing inputs changed. Leaving the old events, as there were few, was rejected: subagents
   run in every conversation that uses them, and the count grows until the change is in use.
+* **A subagent's event that moves keeps what was stored of it.** It is the same generation under another key, so the
+  rules that hold by the key hold for it: the project is set once, when the event is first stored (unit 0006), and an
+  event is valued once (plan 004). Deriving the project and pricing the event anew at the first sync was rejected: it
+  would move an event back to a project that was put right by hand, and it would value a past generation at the price
+  table of a later day, which the freeze exists to prevent. An event whose pricing inputs changed is priced again
+  under either rule, so a subagent of a Claude model, stored unpriced with the effort, is priced at that sync.
+* **The archive does not bring a removed event back.** `restore-archive` followed by a sync is the documented way to
+  rebuild a lost store, and with the subagents' old lines left as they are it would restore each of their generations
+  a second time, under the subagent's own id, which no sync would then remove. Recording that as a known limit was
+  rejected: the double count would come back on exactly the day the store is rebuilt, when nobody looks for it. How
+  the archive says that an event is gone is left to the plan, within requirement 11.
 * **An effort-suffixed Claude name resolves to the rate card of the name without the effort.** The source removes the
   effort (requirement 3), and the event is then priced as any other, by `anthropic/<model>` (requirement 8). Two
   alternatives were rejected:
@@ -131,7 +189,7 @@ conversation read before the change is not read again by a sync that only follow
   model, so it finds no rate card for a name with the effort, and it cannot file a subagent under its root. A
   conversation read before the change is therefore read again by the first sync with the change (requirement 4),
   which renames the model and prices the event as a re-read event whose pricing inputs changed. That re-read covers
-  the four events of "What is stored now" (requirement 9) and any stored subagent alike.
+  the six Claude events of "What is stored now" (requirement 9) and any stored subagent alike.
 * **A model other than Gemini is priced at the price table's rate for its provider.** The source's `billing`, `free`
   by default, applies to it as to a Gemini generation: the quota of the subscription covers both.
 * **Known limits.**
@@ -155,6 +213,7 @@ conversation read before the change is not read again by a sync that only follow
 * Telling two subagents of the same type apart
 * The steps or the messages of a subagent, as `send_message`
 * A price for the efforts of a model
+* Recording what an Antigravity run reads
 * A change to `doctor`'s check "no unpriced billable events" or to its hint
 * Putting right a stored event whose conversation is no longer in the home
 
@@ -167,18 +226,21 @@ unit 0003 and are named as such:
    unit 0003
 2. What one event is: one generation, as in unit 0003. A subagent's usage is not repeated in its parent's database
 3. Records that differ for one request: unit 0003
-4. Identity: requirements 1, 2 and 4, and the decisions on filing under the root and on stored events. The key comes
-   from the row and its root, so a re-read and a `backfill` give the same keys
+4. Identity: requirements 1, 2, 4 and 11, and the decisions on filing under the root, on stored events and on the
+   archive. The key comes from the row and its root, so a re-read and a `backfill` give the same keys
 5. Token mapping: requirement 5, "What a Claude generation writes", and the known limit on Claude cache writes
 6. Records that are not usage: unit 0003
 7. Provider and model: requirement 3, and the decisions on the effort and on how an effort-suffixed Claude name
    resolves. `agy`'s own cost figure: none was seen
 8. Billing and price: requirement 8, and the decisions on how an effort-suffixed Claude name resolves and on pricing
    a model other than Gemini. Priced once at ingest; the events stored before the change are priced by the re-read of
-   requirements 4 and 9. A model the table lacks is filled in `pricing-overrides.json`, as for the other sources
+   requirements 4 and 9, and a subagent's event that moves keeps its valuation (requirement 10). A model the table
+   lacks is filled in `pricing-overrides.json`, as for the other sources
 9. Timestamp: unit 0003. A subagent's steps are in its own database
-10. Project: unit 0003. A subagent's summary row holds the workspace of the conversation that started it
-11. Agent and sidechain: requirement 1 and the decision on the subagent's type
+10. Project: unit 0003. A subagent's summary row holds the workspace of the conversation that started it. A
+    subagent's event that moves keeps its stored project (requirement 10)
+11. Agent and sidechain: requirement 1 and the decision on the subagent's type. Run and role: requirements 1 and 2
+    and the decision on a subagent as a run
 12. Incremental reading: unit 0003. A subagent has its own row in `conversation_summaries.db`, so its own watermark.
     The first sync with the change reads again the conversations already read (requirement 4 and the decision on
     putting right the stored events)
@@ -194,7 +256,7 @@ unit 0003 and are named as such:
     (requirement 9), and shows a model whose name requirement 3 does not map to a priced one. Beyond the request 1
     would count the subagents
 19. Configuration: unit 0003. Nothing is added
-20. Tests and verification: requirements 7 and 9
+20. Tests and verification: requirements 7 and 9, with the tests of requirements 10 and 11
 21. README: requirement 6
 
 ## Beyond the request
