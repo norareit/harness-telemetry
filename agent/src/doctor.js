@@ -925,20 +925,25 @@ function wordUnlistedHome({ home, events }) {
 const notInHome = (path) => `skipped, not a file inside its home: ${path}`;
 const cannotRead = (path, error) => `cannot read ${path}: ${error.message}`;
 
+// Why one file of a home is skipped, or null once `read` has read it. `readPath`
+// is the path `read` reads, and so the one checked. `path` is the name reported.
+async function skippedFile(home, { path, readPath }, read) {
+  if (!fileInHome(home, readPath)) return notInHome(path);
+  try {
+    await read();
+    return null;
+  } catch (err) {
+    return cannotRead(path, err);
+  }
+}
+
 // Reads each file of a home the way an extractor does, and names those it would
 // skip.
-async function skippedFiles(home, paths, read, checkedPathOf = (path) => path) {
+async function skippedFiles(home, paths, read) {
   const problems = [];
   for (const path of paths) {
-    if (!fileInHome(home, checkedPathOf(path))) {
-      problems.push(notInHome(path));
-      continue;
-    }
-    try {
-      await read(path);
-    } catch (err) {
-      problems.push(cannotRead(path, err));
-    }
+    const problem = await skippedFile(home, { path, readPath: path }, () => read(path));
+    if (problem) problems.push(problem);
   }
   return problems;
 }
@@ -969,15 +974,16 @@ async function summarizeJunieHome(home) {
     problems.push(`cannot list Junie sessions of ${home}: ${err.message}`);
   }
   const index = await readIndex(root, home);
-  const withLog = sessions.filter(({ eventsPath }) => eventsPath);
-  const logged = new Map(withLog.map((session) => [session.eventsPath, session]));
-  const skipped = await skippedFiles(home, logged.keys(), async (path) => {
-    const session = logged.get(path);
-    const summary = await summarizeHomeSession(session, await sessionMeta(session, index, home));
-    events += summary.events;
-    for (const model of summary.models) models.add(model);
-  }, (path) => logged.get(path).realPath);
-  return { events, models, problems: [...problems, ...skipped] };
+  for (const session of sessions.filter(({ eventsPath }) => eventsPath)) {
+    const file = { path: session.eventsPath, readPath: session.realPath };
+    const problem = await skippedFile(home, file, async () => {
+      const summary = await summarizeHomeSession(session, await sessionMeta(session, index, home));
+      events += summary.events;
+      for (const model of summary.models) models.add(model);
+    });
+    if (problem) problems.push(problem);
+  }
+  return { events, models, problems };
 }
 
 const codexHome = oncePerHome(summarizeCodexHome);

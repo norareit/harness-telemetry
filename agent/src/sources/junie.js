@@ -16,7 +16,7 @@
 // not stored. It routes every model through its own provider, so the provider
 // is the model's vendor, read from the name.
 
-import { lstat, readdir, readFile, realpath } from "node:fs/promises";
+import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { fileInHome, homeEvents, inputsFor, listInput, wellFormed } from "../homes.js";
 import { projectRootOf } from "../project.js";
@@ -143,12 +143,14 @@ function sessionIdOf(entryName, realName) {
 }
 
 // One entry of a sessions root, with what tells two paths to it apart, or null
-// for one that is no session or a link that leads nowhere.
+// for one that is no session: a link that leads nowhere or to what is no
+// directory, or a name that no session has.
 async function listedSession(root, entry) {
   const dir = join(root, entry.name);
   let realDir;
   try {
     realDir = await realpath(dir);
+    if (!(await stat(realDir)).isDirectory()) return null;
   } catch {
     return null;
   }
@@ -263,19 +265,18 @@ export function sessionsOf(input) {
 
 // An earlier release stored the resume point under the listed path, which is not
 // the real one under a relative root or behind a symlink. It is taken over while
-// there is none under the real path, so that the file is not read again.
-function takingOver(store, listedPath) {
-  return {
-    getFileCursor: (path) => store.getFileCursor(path) ?? store.getFileCursor(listedPath),
-    setFileCursor: (path, cursor) => store.setFileCursor(path, cursor),
-  };
+// there is none under the real path, so that the file is not read again, and
+// stored before the file is read: the reader stores none when nothing was added.
+function takeOverCursor(store, { eventsPath, realPath }) {
+  if (store.getFileCursor(realPath)) return;
+  const cursor = store.getFileCursor(eventsPath);
+  if (cursor) store.setFileCursor(realPath, cursor);
 }
 
 // The events of the complete lines added to a session's events.jsonl.
 async function* newEvents({ store, full, session, meta }) {
-  const cursors = takingOver(store, session.eventsPath);
-  const lines = readAppendedLines({ store: cursors, path: session.realPath, full });
-  for await (const { line, offset, complete } of lines) {
+  takeOverCursor(store, session);
+  for await (const { line, offset, complete } of readAppendedLines({ store, path: session.realPath, full })) {
     if (!complete) continue;
     yield* parseResponseLine(line, { sessionId: session.sessionId, offset, ...meta }) ?? [];
   }
