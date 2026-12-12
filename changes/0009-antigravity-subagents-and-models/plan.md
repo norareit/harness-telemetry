@@ -96,7 +96,7 @@ set out under Verification for the maintainer.
   `last_step_index`, seen with `agy` 1.5.28 and 1.5.30, and the effort at the end of a Claude model's name. Correct the
   comment of `parseGeneration` where it lists what the conversation supplies (R1, R3)
 - [x] Run `npm test` in `agent/`: everything passes. Commit the source (commit point 3) (R1, R2, R3, R4)
-- [ ] Update `README.md` (R6):
+- [x] Update `README.md` (R6):
     - "The Antigravity source", "Provider and model": the model is the name in the row without the effort at its end,
       with the six efforts and an example, and the event is priced under that name
     - "The Antigravity source", "Other fields": `git_branch` is empty. A generation with a `parent_cascade_id` is a
@@ -110,7 +110,7 @@ set out under Verification for the maintainer.
       known limits of the spec, worded for a reader of the README. The other items stay
     - "A run and its role", the Antigravity item: `run` is the conversation, a subagent's own, `role` is a subagent's
       `subagent_type`, and a main conversation has none
-- [ ] Run `npx agentrite wrap` on `README.md` and the unit's Markdown files, and commit (commit point 4) (R6)
+- [x] Run `npx agentrite wrap` on `README.md` and the unit's Markdown files, and commit (commit point 4) (R6)
 
 ## Verification
 
@@ -141,4 +141,4 @@ The `backfill --dry-run` and the `backfill` on the live store are the maintainer
 - [x] `feature-0009 Add the tests of Antigravity subagents and model efforts`: the helper and the tests, failing only
   where they cover the new behavior
 - [x] `feature-0009 Read Antigravity subagents and remove the effort from a model's name`: the source
-- [ ] `feature-0009 Describe Antigravity subagents and models`: the README
+- [x] `feature-0009 Describe Antigravity subagents and models`: the README

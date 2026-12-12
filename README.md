@@ -135,9 +135,19 @@ or a step time, and when most model calls have no token counters.
   thinking, not below 0. `cache_write_1h_tokens` is 0, and a missing counter is 0.
 * **Time.** The creation time of the step that the row's `last_step_index` names, else of the conversation's first
   step. A row in a conversation without either gives no event.
-* **Provider and model.** The model is the name in the row, and the provider follows from it as for Junie.
+* **Provider and model.** The model is the name in the row without the effort at its end, one of `-none`, `-low`,
+  `-medium`, `-high`, `-xhigh` and `-max`, so `claude-sonnet-5-5-low` is recorded as `claude-sonnet-5-5`. The provider
+  follows from that model as for Junie, and the event is priced under them.
 * **Other fields.** `project` is the repository root of the first `file://` URI of the conversation's
-  `workspace_uris`, or empty without one. `git_branch` and `agent` are empty, and `is_sidechain` is false.
+  `workspace_uris`, or empty without one. `git_branch` is empty. A generation with a `parent_cascade_id` is a
+  subagent's: `is_sidechain` is true and `agent` is its `subagent_type`, empty where that is missing or not usable. Its
+  `session_id` stays the id of its own conversation, so it is a session of its own. For any other generation, `agent` is
+  empty and `is_sidechain` false.
+
+Events stored before the agent read subagents and removed the effort are put right by one `harness-usage backfill`,
+after `harness-usage backfill --dry-run` has shown no event as new. A subagent's event keeps its valuation, unless its
+model changes too. An event whose name loses its effort is priced at the rates of that day, and so are its
+counterfactual rows where their scenario still resolves.
 
 Known limits:
 
@@ -145,8 +155,16 @@ Known limits:
   generation, and one that writes none is not visible to the agent.
 * Whether Antigravity deletes conversations is not known. A conversation deleted before a sync has read it loses what
   was not read.
-* Subagents and models other than Gemini were not seen. A subagent's generations are recorded with `agent` empty and
-  `is_sidechain` false, and a row of another model that is laid out otherwise fails the `doctor` check.
+* A conversation deleted from the Antigravity home before that backfill keeps its stored events as they are: a
+  subagent's without its type, and a Claude one under the name with the effort.
+* `agy` reports no cache write for a Claude generation, though Anthropic charges for one, so the cost of a Claude
+  generation that writes to the cache is understated.
+* A Claude model without a rate card, from the price table or `pricing-overrides.json`, stays unpriced, as for the other
+  sources.
+* A release of `agy` that renames `parent_cascade_id` records a subagent as a main conversation again, and one that
+  renames `subagent_type` leaves it without `agent` and `role`. No check shows either. No event changes its key, so
+  nothing is counted twice.
+* GPT and the "Orchestrator" models were not run.
 * A release that moves the model call itself within the row leaves no row that is recognised as a model call, and the
   `doctor` check then passes with none. Its detail gives the number of rows with a model call.
 * `doctor`'s "models priced" does not read Antigravity's databases. A model without a price shows in "no unpriced
@@ -176,7 +194,8 @@ A run is a main session or one subagent of it. Every usage event carries `run` a
 * **Codex**: `run` is the `thread_id` of the record, else its `session_id`. `role` is a subagent's `agent_role`, and a
   main session has none
 * **Junie**: `run` is the agent's `id` and `role` its name
-* **Antigravity**: `run` is the conversation and there is no role
+* **Antigravity**: `run` is the conversation, for a subagent its own. `role` is a subagent's `subagent_type`, and a main
+  conversation has none
 
 A role is what the harness records. It is not told from the prompt, so a main session of Codex or Antigravity that a
 tool starts in a role has none. An event whose transcript the harness had pruned before the first sync of this version
