@@ -109,5 +109,10 @@ timestamp: 2026-12-07T17:12:46Z
   `~/.local/share/harness-usage` and failed for that reason, not for the change. Removed that directory, which held
   nothing else, and fixed the test. `HOME=$(mktemp -d) npm test` on 47ce851, before the source change: 628 pass and 5
   fail, the five named above, the backfill one now reporting `changed=0 unchanged=3`
+- 2026-12-12T17:59:03Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the plan. On the tree of
+  623c95c, `npm test` in `agent/` and `HOME=$(mktemp -d) npm test` each report 633 pass and 0 fail, and
+  `npm run check-changes` passes. The run on a copy of the real Antigravity home, of requirement 5, was not made, since
+  this sandbox holds no conversation: it is left for the maintainer before rollout, as set out under Verification in
+  `plan.md`, and so are the `backfill --dry-run` and the `backfill` on the live store, after the review
 
 ## Amendments
