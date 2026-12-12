@@ -79,5 +79,12 @@ timestamp: 2026-12-12T13:14:04Z
   `.reviews/0019-unlisted-homes/review-2026-12-12T162350Z-openai-gpt-6.2-sol.md`. Did not check live device data.
 - 2026-12-12T16:24:48Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S4` of the review of
   `bc2a4b0`, by the definition of the orchestrator, and added its fix to `plan.md` under "Review fixes"
+- 2026-12-12T16:25:03Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed `S4`. On the tree committed
+  as `b5aae7b`, the test without the fix, `npm test` reported 610 passing and 1 failing, the new test of a Junie log
+  that the first listed home holding it cannot read
+- 2026-12-12T16:25:03Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, ran on `a4b326c`: `npm test` in
+  `agent/` (611 passing), `env HOME= node --no-warnings --test test/unlisted-homes.test.js` (19 passing),
+  `node --no-warnings --test test/cli.test.js` (15 passing), `npm run check-changes` (exit 0) and
+  `git diff --check 556115e`. Nothing was run against the live installation
 
 ## Amendments
