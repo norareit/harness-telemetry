@@ -132,22 +132,22 @@ The project of a home is not guessed and nothing is offered for it.
       harnesses with events (R1, R2, R4, R6, R7)
 - [x] Add `checkUnlistedHomes` to `agent/src/doctor.js` and register it as `unlisted homes` directly after
       `extra homes`, with the detail of the approach for failing and passing (R1, R3, R4, R5, R8)
-- [ ] In `README.md`, under "`doctor` checks", add an entry for **unlisted homes** after **extra homes**: where it
+- [x] In `README.md`, under "`doctor` checks", add an entry for **unlisted homes** after **extra homes**: where it
       looks, that it fails naming each directory beside a listed home that holds events a sync would record and that
       no entry resolves to, with its events per harness, that it passes naming the directories it looked in, that a
       directory without events does not fail it, and that it is absent without `homes` (R9)
-- [ ] In `README.md`, under "Extra homes", add that a new home beside a listed one, such as the home of a new
+- [x] In `README.md`, under "Extra homes", add that a new home beside a listed one, such as the home of a new
       sandbox, is not read until it is listed, that `doctor`'s "unlisted homes" check names it, and that its
       `project` is to be chosen before the first sync that reads it, since a stored event keeps its project (R9)
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes
-- [ ] `env HOME= node --no-warnings --test test/unlisted-homes.test.js` in `agent/` passes (R10)
-- [ ] `node --no-warnings --test test/cli.test.js` in `agent/` passes, the end-to-end tests
-- [ ] `npx agentrite wrap README.md changes/0019-unlisted-homes/*.md` leaves no line over 120 characters
-- [ ] `npm run check-changes` passes
-- [ ] Every requirement R1 to R10 is traced to a task above, and every task to a requirement
+- [x] `npm test` in `agent/` passes
+- [x] `env HOME= node --no-warnings --test test/unlisted-homes.test.js` in `agent/` passes (R10)
+- [x] `node --no-warnings --test test/cli.test.js` in `agent/` passes, the end-to-end tests
+- [x] `npx agentrite wrap README.md changes/0019-unlisted-homes/*.md` leaves no line over 120 characters
+- [x] `npm run check-changes` passes
+- [x] Every requirement R1 to R10 is traced to a task above, and every task to a requirement
 
 ## Commit Points
 
@@ -157,4 +157,4 @@ The project of a home is not guessed and nothing is offered for it.
       test through the entry point. These tests fail here, as the check does not exist yet; every other test passes
 - [x] `feature-0019 Name the homes that hold events and are not listed`: `countHomeDatabaseEvents`,
       `agent/src/unlisted-homes.js` and the check, with `npm test` passing
-- [ ] `feature-0019 Describe the unlisted homes check in the README`: the two README changes
+- [x] `feature-0019 Describe the unlisted homes check in the README`: the two README changes

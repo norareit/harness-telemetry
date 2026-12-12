@@ -34,5 +34,20 @@ timestamp: 2026-12-12T13:14:04Z
   detail of its own, and its test, for entries that resolve to no home, as a `*` that matches nothing: the planned
   detail would have ended without a directory. The test was run before the fix, on the uncommitted implementation, and
   failed
+- 2026-12-12T14:08:05Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, saw the new tests fail before the
+  check existed: on the tree committed as `fa172c6`, `npm test` reported 590 passing and 16 failing, the 14 tests of
+  `unlisted-homes.test.js`, the registry test and the test through the entry point
+- 2026-12-12T14:08:05Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, changed the expected paths in
+  `unlisted-homes.test.js` to what `doctor` words: with an empty `HOME`, 3 of its 15 tests failed, because the
+  shortening of paths to `~` that the other checks already use turns `/tmp/x` into `~/tmp/x` there. That shortening is
+  left as it was
+- 2026-12-12T14:08:05Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, noted two limits of the check's
+  counts. It counts per file, as "extra homes" does, so events that two files of an unlisted home hold under one key
+  count twice. A copy, not a hard link, of input a sync already reads is counted, although listing it may add no new
+  event
+- 2026-12-12T14:08:06Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, ran on `e1dc738`: `npm test` in
+  `agent/` (607 passing), `env HOME= node --no-warnings --test test/unlisted-homes.test.js` (15 passing),
+  `node --no-warnings --test test/cli.test.js` (15 passing) and `npm run check-changes` (exit 0). Nothing was run
+  against the live installation
 
 ## Amendments
