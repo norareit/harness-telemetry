@@ -40,12 +40,12 @@ in a section of their own at the end. Each goes through the real commands agains
 
 ## Tasks
 
-- [ ] In `agent/test/opencode-remainder.test.js`, add the helper above and a test of a home with two sessions of one
+- [x] In `agent/test/opencode-remainder.test.js`, add the helper above and a test of a home with two sessions of one
   message each, one of them with a rollup above its message: the sync stores 3 events, and the check says the same
   number. It fails before the fix, with 2 (R1, R5)
-- [ ] Add a test of a home with one session that has usage in its rollup and no message: the sync stores 1 event, and
+- [x] Add a test of a home with one session that has usage in its rollup and no message: the sync stores 1 event, and
   the check says the same number. It fails before the fix, with 0 (R1, R5)
-- [ ] Add a test of a home with one session whose rollup equals its message and one whose message exceeds its rollup:
+- [x] Add a test of a home with one session whose rollup equals its message and one whose message exceeds its rollup:
   the sync stores 2 events, and the check says the same number. It passes before the fix too (R2, R5)
 - [ ] In `checkExtraHomes` of `agent/src/doctor.js`, give `countHomeDatabaseEvents(dbPath)` as the number of OpenCode
   events, with the wording of the detail, the `try` and the problems as they are. Import it in place of
@@ -56,7 +56,7 @@ in a section of their own at the end. Each goes through the real commands agains
 
 ## Verification
 
-- [ ] At the commit of the tests, `npm test` in `agent/` fails in the first two new tests and in no other
+- [x] At the commit of the tests, `npm test` in `agent/` fails in the first two new tests and in no other
 - [ ] At the commit of the fix, `npm test` in `agent/` passes, with the existing tests of "extra homes" in
   `agent/test/doctor.test.js` and those in `agent/test/unlisted-homes.test.js` unchanged (R3)
 - [ ] `git diff origin/master -- agent/src` shows a change in `agent/src/doctor.js` only, so that what a sync records is
@@ -67,5 +67,5 @@ Nothing is run against the live installation or its data.
 
 ## Commit Points
 
-- [ ] `bugfix-0020`: the three regression tests, of which the first two fail
+- [x] `bugfix-0020`: the three regression tests, of which the first two fail
 - [ ] `bugfix-0020`: the count in `agent/src/doctor.js`, and the README

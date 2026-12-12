@@ -293,16 +293,16 @@ test("the messages and the rollup of a remainder come from one state of the data
 
 // --- the sync, through the command ---------------------------------------------------------------------------------
 
+const OTHER_SOURCES_OFF = {
+  "claude-code": { enabled: false }, junie: { enabled: false }, codex: { enabled: false },
+  antigravity: { enabled: false },
+};
+
 function sandbox(context, spec, { billing = "api" } = {}) {
   const work = scratch();
   context.after(() => work.cleanup());
   const path = openCodeDb(join(work.dir, "opencode.db"), spec);
-  work.writeConfig({
-    sources: {
-      "claude-code": { enabled: false }, junie: { enabled: false }, codex: { enabled: false },
-      antigravity: { enabled: false }, opencode: { enabled: true, db: path, billing },
-    },
-  });
+  work.writeConfig({ sources: { ...OTHER_SOURCES_OFF, opencode: { enabled: true, db: path, billing } } });
   const sync = (...flags) => {
     const result = work.run("sync", "--no-ship", ...flags);
     assert.equal(result.code, 0, result.stderr);
@@ -479,4 +479,56 @@ test("reconcile: the 1.x part counts a message as extraction stores it", () => {
   });
   const { v1 } = reconcile(path);
   assert.deepEqual([v1.total, v1.ok], [1, 1]);
+});
+
+// --- doctor's count for an extra home (bug 0020) -------------------------------------------------------------------
+
+// A listed home holding `spec`, synced into an empty store and then checked: the events the sync stored, and the
+// number of OpenCode events "extra homes" gives. The device has no database of its own.
+function homeCounts(context, spec) {
+  const work = scratch();
+  context.after(() => work.cleanup());
+  const home = join(work.dir, "home");
+  mkdirSync(join(home, ".local", "share", "opencode"), { recursive: true });
+  openCodeDb(join(home, ".local", "share", "opencode", "opencode.db"), spec);
+  work.writeConfig({
+    sources: { ...OTHER_SOURCES_OFF, opencode: { enabled: true, db: join(work.dir, "none.db") } },
+    homes: [{ home, project: "/p/x" }],
+  });
+  const sync = work.run("sync", "--no-ship");
+  assert.equal(sync.code, 0, sync.stderr);
+  const stored = readOutbox(work.dataDir).length;
+  const check = work.run("doctor", "--only", "extra homes");
+  assert.equal(check.code, 0, check.stdout + check.stderr);
+  const [, counted] = /(\d+) opencode events/.exec(check.stdout);
+  return { stored, counted: Number(counted) };
+}
+
+test("regression: extra homes counts a remainder beside messages", (context) => {
+  const counts = homeCounts(context, {
+    v1: false, v2: true,
+    sessionsV2: [session({ id: "ses_equal", ...rollup(10, 1) }), session({ id: "ses_more", ...rollup(20, 2) })],
+    messagesV2: [
+      { ...message("msg_e", tokens(10, 1)), session_id: "ses_equal" },
+      { ...message("msg_m", tokens(10, 1)), session_id: "ses_more" },
+    ],
+  });
+  assert.deepEqual(counts, { stored: 3, counted: 3 });
+});
+
+test("regression: extra homes counts a remainder that is a home's only event", (context) => {
+  const counts = homeCounts(context, { v1: false, v2: true, sessionsV2: [session({ ...rollup(10, 1) })] });
+  assert.deepEqual(counts, { stored: 1, counted: 1 });
+});
+
+test("extra homes adds nothing for a session whose messages equal or exceed its rollup", (context) => {
+  const counts = homeCounts(context, {
+    v1: false, v2: true,
+    sessionsV2: [session({ id: "ses_equal", ...rollup(10, 1) }), session({ id: "ses_over", ...rollup(9, 1) })],
+    messagesV2: [
+      { ...message("msg_e", tokens(10, 1)), session_id: "ses_equal" },
+      { ...message("msg_o", tokens(10, 1)), session_id: "ses_over" },
+    ],
+  });
+  assert.deepEqual(counts, { stored: 2, counted: 2 });
 });
