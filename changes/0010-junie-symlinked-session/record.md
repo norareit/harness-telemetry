@@ -23,5 +23,9 @@ timestamp: 2026-12-07T23:21:43Z
   with the fix, it reported 642 passing and none failing or skipped. The spec's steps, run through `sync --no-ship` at
   `95dc625` with a temporary `HOME`, configuration and data directory, gave `session-261203-170829-abcd/0:0` and
   `/370:0` in the outbox and one row in `cc_cursor`. Nothing touched the live installation
+- 2026-12-12T21:04:51Z [Junie, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `214692a` for merging as a full
+  review. Returned `S1`, `S2` and `S3`. The findings are in
+  `.reviews/0010-junie-symlinked-session/review-2026-12-12T210433Z-openai-gpt-6.2-sol.md`. Did not run a concurrent
+  link-change test for `doctor` or use the live installation.
 
 ## Amendments
