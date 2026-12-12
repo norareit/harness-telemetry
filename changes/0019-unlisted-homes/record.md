@@ -53,5 +53,13 @@ timestamp: 2026-12-12T13:14:04Z
   Returned `S1`, `S2`, `S3`, `C1`, `C2`, and `C3`. Blocking findings: `S1`, `S2`, `S3`, `C1`, `C2`, `C3`. The findings
   are in `.reviews/0019-unlisted-homes/review-2026-12-12T141224Z-openai-gpt-6.2-sol.md`. Did not verify the live desktop
   client state or the local test order before the uncommitted empty-expansion fix.
+- 2026-12-12T14:14:42Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S1`, `S2`, `C1`, `C2`
+  and `C3` of the review of `3f220aa`, by the definition of the orchestrator, and added their fixes to `plan.md` under
+  "Review fixes"
+- 2026-12-12T14:14:42Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, proposed to decline `S3`:
+  requirement 7 says that the check writes no event, no resume point and no configuration, and it writes none. The data
+  directory and an empty `state.sqlite` come from `doctor`'s start-up, which opens the store before any check, for
+  `--only` with every check name, and did so before this unit. Under the supported usage, a device whose homes are
+  listed, the directory is normally there already
 
 ## Amendments

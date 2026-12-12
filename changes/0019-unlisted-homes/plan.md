@@ -61,8 +61,7 @@ The check (R1 to R5, R8):
   `agEnabled`), as for `extra homes`
 * It fails with a detail of this form, every unlisted home in path order and its harnesses in the order of the checks
   of the sources, each harness with no events left out:
-  `2 unlisted homes beside the listed ones: ~/sb/a (3 claude-code events, 1 opencode event); ~/sb/b (5 codex events)
-  — add each to "homes" in <config file> with its "project": a stored event keeps the project it was first filed
+  `2 unlisted homes beside the listed ones: ~/sb/a (3 claude-code events, 1 opencode event); ~/sb/b (5 codex events). Add each to "homes" in <config file> with its "project": a stored event keeps the project it was first filed
   under`. The configuration file is `ctx.config._path`, or `CONFIG_PATH` when the configuration is the built-in one
 * It passes with `no unlisted home beside the listed ones, looked in ~/sb, ~/other`, the directories looked in, or,
   where there is
@@ -139,6 +138,24 @@ The project of a home is not guessed and nothing is offered for it.
 - [x] In `README.md`, under "Extra homes", add that a new home beside a listed one, such as the home of a new
       sandbox, is not read until it is listed, that `doctor`'s "unlisted homes" check names it, and that its
       `project` is to be chosen before the first sync that reads it, since a stored event keeps its project (R9)
+
+## Review fixes
+
+These replace the parts of the approach that they contradict: the candidates are no longer appended to one
+configuration together, and no candidate's files are held against another's.
+
+- [ ] C1: export `subdirectories` and `realOrSame` from `agent/src/homes.js` and use them in
+      `agent/src/unlisted-homes.js`, changing no behavior (R1, R2)
+- [ ] C3: give the fixtures and results of the new tests names longer than one character (standards)
+- [ ] S1, S2: add tests to `agent/test/unlisted-homes.test.js`: two unlisted homes that hard-link one transcript are
+      both named. A Junie log that a listed home holds without a creation time counts for an unlisted home that sorts
+      before the listed one, and not for one that sorts after it, as a sync gives a file to the first input that holds
+      it (R2, R3)
+- [ ] S1, S2: judge each candidate on its own, appended alone to the configuration. A file of a candidate does not
+      count when an earlier input of `inputsFor` holds it, or when a listed home's later input holds it and gives an
+      event from it (R2, R3)
+- [ ] C2: replace the em dash of the failing detail, of its test and of the test file's header. The detail reads
+      `...events). Add each to "homes" in <config file> ...` (R3, standards)
 
 ## Verification
 
