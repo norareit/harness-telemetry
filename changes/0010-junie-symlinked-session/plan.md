@@ -3,7 +3,8 @@
 ## Approach
 
 The fix is in the listing of `agent/src/sources/junie.js`, so that the reader, the count of unlisted homes and
-`doctor`, which all list with `listSessions`, follow it without a change of their own.
+`doctor`, which all list with `listSessions`, follow it. `doctor`'s "extra homes" check also needs a change of its own,
+to check the path that is read.
 
 `listedSession` resolves the listed directory with `realpath` from `node:fs/promises` before it looks for
 `events.jsonl`, and gives null when that fails, which is the link that leads nowhere it already answers so. From there:
@@ -30,7 +31,7 @@ What stays as it is, and why:
 * `sessionMeta`, which looks the session up in `index.jsonl` by `sessionId`. That is now the id Junie gave the session,
   which is what Junie writes there
 
-Two consequences to know, neither of which needs code:
+Two consequences to know:
 
 * A resume point stored before the fix is under the listed path, which is not the real one under a relative sessions
   root, behind a symlinked root or for a linked `events.jsonl`. `newEvents` takes it over when none is stored under
@@ -43,10 +44,12 @@ drafts of the tests below. Without it, those marked as failing failed, and the o
 
 ## Files
 
-- `agent/test/junie.test.js`: the regression tests of the reader
-- `agent/test/doctor.test.js`: the test of the name `doctor` gives a session
-- `agent/src/sources/junie.js`: `listedSession`, `newEvents`, `sessionsOf`, and the comment of `listSessions`
-- `README.md`: "The Junie source"
+* `agent/test/junie.test.js`: the regression tests of the reader
+* `agent/test/doctor.test.js`: the tests of the name `doctor` gives a session and of the path "extra homes" checks
+* `agent/src/sources/junie.js`: `listedSession`, `listSessions`, `newEvents` and `sessionsOf`
+* `agent/src/sources/file-identity.js`: the comment of `keepUnlinked`
+* `agent/src/doctor.js`: the check of a home's files
+* `README.md`: "The Junie source"
 
 ## Tasks
 
@@ -97,6 +100,17 @@ The tasks of the review of `214692a`:
 * [x] Correct the comment of `keepUnlinked` in `agent/src/sources/file-identity.js` (`C1`), and say in "The Junie
   source" of `README.md` that the link's name does not matter (`S1`)
 
+The tasks of the review of `8c893e5`:
+
+* [ ] In `agent/test/junie.test.js`, have the test of a resume point under the listed path find it under the real path
+  after a run with nothing appended, and read on by the real root. It fails before the fix (R2, `S2`, `S5`)
+* [ ] Add a test that a link to a regular file is no session and does not displace one that leads to the same file. It
+  fails before the fix (R1, `S6`)
+* [ ] In `agent/src/sources/junie.js`, store the resume point taken over before the file is read (`S2`, `S5`), and list
+  only what leads to a directory (`S6`)
+* [ ] In `agent/src/doctor.js`, check and report one file of a home in a helper that takes both paths, in place of the
+  parameter of `skippedFiles` (`C2`)
+
 ## Verification
 
 - [x] At the commit of the tests, `npm test` in `agent/` fails in the four new tests marked as failing and in no other
@@ -108,6 +122,9 @@ The tasks of the review of `214692a`:
 Nothing is run against the live installation or its data.
 
 ## Commit Points
+
+The first two are of the first build. Each review's findings add a commit of tests and a commit of fixes: of
+`214692a`, `35ec818` with five failing tests and `985e2aa`.
 
 - [x] `bugfix-0010`: the six tests, of which four fail
 - [x] `bugfix-0010`: the fix in `agent/src/sources/junie.js`, and the README

@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { extractJunie } from "../src/sources/junie.js";
+import { extractJunie, listSessions } from "../src/sources/junie.js";
 import { providerFromModel } from "../src/sources/model-vendor.js";
 import { loadPricing } from "../src/pricing.js";
 import { projectRootOf } from "../src/project.js";
@@ -278,11 +278,29 @@ for (const [name, makeRoot] of Object.entries(LISTED_ELSEWHERE)) {
     const { ino, size } = statSync(listedPath);
     store.setFileCursor(listedPath, { inode: ino, offset: size });
     assert.deepEqual(await extract(configFor(root), store), []);
+    assert.ok(store.cursors.has(realpathSync(listedPath)), "stored under the real path with nothing appended");
     appendResponse(listedPath);
-    assert.deepEqual(keysOf(await extract(configFor(root), store)), [`${ID}/${lineBytes(responseLine())}:0`]);
-    assert.ok(store.cursors.has(realpathSync(listedPath)));
+    const added = keysOf(await extract(configFor(realpathSync(root)), store));
+    assert.deepEqual(added, [`${ID}/${lineBytes(responseLine())}:0`]);
   });
 }
+
+test("a link to a regular file is no session, and hides none", async () => {
+  const dir = mkTmp();
+  const root = join(dir, "sessions");
+  mkdirSync(root);
+  const log = join(dir, "session-log");
+  const eventsPath = junieSession(join(dir, "elsewhere"), { id: ID, summary: meta });
+  writeFileSync(log, `${JSON.stringify(responseLine())}\n`);
+  rmSync(eventsPath);
+  symlinkSync(log, eventsPath);
+  symlinkSync(join(dir, "elsewhere", ID), join(root, ID));
+  // Listed before the session, and leading to the same file as its events.jsonl.
+  symlinkSync(log, join(root, "alias"));
+  symlinkSync(log, join(root, "session-261203-190000-file"));
+  assert.deepEqual((await listSessions(root)).map((session) => session.sessionId), [ID]);
+  assert.deepEqual(keysOf(await extract(configFor(root))), [`${ID}/0:0`]);
+});
 
 test("the first run reads every session on disk", async () => {
   const root = rootWith([responseLine()]);
