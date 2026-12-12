@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-12T13:14:04Z
 ---
 
@@ -89,5 +89,6 @@ timestamp: 2026-12-12T13:14:04Z
 - 2026-12-12T16:26:08Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `b9e78cf` as a delta review
   from `bc2a4b0`. Verified `S4` as corrected. Returned no findings. Blocking findings: none. The findings are in
   `.reviews/0019-unlisted-homes/review-2026-12-12T162548Z-openai-gpt-6.2-sol.md`. Did not check live device data.
+- 2026-12-12T16:27:14Z [human] set the unit to implemented, on the review at `b9e78cf`. The status is `implemented`
 
 ## Amendments
