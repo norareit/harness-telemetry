@@ -61,8 +61,8 @@ The check (R1 to R5, R8):
   `agEnabled`), as for `extra homes`
 * It fails with a detail of this form, every unlisted home in path order and its harnesses in the order of the checks
   of the sources, each harness with no events left out:
-  `2 unlisted homes beside the listed ones: ~/sb/a (3 claude-code events, 1 opencode event); ~/sb/b (5 codex events). Add each to "homes" in <config file> with its "project": a stored event keeps the project it was first filed
-  under`. The configuration file is `ctx.config._path`, or `CONFIG_PATH` when the configuration is the built-in one
+  `2 unlisted homes beside the listed ones: ~/sb/a (3 claude-code events, 1 opencode event); ~/sb/b (5 codex events). Add each to "homes" in <config file> with its
+  "project": a stored event keeps the project it was first filed under`. The configuration file is `ctx.config._path`, or `CONFIG_PATH` when the configuration is the built-in one
 * It passes with `no unlisted home beside the listed ones, looked in ~/sb, ~/other`, the directories looked in, or,
   where there is
   no directory to look in, with `no unlisted home: the entries resolve to no home to look beside`
