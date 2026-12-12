@@ -243,7 +243,7 @@ export function wellFormed(ev) {
   const ts = new Date(ev.ts).getTime();
   if (!(ts >= MIN_TS && ts < MAX_TS)) return false;
   for (const f of INDEXED_LABELS) if (ev[f] != null && !text(ev[f], MAX_INDEXED_BYTES)) return false;
-  for (const f of PLAIN_LABELS) if (ev[f] != null && !text(ev[f], MAX_LABEL_BYTES)) return false;
+  for (const f of PLAIN_LABELS) if (ev[f] != null && !wellFormedLabel(ev[f])) return false;
   for (const f of TOKEN_FIELDS) {
     if (!Number.isSafeInteger(ev[f]) || ev[f] < 0 || ev[f] > MAX_TOKENS) return false;
   }
@@ -253,6 +253,11 @@ export function wellFormed(ev) {
 const MAX_PATH_BYTES = 4096;
 const MAX_CHARS = 1e9;
 
+/** Whether a value is fit to be a label that is not indexed, as `agent` and `role`. */
+export function wellFormedLabel(value) {
+  return text(value, MAX_LABEL_BYTES);
+}
+
 /** The same bounds for a read of a home (feature 0012); `project` is the home's. */
 export function wellFormedRead(read) {
   if (!read || typeof read !== "object") return false;
@@ -260,7 +265,7 @@ export function wellFormedRead(read) {
     if (!read[field] || !text(read[field], MAX_INDEXED_BYTES)) return false;
   }
   if (read.run != null && !text(read.run, MAX_INDEXED_BYTES)) return false;
-  if (read.role != null && !text(read.role, MAX_LABEL_BYTES)) return false;
+  if (read.role != null && !wellFormedLabel(read.role)) return false;
   if (!read.path || !text(read.path, MAX_PATH_BYTES)) return false;
   if (!Number.isSafeInteger(read.chars) || read.chars < 0 || read.chars > MAX_CHARS) return false;
   if (typeof read.whole !== "boolean") return false;

@@ -75,9 +75,14 @@ function metadataEntry(bytes) {
   });
 }
 
-function lastStepIndexOf(call) {
-  const entries = (call.get(20) ?? []).map(metadataEntry);
-  const value = entries.findLast((entry) => entry?.[0] === "last_step_index")?.[1];
+// The `custom_metadata` of a model call. The last entry of a key wins, as
+// protobuf reads a map.
+function metadataOf(call) {
+  return new Map((call.get(20) ?? []).map(metadataEntry).filter(Boolean));
+}
+
+function lastStepIndexOf(metadata) {
+  const value = metadata.get("last_step_index");
   const index = /^\d+$/.test(value ?? "") ? Number(value) : null;
   return Number.isSafeInteger(index) ? index : null;
 }
@@ -125,7 +130,7 @@ export function parseGeneration(data) {
     modelCall: true,
     counters: true,
     event: name && usage.responseId ? generationEvent(usage, model) : null,
-    lastStepIndex: lastStepIndexOf(call),
+    lastStepIndex: lastStepIndexOf(metadataOf(call)),
     problems,
   };
 }

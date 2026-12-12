@@ -50,7 +50,7 @@ set out under Verification for the maintainer.
 
 ## Tasks
 
-- [ ] In `agent/src/homes.js`, extract `wellFormedLabel(value)` and use it for `PLAIN_LABELS` in `wellFormed` and for
+- [x] In `agent/src/homes.js`, extract `wellFormedLabel(value)` and use it for `PLAIN_LABELS` in `wellFormed` and for
   `role` in `wellFormedRead`. In `agent/src/sources/antigravity.js`, extract `metadataOf(call)` and have
   `lastStepIndexOf` take its result. Run `npm test` in `agent/`: everything passes with no test changed. Commit
   (commit point 1) (R1, R4)
@@ -136,7 +136,7 @@ The `backfill --dry-run` and the `backfill` on the live store are the maintainer
 
 ## Commit Points
 
-- [ ] `feature-0009 Share the label check and the decoding of a generation's metadata`: the refactoring, which changes
+- [x] `feature-0009 Share the label check and the decoding of a generation's metadata`: the refactoring, which changes
   no behavior
 - [ ] `feature-0009 Add the tests of Antigravity subagents and model efforts`: the helper and the tests, failing only
   where they cover the new behavior
