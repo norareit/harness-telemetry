@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-07T17:12:46Z
 ---
 
@@ -94,5 +94,6 @@ timestamp: 2026-12-07T17:12:46Z
   rows to scenarios that still resolve (F9). Left out of F4 the order of the rollout steps and that Postgres follows at
   the ship, and of F5 what holds when no rate card is found at the backfill, as the maintainer's rollout and existing
   behaviour. The status is `draft`
+- 2026-12-12T17:54:41Z [human] approved the spec. The status is `approved`
 
 ## Amendments
