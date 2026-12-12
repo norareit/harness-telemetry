@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import {
   chmodSync, linkSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { CHECKS } from "../src/doctor.js";
 import {
@@ -18,6 +18,12 @@ import {
 } from "./helpers.js";
 
 const run = (ctx) => CHECKS.find((check) => check.name === "unlisted homes").run(ctx);
+
+// A path as doctor words it, relative to `~`. Under an empty HOME that shortening prefixes every absolute path.
+function shown(path) {
+  const home = homedir();
+  return path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path;
+}
 
 // A sandbox directory with one listed home, `sb/listed`, and the device's own inputs under `own`.
 function fixture(context) {
@@ -105,7 +111,7 @@ test("an unlisted home is named with its events of each harness, and what to do"
   assert.equal(result.ok, false);
   assert.equal(
     result.detail,
-    `1 unlisted home beside the listed ones: ${home} (1 claude-code event, 1 opencode event, 1 junie event, ` +
+    `1 unlisted home beside the listed ones: ${shown(home)} (1 claude-code event, 1 opencode event, 1 junie event, ` +
       `1 codex event, 1 antigravity event) — add each to "homes" in ${join(f.dir, "config.json")} with its ` +
       `"project": a stored event keeps the project it was first filed under`,
   );
@@ -127,7 +133,8 @@ test("every unlisted home is named, in path order", async (context) => {
   const result = await run(f.ctx());
   assert.equal(result.ok, false);
   assert.match(result.detail, /^2 unlisted homes beside the listed ones: /);
-  assert.ok(result.detail.includes(`${join(f.beside, "a")} (1 claude-code event); ${join(f.beside, "b")} (2 `));
+  const [first, second] = ["a", "b"].map((name) => shown(join(f.beside, name)));
+  assert.ok(result.detail.includes(`${first} (1 claude-code event); ${second} (2 claude-code events)`));
 });
 
 test("a directory without events does not fail the check and is not named", async (context) => {
@@ -137,7 +144,8 @@ test("a directory without events does not fail the check and is not named", asyn
   const project = makeDirectory(home, ".claude", "projects", "proj");
   writeTranscript(join(project, "s1.jsonl"), record("r1", { timestamp: "not a time" })); // the sync would drop it
   const result = await run(f.ctx());
-  assert.deepEqual(result, { ok: true, detail: `no unlisted home beside the listed ones, looked in ${f.beside}` });
+  const detail = `no unlisted home beside the listed ones, looked in ${shown(f.beside)}`;
+  assert.deepEqual(result, { ok: true, detail });
 });
 
 test("a disabled source's events do not count", async (context) => {
