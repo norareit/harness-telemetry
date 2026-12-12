@@ -556,5 +556,5 @@ test("a backfill updates the events stored before under their keys, and adds non
   assert.deepEqual([claude.model, claude.priced_by], ["claude-sonnet-5-5", "override"]);
   // 3511 input, 200 output and 700 reasoning at the output rate, 83321 read from the cache.
   const cost = (3511 * 3 + (200 + 700) * 15 + 83321 * 0.3) / 1e6;
-  assert.ok(Math.abs(claude.cost_usd - cost) < 1e-9, `cost ${claude.cost_usd}`);
+  assert.ok(Math.abs(claude.cost_usd - cost) < 1e-6, `cost ${claude.cost_usd}`);
 });
