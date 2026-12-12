@@ -57,5 +57,6 @@ timestamp: 2026-12-07T23:21:43Z
   `events.jsonl`, and the path `doctor` checks. At `985e2aa`, with the fixes, it reported 647 passing and none failing
   or skipped. The spec's steps were last run through `sync` at `95dc625`; since then the unit tests alone cover them.
   Nothing touched the live installation
+- 2026-12-12T21:13:18Z [human] decided the proposed decline of `S4`: declined
 
 ## Amendments
