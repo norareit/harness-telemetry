@@ -58,5 +58,9 @@ timestamp: 2026-12-07T23:21:43Z
   or skipped. The spec's steps were last run through `sync` at `95dc625`; since then the unit tests alone cover them.
   Nothing touched the live installation
 - 2026-12-12T21:13:18Z [human] decided the proposed decline of `S4`: declined
+- 2026-12-12T21:15:04Z [Junie, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `8c893e5` for merging as a
+  delta review from `214692a`. Returned `S2`, `S5`, `S6`, `P1` and `C2`. The findings are in
+  `.reviews/0010-junie-symlinked-session/review-2026-12-12T211443Z-openai-gpt-6.2-sol.md`. Ran the full suite in an
+  isolated checkout; did not use the live installation.
 
 ## Amendments
