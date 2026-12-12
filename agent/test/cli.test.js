@@ -258,27 +258,27 @@ test("14: pull-backup without backup.source exits 2 and names the setting", (t) 
 });
 
 // feature 0019: the check through the entry point, alone, and writing nothing.
-test("15: doctor --only 'unlisted homes' fails and names the home beside a listed one", (t) => {
-  const s = scratch();
-  t.after(s.cleanup);
-  const listed = join(s.dir, "sb", "listed");
-  const unlisted = join(s.dir, "sb", "unlisted");
+test("15: doctor --only 'unlisted homes' fails and names the home beside a listed one", (context) => {
+  const area = scratch();
+  context.after(area.cleanup);
+  const listed = join(area.dir, "sb", "listed");
+  const unlisted = join(area.dir, "sb", "unlisted");
   mkdirSync(listed, { recursive: true });
   const project = join(unlisted, ".claude", "projects", "proj");
   mkdirSync(project, { recursive: true });
   writeFileSync(join(project, "sess1.jsonl"), JSON.stringify(rec("r1")) + "\n");
-  s.writeConfig({ homes: [{ home: listed }] });
-  const config = readFileSync(s.configPath);
+  area.writeConfig({ homes: [{ home: listed }] });
+  const config = readFileSync(area.configPath);
 
-  const r = s.run("doctor", "--only", "unlisted homes");
+  const result = area.run("doctor", "--only", "unlisted homes");
 
-  assert.equal(r.code, 1, r.stderr);
-  assert.match(r.stdout, /unlisted homes/);
-  assert.ok(r.stdout.includes(`${realpathSync(unlisted)} (1 claude-code event)`), r.stdout);
-  assert.match(r.stdout, /0\/1 checks passed/);
-  assert.doesNotMatch(r.stdout, /extra homes|device name|config file/);
-  assert.deepEqual(readFileSync(s.configPath), config);
-  assert.deepEqual(Object.keys(readKV(s.dataDir)).filter((key) => key.startsWith("watermark:")), []);
-  assert.deepEqual(readOutbox(s.dataDir), []);
-  assert.equal(countArchive(s.dataDir), 0);
+  assert.equal(result.code, 1, result.stderr);
+  assert.match(result.stdout, /unlisted homes/);
+  assert.ok(result.stdout.includes(`${realpathSync(unlisted)} (1 claude-code event)`), result.stdout);
+  assert.match(result.stdout, /0\/1 checks passed/);
+  assert.doesNotMatch(result.stdout, /extra homes|device name|config file/);
+  assert.deepEqual(readFileSync(area.configPath), config);
+  assert.deepEqual(Object.keys(readKV(area.dataDir)).filter((key) => key.startsWith("watermark:")), []);
+  assert.deepEqual(readOutbox(area.dataDir), []);
+  assert.equal(countArchive(area.dataDir), 0);
 });

@@ -146,7 +146,7 @@ configuration together, and no candidate's files are held against another's.
 
 - [x] C1: export `subdirectories` and `realOrSame` from `agent/src/homes.js` and use them in
       `agent/src/unlisted-homes.js`, changing no behavior (R1, R2)
-- [ ] C3: give the fixtures and results of the new tests names longer than one character (standards)
+- [x] C3: give the fixtures and results of the new tests names longer than one character (standards)
 - [ ] S1, S2: add tests to `agent/test/unlisted-homes.test.js`: two unlisted homes that hard-link one transcript are
       both named. A Junie log that a listed home holds without a creation time counts for an unlisted home that sorts
       before the listed one, and not for one that sorts after it, as a sync gives a file to the first input that holds
