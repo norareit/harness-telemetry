@@ -63,6 +63,15 @@ taken.
 - [x] In `README.md`, under "Pricing", name both keys where the paragraph names the `kv` row: `models-dev:v4:catalog`,
   or `models-dev:v3:catalog` where the v4 row is missing or not usable. The rest of the paragraph keeps its meaning (R5)
 
+### Review fixes
+
+- [x] `P1`: this task accounts for work already done in `45d496b`. In `agent/test/pricing.test.js`, the eight existing
+  tests that need some catalogue, and not one under a given key, give the helpers the v4 key, since the helpers now take
+  one: the five of an unusable `models.json` beside a catalogue, the one of a missing `models.json`, the one of an
+  unusable catalogue without `models.json`, and the one without `catalogDbPath`. The first six fail without the fix only
+  because of that key, and say nothing more about it than the tests above
+- [x] `C1`: in the same file, give the bindings `t`, `s` and `p` full names in the tests that run once per key
+
 ## Verification
 
 - [x] At the commit of the tests, `npm test` in `agent/` fails only in tests that this unit adds or changes, and the

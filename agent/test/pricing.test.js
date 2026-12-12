@@ -379,24 +379,24 @@ const catalogRow = (key, value) => catalogRows({ [key]: value });
 const v2Catalog = (key, ageDays) => catalogRow(key, pricedCatalog(ageDays));
 
 for (const key of [V4_KEY, V3_KEY]) {
-  test(`loadPricing: a catalogue under ${key} wins when fresher than models.json, and is converted`, async (t) => {
-    const s = pricingSources(t, { modelsAgeDays: 5, catalog: v2Catalog(key, 1) });
-    const p = await loadPricing({ modelsJsonPath: s.modelsJson, catalogDbPath: s.catalogDb });
-    assert.equal(p.meta.source, "catalog");
-    assert.equal(p.meta.modelsPath, `${s.catalogDb}#kv:${key}`);
-    assert.ok(Date.now() - p.meta.updatedAt < 2 * 86_400_000);
-    assert.equal(p.meta.tableError, null);
-    assert.deepEqual(p.resolve("openai", "gpt-6.2-sol").card.base, {
+  test(`loadPricing: a catalogue under ${key} fresher than models.json wins, and is converted`, async (context) => {
+    const sources = pricingSources(context, { modelsAgeDays: 5, catalog: v2Catalog(key, 1) });
+    const pricing = await loadPricing({ modelsJsonPath: sources.modelsJson, catalogDbPath: sources.catalogDb });
+    assert.equal(pricing.meta.source, "catalog");
+    assert.equal(pricing.meta.modelsPath, `${sources.catalogDb}#kv:${key}`);
+    assert.ok(Date.now() - pricing.meta.updatedAt < 2 * 86_400_000);
+    assert.equal(pricing.meta.tableError, null);
+    assert.deepEqual(pricing.resolve("openai", "gpt-6.2-sol").card.base, {
       input: 3, output: 10, cache_read: null, cache_write: null,
     });
   });
 
-  test(`loadPricing: models.json wins when it is fresher than the catalogue under ${key}`, async (t) => {
-    const s = pricingSources(t, { modelsAgeDays: 1, catalog: v2Catalog(key, 5) });
-    const p = await loadPricing({ modelsJsonPath: s.modelsJson, catalogDbPath: s.catalogDb });
-    assert.equal(p.meta.source, "models.json");
-    assert.equal(p.meta.modelsPath, s.modelsJson);
-    assert.equal(p.resolve("openai", "gpt-6.2-sol").card.base.input, 2);
+  test(`loadPricing: models.json wins when it is fresher than the catalogue under ${key}`, async (context) => {
+    const sources = pricingSources(context, { modelsAgeDays: 1, catalog: v2Catalog(key, 5) });
+    const pricing = await loadPricing({ modelsJsonPath: sources.modelsJson, catalogDbPath: sources.catalogDb });
+    assert.equal(pricing.meta.source, "models.json");
+    assert.equal(pricing.meta.modelsPath, sources.modelsJson);
+    assert.equal(pricing.resolve("openai", "gpt-6.2-sol").card.base.input, 2);
   });
 }
 
@@ -466,15 +466,16 @@ const UNUSABLE = {
 
 for (const key of [V4_KEY, V3_KEY]) {
   for (const [name, [value, reason]] of Object.entries(UNUSABLE)) {
-    test(`loadPricing (R1): a catalogue under ${key} with ${name} is ignored and says why`, async (t) => {
-      const s = pricingSources(t, { modelsAgeDays: 5, catalog: catalogRow(key, value) });
-      const p = await loadPricing({ modelsJsonPath: s.modelsJson, catalogDbPath: s.catalogDb });
-      assert.equal(p.meta.source, "models.json");
-      assert.equal(p.meta.tableError, null);
-      assert.equal(p.price(event({ provider: "openai", model: "gpt-6.2-sol", input_tokens: 10 })).priced_by, "table");
-      assert.equal(p.meta.ignored.length, 1);
-      assert.match(p.meta.ignored[0], reason);
-      assert.ok(p.meta.ignored[0].startsWith(`${s.catalogDb}#kv:${key}: `), p.meta.ignored[0]);
+    test(`loadPricing (R1): a catalogue under ${key} with ${name} is ignored and says why`, async (context) => {
+      const sources = pricingSources(context, { modelsAgeDays: 5, catalog: catalogRow(key, value) });
+      const pricing = await loadPricing({ modelsJsonPath: sources.modelsJson, catalogDbPath: sources.catalogDb });
+      assert.equal(pricing.meta.source, "models.json");
+      assert.equal(pricing.meta.tableError, null);
+      const priced = pricing.price(event({ provider: "openai", model: "gpt-6.2-sol", input_tokens: 10 }));
+      assert.equal(priced.priced_by, "table");
+      assert.equal(pricing.meta.ignored.length, 1);
+      assert.match(pricing.meta.ignored[0], reason);
+      assert.ok(pricing.meta.ignored[0].startsWith(`${sources.catalogDb}#kv:${key}: `), pricing.meta.ignored[0]);
     });
   }
 }
