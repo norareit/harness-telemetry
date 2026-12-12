@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: in-progress
+status: implemented
 timestamp: 2026-12-12T13:57:47Z
 ---
 
@@ -48,5 +48,6 @@ timestamp: 2026-12-12T13:57:47Z
 - 2026-12-12T18:30:39Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `e76b2c5` as a delta review
   from `56c40dc`. Returned no findings. Blocking findings: none. The findings are in
   `.reviews/0020-extra-homes-count-remainders/review-2026-12-12T183025Z-openai-gpt-6.2-sol.md`.
+- 2026-12-12T18:37:44Z [human] set the unit to implemented, on the review at `e76b2c5`. The status is `implemented`
 
 ## Amendments
