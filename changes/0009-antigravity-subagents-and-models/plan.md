@@ -117,6 +117,8 @@ set out under Verification for the maintainer.
 - [x] In this plan, have the run on a copy of the real home read each event's fields from the copy's store, which `show`
   and `doctor` do not print (review finding `P1`, R5)
 - [x] In `agent/test/runs.test.js`, wrap the import of the helpers to 120 characters (review finding `C1`)
+- [ ] In this plan, give the event in the snippet that reads the copy's store no one-character name (review finding
+  `C2`)
 
 ## Verification
 
@@ -143,8 +145,8 @@ session there, and logged in `record.md`. It has no box, since no run in the san
      const { DatabaseSync } = require("node:sqlite");
      const db = new DatabaseSync(process.env.HARNESS_USAGE_DATA_DIR + "/state.sqlite", { readOnly: true });
      for (const { payload } of db.prepare("SELECT payload FROM outbox ORDER BY ts").all()) {
-       const e = JSON.parse(payload);
-       console.log(e.session_id, e.model, e.agent, e.role, e.is_sidechain, e.priced_by, e.cost_usd);
+       const { session_id, model, agent, role, is_sidechain, priced_by, cost_usd } = JSON.parse(payload);
+       console.log(session_id, model, agent, role, is_sidechain, priced_by, cost_usd);
      }
    '
    ```
