@@ -52,5 +52,12 @@ timestamp: 2026-12-07T17:12:46Z
   delta from bce44c7. Findings F11, F14, F16 and F17, in
   .reviews/0009-antigravity-subagents-and-models/spec-review-2026-12-12T172504Z-openai-gpt-6.2-sol.md. Did not
   independently verify the Antigravity CLI observations, the reported store contents or the dated price catalogues
+- 2026-12-12T17:28:42Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, revised the spec on the spec review
+  of 660e688, with the maintainer's decision to take F11, F14, F16 and F17: recorded a device without the change that
+  reads a copy of the same conversation as outside the usage supported and as a known limit (F11), made the rate card of
+  the six stored events depend on the price table of the first sync and took the evidence of requirements 7 and 9 from
+  the stored events, since doctor's check counts per provider and model (F14), limited the known limit on a re-filed
+  subagent to a renamed root (F16), and stated the freeze of the billing and of the scenario rows for a re-read with
+  unchanged inputs, with reprice as the exception (F17). The status is `draft`
 
 ## Amendments
