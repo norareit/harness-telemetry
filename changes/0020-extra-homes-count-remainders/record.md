@@ -24,5 +24,9 @@ timestamp: 2026-12-12T13:57:47Z
   `agent/` reported 636 passed and 0 failed, and `npm run check-changes` passed. Against `origin/master`, the only file
   changed under `agent/src/` is `doctor.js`. Nothing was run against the live installation or its data. The unit awaits
   its review
+- 2026-12-12T18:27:42Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `77d66dd` as a full review.
+  Returned `C1`. Blocking findings: `C1`. The findings are in
+  `.reviews/0020-extra-homes-count-remainders/review-2026-12-12T182724Z-openai-gpt-6.2-sol.md`. Did not independently
+  verify the spec’s historical desktop client observation.
 
 ## Amendments
