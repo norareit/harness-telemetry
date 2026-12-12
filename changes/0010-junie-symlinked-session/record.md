@@ -69,5 +69,10 @@ timestamp: 2026-12-07T23:21:43Z
 - 2026-12-12T21:15:57Z [Antigravity CLI, google/gemini-4-neon] as the reviewer, reviewed the unit at `8c893e5` for
   merging as a delta review from `214692a`. Returned `P1`. The findings are in
   `.reviews/0010-junie-symlinked-session/review-2026-12-12T211535Z-google-gemini-4-neon.md`
+- 2026-12-12T21:16:39Z [Claude Code, anthropic/claude-fable-5-2] as the reviewer, reviewed the unit at `8c893e5` for
+  merging, as a delta review from `214692a`. Returned `P1`. The findings are in
+  `.reviews/0010-junie-symlinked-session/review-2026-12-12T211614Z-anthropic-claude-fable-5-2.md`. Ran the suites on
+  copies of the commits outside the working tree, where `agent/node_modules` was missing. Did not verify that nothing
+  touched the live installation
 
 ## Amendments
