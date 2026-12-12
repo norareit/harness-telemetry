@@ -18,5 +18,9 @@ timestamp: 2026-12-12T13:14:04Z
   of the spec review of `eea53c4`, revised `spec.md`. `F1`, accepted: what a sync would record is what counts as an
   event, the remainder of an OpenCode 2 session included, in requirement 2, a test in requirement 10 and the decision
   that events decide, which no longer refers to how "extra homes" counts. The status stays `draft`
+- 2026-12-12T13:59:35Z [Antigravity CLI, google/gemini-4-neon] as the spec-reviewer, reviewed `spec.md` and `record.md`
+  at `b542a21` as a delta review from `eea53c4`. Verified `F1` of `eea53c4` as corrected. Returned no findings. The
+  review is in `.reviews/0019-unlisted-homes/spec-review-2026-12-12T135847Z-google-gemini-4-neon.md`. Could not check
+  the live desktop client state cited in the spec
 
 ## Amendments
