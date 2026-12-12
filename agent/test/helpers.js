@@ -461,6 +461,9 @@ export const agyUsage = (over = {}) => ({
   ...over,
 });
 
+/** One `custom_metadata` entry of a model call; `value` is a string or a buffer. */
+export const agyMetadata = (key, value) => pbBytes(20, pbMessage(pbBytes(1, key), pbBytes(2, value)));
+
 /**
  * The `data` blob of a `gen_metadata` row. A part given as null is left out, and
  * `extra` holds more encoded fields of the model call.
@@ -476,7 +479,7 @@ export function agyGeneration({
     const ids = optional(responseId, (id) => pbMessage(pbBytes(7, id), pbBytes(11, id)));
     return pbBytes(4, pbMessage(pbVarint(1, 1234), ...counts, ...ids));
   };
-  const stepEntry = (index) => pbBytes(20, pbMessage(pbBytes(1, "last_step_index"), pbBytes(2, String(index))));
+  const stepEntry = (index) => agyMetadata("last_step_index", String(index));
   const call = pbMessage(
     ...optional(usage, stats),
     ...optional(model, (name) => pbBytes(19, name)),

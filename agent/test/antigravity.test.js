@@ -13,8 +13,9 @@ import { DatabaseSync } from "node:sqlite";
 import { extractAntigravity, readConversation } from "../src/sources/antigravity.js";
 import { projectRootOf } from "../src/project.js";
 import {
-  agyGeneration, agyStep, agyUsage, antigravityRoot, pbBytes, pbVarint, readOutbox, scratch,
+  agyGeneration, agyMetadata, agyStep, agyUsage, antigravityRoot, pbBytes, pbVarint, readOutbox, scratch,
 } from "./helpers.js";
+import { LocalStore } from "../src/local-store.js";
 
 const TMP = [];
 // realpath: tmpdir() may itself be a symlink (macOS), and paths are compared.
@@ -282,6 +283,91 @@ test("a blob that does not decode gives no event and no error", async () => {
   assert.deepEqual(ids(await extract(configFor(root))), ["a"]);
 });
 
+const subagentEntries = ({ parent = "conv-parent", type = "research" }) => [
+  ...(parent === null ? [] : [agyMetadata("parent_cascade_id", parent)]),
+  ...(type === null ? [] : [agyMetadata("subagent_type", type)]),
+];
+const subagentGeneration = (responseId, entries = {}, over = {}) =>
+  generation(responseId, { extra: subagentEntries(entries), ...over });
+const attribution = (event) => [event.agent, event.role, event.is_sidechain];
+const NOT_UTF8 = Buffer.from([0xff, 0xfe]);
+
+test("a subagent's generation has its type as agent and role, under its own conversation", async () => {
+  const root = rootWith([
+    conversation("conv-parent", [generation("main")]),
+    conversation("conv-sub", [subagentGeneration("sub")]),
+  ]);
+  const byId = new Map((await extract(configFor(root))).map((event) => [event.message_id, event]));
+  const [main, sub] = [byId.get("main"), byId.get("sub")];
+  assert.deepEqual(attribution(main), [null, null, false]);
+  assert.deepEqual(attribution(sub), ["research", "research", true]);
+  assert.deepEqual([sub.session_id, sub.run], ["conv-sub", "conv-sub"]);
+  assert.deepEqual(tokens(sub), tokens(main));
+});
+
+test("a generation without a parent_cascade_id that is a text is no subagent's", async () => {
+  const root = rootOf([
+    subagentGeneration("missing", { parent: null }),
+    subagentGeneration("empty", { parent: "" }),
+    subagentGeneration("not-utf-8", { parent: NOT_UTF8 }),
+  ]);
+  const events = await extract(configFor(root));
+  assert.deepEqual(events.map(attribution), Array(3).fill([null, null, false]));
+});
+
+test("a subagent_type that is missing or unfit leaves agent and role null and the event kept", async () => {
+  const longest = "a".repeat(500);
+  const generations = [
+    subagentGeneration("missing", { type: null }),
+    subagentGeneration("empty", { type: "" }),
+    subagentGeneration("not-utf-8", { type: NOT_UTF8 }),
+    subagentGeneration("too-long", { type: `${longest}a` }),
+    subagentGeneration("nul", { type: "a\u0000b" }),
+    subagentGeneration("longest", { type: longest }),
+  ];
+  const own = await extract(configFor(rootOf(generations)));
+  const { home } = homeWith({ conversations: [conversation("conv-a", generations)] });
+  for (const events of [own, await extract(fromHomes({ home }))]) {
+    assert.deepEqual(events.map(attribution), [
+      ...Array(5).fill([null, null, true]),
+      [longest, longest, true],
+    ]);
+  }
+});
+
+const modelsOf = async (names) => {
+  const root = rootOf(names.map((model, position) => generation(`resp-${position}`, { model })));
+  return (await extract(configFor(root))).map((event) => [event.model, event.provider]);
+};
+
+test("the effort at the end of a model's name is removed, whichever the model", async () => {
+  const efforts = ["none", "low", "medium", "high", "xhigh", "max"];
+  assert.deepEqual(
+    await modelsOf(efforts.map((effort) => `claude-sonnet-5-5-${effort}`)),
+    Array(efforts.length).fill(["claude-sonnet-5-5", "anthropic"]),
+  );
+  assert.deepEqual(await modelsOf(["gemini-4-hydrogen-high"]), [["gemini-4-hydrogen", "google"]]);
+});
+
+test("a name without an effort as its last part stays as it is", async () => {
+  assert.deepEqual(await modelsOf(["claude-opus-5-5", "gemini-4-hydrogen", "claude-low-5", "mystery-maximum"]), [
+    ["claude-opus-5-5", "anthropic"],
+    ["gemini-4-hydrogen", "google"],
+    ["claude-low-5", "anthropic"],
+    ["mystery-maximum", null],
+  ]);
+});
+
+test("a Claude generation maps its tokens as a Gemini one does", async () => {
+  const usage = agyUsage({ cache_write_tokens: 40 });
+  const root = rootOf([
+    generation("gemini", { usage }),
+    generation("claude", { usage, model: "claude-sonnet-5-5-low" }),
+  ]);
+  const [gemini, claude] = await extract(configFor(root));
+  assert.deepEqual(tokens(claude), tokens(gemini));
+});
+
 function homeWith(spec) {
   const home = mkTmp();
   const root = antigravityRoot(join(home, ".gemini", "antigravity-cli"), spec);
@@ -415,4 +501,59 @@ test("a generation read with other usage replaces its event, and a backfill give
   assert.deepEqual(stored(), [["a", 25, iso(FIRST)]]);
   assert.match(work.sync("backfill"), /new=0 changed=0 unchanged=1/);
   assert.deepEqual(stored(), [["a", 25, iso(FIRST)]]);
+});
+
+// The store as the agent left it before unit 0009: the effort in the name, and no subagent.
+function storeAsBefore(dataDir, stored) {
+  const store = new LocalStore(dataDir);
+  try {
+    for (const item of stored) store.record(item);
+  } finally {
+    store.close();
+  }
+}
+
+test("a backfill updates the events stored before under their keys, and adds none", (context) => {
+  const work = cliScratch(context);
+  const conversations = [
+    conversation("conv-main", [generation("main")]),
+    conversation("conv-sub", [subagentGeneration("sub")]),
+    conversation("conv-claude", [generation("claude", { model: "claude-sonnet-5-5-low" })]),
+  ];
+  antigravityRoot(work.antigravityRoot, { conversations });
+  const overrides = work.writeOverrides({ "anthropic/claude-sonnet-5-5": { input: 3, output: 15, cache_read: 0.3 } });
+  work.writeConfig({ pricing: { overrides } });
+
+  const before = (session_id, message_id, over) => ({
+    harness: "antigravity", device: "testdev", session_id, message_id, ts: iso(FIRST), provider: "google",
+    model: "gemini-4-hydrogen", agent: null, project: "/work", git_branch: null, is_sidechain: false,
+    run: session_id, role: null, input_tokens: 3511, output_tokens: 200, reasoning_tokens: 700,
+    cache_read_tokens: 83321, cache_write_5m_tokens: 0, cache_write_1h_tokens: 0, billing: "free",
+    priced_by: "override", priced_at: "2026-12-01T00:00:00.000Z", cost_usd: 0, ...over,
+  });
+  // A valuation no table here would give, to see that it is kept.
+  const valuation = {
+    cost_usd: 123, rate_input: 7, rate_output: 8, rate_cache_read: 9, priced_at: "2026-12-01T00:00:00.000Z",
+  };
+  storeAsBefore(work.dataDir, [
+    before("conv-main", "main"),
+    before("conv-sub", "sub", valuation),
+    before("conv-claude", "claude", {
+      provider: "anthropic", model: "claude-sonnet-5-5-low", priced_by: "none", cost_usd: 0,
+    }),
+  ]);
+  const keys = () => readOutbox(work.dataDir).map((event) => event.pk).sort();
+  const keysBefore = keys();
+
+  assert.match(work.sync("backfill"), /new=0 changed=2 unchanged=1/);
+  assert.deepEqual(keys(), keysBefore);
+  const byId = new Map(readOutbox(work.dataDir).map((event) => [event.message_id, event]));
+  const sub = byId.get("sub");
+  assert.deepEqual(attribution(sub), ["research", "research", true]);
+  assert.deepEqual(Object.fromEntries(Object.keys(valuation).map((field) => [field, sub[field]])), valuation);
+  const claude = byId.get("claude");
+  assert.deepEqual([claude.model, claude.priced_by], ["claude-sonnet-5-5", "override"]);
+  // 3511 input, 200 output and 700 reasoning at the output rate, 83321 read from the cache.
+  const cost = (3511 * 3 + (200 + 700) * 15 + 83321 * 0.3) / 1e6;
+  assert.ok(Math.abs(claude.cost_usd - cost) < 1e-9, `cost ${claude.cost_usd}`);
 });

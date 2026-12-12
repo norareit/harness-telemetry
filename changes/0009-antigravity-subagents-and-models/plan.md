@@ -54,10 +54,10 @@ set out under Verification for the maintainer.
   `role` in `wellFormedRead`. In `agent/src/sources/antigravity.js`, extract `metadataOf(call)` and have
   `lastStepIndexOf` take its result. Run `npm test` in `agent/`: everything passes with no test changed. Commit
   (commit point 1) (R1, R4)
-- [ ] In `agent/test/helpers.js`, export `agyMetadata(key, value)`, which encodes one entry of field 20, `value` a
+- [x] In `agent/test/helpers.js`, export `agyMetadata(key, value)`, which encodes one entry of field 20, `value` a
   string or a buffer, and use it for the `last_step_index` entry of `agyGeneration`. The tests pass further entries
   through its `extra` (R5)
-- [ ] Add to `agent/test/antigravity.test.js` the tests of a subagent (R1, R2, R5):
+- [x] Add to `agent/test/antigravity.test.js` the tests of a subagent (R1, R2, R5):
     - a generation with `parent_cascade_id` and `subagent_type` `research`, in a conversation of its own beside its
       parent's, gives `agent` and `role` `research` and `is_sidechain` true, with `session_id` and `run` its own
       conversation's id and the `message_id` and tokens of any other. The parent's gives null, null and false
@@ -66,13 +66,13 @@ set out under Verification for the maintainer.
     - with a `parent_cascade_id`, a `subagent_type` that is missing, empty, not UTF-8, of 501 bytes or with a NUL gives
       an event with `agent` and `role` null and `is_sidechain` true, and one of 500 bytes is kept. It holds for the
       device's own root and for an extra home
-- [ ] Add to `agent/test/antigravity.test.js` the tests of the model (R3, R4, R5):
+- [x] Add to `agent/test/antigravity.test.js` the tests of the model (R3, R4, R5):
     - `claude-sonnet-5-5-<effort>` gives `claude-sonnet-5-5` and `anthropic` for each of the six efforts, and
       `gemini-4-hydrogen-high` gives `gemini-4-hydrogen` and `google`
     - `claude-opus-5-5`, `gemini-4-hydrogen` and names that hold an effort elsewhere than as their last part, as
       `claude-low-5` and `mystery-maximum`, stay as they are
     - a Claude generation with cache reads has the token fields a Gemini one with the same counters has
-- [ ] Add to `agent/test/antigravity.test.js` a test through the CLI of a `backfill` over a store with the events as
+- [x] Add to `agent/test/antigravity.test.js` a test through the CLI of a `backfill` over a store with the events as
   recorded before the change (R1, R3, R4, R5):
     - the databases hold a main conversation and a subagent's, both on `gemini-4-hydrogen`, and a conversation on
       `claude-sonnet-5-5-low`
@@ -83,9 +83,9 @@ set out under Verification for the maintainer.
     - the subagent's event has its `agent`, `role` and `is_sidechain` and keeps its cost, rates and `priced_at`. The
       Claude one has the model `claude-sonnet-5-5`, `priced_by` `override` and the cost its tokens give at the
       override's rates
-- [ ] In `agent/test/runs.test.js`, retitle the Antigravity test to say that a main conversation has no role, and add
+- [x] In `agent/test/runs.test.js`, retitle the Antigravity test to say that a main conversation has no role, and add
   one for a subagent: its run is its own conversation and its role the `subagent_type` (R1, R2, R5)
-- [ ] Run `npm test` in `agent/`: only tests added above fail, and those that pin what stays (a generation without a
+- [x] Run `npm test` in `agent/`: only tests added above fail, and those that pin what stays (a generation without a
   parent, a name without an effort, the tokens) pass. Log in `record.md` which failed, and commit the tests (commit
   point 2) (R5)
 - [ ] In `agent/src/sources/antigravity.js`, add `subagentFieldsOf` and have `generationEvent` set `agent`, `role` and
@@ -138,7 +138,7 @@ The `backfill --dry-run` and the `backfill` on the live store are the maintainer
 
 - [x] `feature-0009 Share the label check and the decoding of a generation's metadata`: the refactoring, which changes
   no behavior
-- [ ] `feature-0009 Add the tests of Antigravity subagents and model efforts`: the helper and the tests, failing only
+- [x] `feature-0009 Add the tests of Antigravity subagents and model efforts`: the helper and the tests, failing only
   where they cover the new behavior
 - [ ] `feature-0009 Read Antigravity subagents and remove the effort from a model's name`: the source
 - [ ] `feature-0009 Describe Antigravity subagents and models`: the README

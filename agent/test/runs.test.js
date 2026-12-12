@@ -18,7 +18,7 @@ import { extractCodex } from "../src/sources/codex.js";
 import { extractJunie } from "../src/sources/junie.js";
 import { extractAntigravity } from "../src/sources/antigravity.js";
 import {
-  CODEX_SESSION, JUNIE_MAIN, agyGeneration, antigravityRoot, codexRollout, codexSessionMeta, codexTurnContext,
+  CODEX_SESSION, JUNIE_MAIN, agyGeneration, agyMetadata, antigravityRoot, codexRollout, codexSessionMeta, codexTurnContext,
   codexUsageRecord, event, junieSession, junieUsage, ocData1, ocData2, openCodeDb, readOutbox, responseLine, scratch,
 } from "./helpers.js";
 
@@ -256,7 +256,7 @@ test("Junie: the run is the agent's id and the role its name", async () => {
   assert.deepEqual(runAndRole(events), [[JUNIE_MAIN.id, "main"], ["r1", "reviewer"], [null, "x"]]);
 });
 
-test("Antigravity: the run is the conversation and there is no role", async () => {
+test("Antigravity: the run is the conversation and a main conversation has no role", async () => {
   const root = antigravityRoot(mkTmp(), {
     conversations: [
       {
@@ -269,6 +269,24 @@ test("Antigravity: the run is the conversation and there is no role", async () =
   const events = await collect(extractAntigravity({ store: memoryStore(), config: { sources: { antigravity: { root } },
     homes: [] } }));
   assert.deepEqual(runAndRole(events), [["conv-a", null]]);
+});
+
+test("Antigravity: a subagent's run is its own conversation and its role its subagent_type", async () => {
+  const root = antigravityRoot(mkTmp(), {
+    conversations: [
+      {
+        id: "conv-sub",
+        steps: [{ idx: 0, seconds: Date.parse("2026-12-07T10:00:00Z") / 1000 }],
+        generations: [agyGeneration({
+          responseId: "resp-1",
+          extra: [agyMetadata("parent_cascade_id", "conv-a"), agyMetadata("subagent_type", "research")],
+        })],
+      },
+    ],
+  });
+  const events = await collect(extractAntigravity({ store: memoryStore(), config: { sources: { antigravity: { root } },
+    homes: [] } }));
+  assert.deepEqual(runAndRole(events), [["conv-sub", "research"]]);
 });
 
 // --- the first sync after the change ---------------------------------------------
