@@ -28,5 +28,8 @@ timestamp: 2026-12-12T13:57:47Z
   Returned `C1`. Blocking findings: `C1`. The findings are in
   `.reviews/0020-extra-homes-count-remainders/review-2026-12-12T182724Z-openai-gpt-6.2-sol.md`. Did not independently
   verify the spec’s historical desktop client observation.
+- 2026-12-12T18:28:02Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `C1`, as the definition
+  of the orchestrator accepts it, and added its fix to the plan: the helper of the regression tests makes its home with
+  the file's `homeDb` rather than writing the path of a home's database itself
 
 ## Amendments

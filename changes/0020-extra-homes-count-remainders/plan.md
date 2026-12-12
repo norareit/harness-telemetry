@@ -21,10 +21,10 @@ change.
 They go in `agent/test/opencode-remainder.test.js`, which has the builders `session`, `rollup`, `message` and `tokens`,
 in a section of their own at the end. Each goes through the real commands against a `scratch()` area:
 
-* A helper beside the tests takes the `context` and a database spec. It makes `<scratch>/home/.local/share/opencode/`,
-  writes `opencode.db` there with `openCodeDb`, and writes a configuration whose `homes` lists `<scratch>/home`, whose
-  only enabled source is `opencode`, and whose `sources.opencode.db` is a path in the scratch area where no file is. The
-  sync reads no database of the device then, and ends with code 0
+* A helper beside the tests takes the `context` and a database spec. It makes the home with the file's `homeDb`, and
+  writes to the scratch area a configuration whose `homes` lists that home, whose only enabled source is `opencode`, and
+  whose `sources.opencode.db` is a path in the scratch area where no file is. The sync reads no database of the device
+  then, and ends with code 0
 * It runs `sync --no-ship` into the empty store, takes the number of events from `readOutbox(work.dataDir).length`, runs
   `doctor --only "extra homes"`, asserts that both end with code 0, and returns the number of events stored and the
   number the check's output gives before `opencode events`
@@ -53,6 +53,8 @@ in a section of their own at the end. Each goes through the real commands agains
   R3)
 - [x] In `README.md`, have the entry for "extra homes" say that the OpenCode event count includes the remainders, and
   change nothing else of what the entry says (R4)
+- [x] Have the helper of the regression tests make its home with `homeDb`, so that the path of a home's database is not
+  written again (review finding `C1`)
 
 ## Verification
 
@@ -69,3 +71,4 @@ Nothing is run against the live installation or its data.
 
 - [x] `bugfix-0020`: the three regression tests, of which the first two fail
 - [x] `bugfix-0020`: the count in `agent/src/doctor.js`, and the README
+- [x] `bugfix-0020`: the helper reusing `homeDb`

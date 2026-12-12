@@ -488,9 +488,7 @@ test("reconcile: the 1.x part counts a message as extraction stores it", () => {
 function homeCounts(context, spec) {
   const work = scratch();
   context.after(() => work.cleanup());
-  const home = join(work.dir, "home");
-  mkdirSync(join(home, ".local", "share", "opencode"), { recursive: true });
-  openCodeDb(join(home, ".local", "share", "opencode", "opencode.db"), spec);
+  const { home } = homeDb(spec);
   work.writeConfig({
     sources: { ...OTHER_SOURCES_OFF, opencode: { enabled: true, db: join(work.dir, "none.db") } },
     homes: [{ home, project: "/p/x" }],
