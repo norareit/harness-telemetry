@@ -154,3 +154,12 @@ timestamp: 2026-12-07T17:12:46Z
 - 2026-12-12T18:10:46Z [human] set the unit to implemented, on the review at `faacb76`. The status is `implemented`
 
 ## Amendments
+
+- 2026-12-12T18:16:44Z [Claude Code, anthropic/claude-fable-5-2] made the run on a copy of the real Antigravity home
+  that requirement 5 asks for before rollout, which the reviews had not verified, on the desktop client from `master` at
+  `7502580`: a sync without a ship of a copy of the device's 21 conversations, without the login, into an empty
+  throwaway store recorded 337 events, and `doctor`'s checks `antigravity conversations` and "no unpriced billable
+  events" passed on it. The four events of the two subagent conversations had `is_sidechain` true and `research` as
+  `agent` and `role`, with their own conversation as `session_id` and `run`. The six Claude events were stored as
+  `claude-sonnet-5-5` and priced by the table. The other 327 events had no agent, no role and `is_sidechain` false. The
+  copy was deleted afterwards. Reason: the record held no entry of this run
