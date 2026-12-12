@@ -111,12 +111,12 @@ set out under Verification for the maintainer.
     - "A run and its role", the Antigravity item: `run` is the conversation, a subagent's own, `role` is a subagent's
       `subagent_type`, and a main conversation has none
 - [x] Run `npx agentrite wrap` on `README.md` and the unit's Markdown files, and commit (commit point 4) (R6)
-- [ ] In `README.md`, say in "The Antigravity source" that only a `parent_cascade_id` that is a text and not empty makes
+- [x] In `README.md`, say in "The Antigravity source" that only a `parent_cascade_id` that is a text and not empty makes
   a generation a subagent's, and in "A run and its role" that a subagent has no `role` where its `subagent_type` is
   missing or not usable (review finding `S1`, R6)
-- [ ] In this plan, have the run on a copy of the real home read each event's fields from the copy's store, which `show`
+- [x] In this plan, have the run on a copy of the real home read each event's fields from the copy's store, which `show`
   and `doctor` do not print (review finding `P1`, R5)
-- [ ] In `agent/test/runs.test.js`, wrap the import of the helpers to 120 characters (review finding `C1`)
+- [x] In `agent/test/runs.test.js`, wrap the import of the helpers to 120 characters (review finding `C1`)
 
 ## Verification
 
@@ -132,11 +132,26 @@ session there, and logged in `record.md`. It has no box, since no run in the san
 2. Write a throwaway configuration whose `sources.antigravity.root` is the copy, with the other sources disabled, no
    `homes` and `postgres.dsn` null, and name it in `HARNESS_USAGE_CONFIG`, with an empty directory in
    `HARNESS_USAGE_DATA_DIR`
-3. From a checkout of the unit's branch, run `node agent/src/cli.js sync --no-ship`, then `node agent/src/cli.js show`
-   and `node agent/src/cli.js doctor`
-4. Expect as many events as `antigravity conversations` counts, the two subagents' with `is_sidechain` true and their
-   type as `agent` and `role`, and the Claude ones under a name without an effort and priced, where the price table
-   lists the model
+3. From a checkout of the unit's branch, run `node agent/src/cli.js sync --no-ship` and then
+   `node agent/src/cli.js doctor`, both with the two variables of step 2. `doctor`'s `antigravity conversations` check
+   gives the number of events and passes. Checks that fail for what the throwaway configuration leaves out, as the
+   unset DSN, say nothing about the reader
+4. Neither command prints an event's fields, so read them from the copy's store:
+
+   ```sh
+   node -e '
+     const { DatabaseSync } = require("node:sqlite");
+     const db = new DatabaseSync(process.env.HARNESS_USAGE_DATA_DIR + "/state.sqlite", { readOnly: true });
+     for (const { payload } of db.prepare("SELECT payload FROM outbox ORDER BY ts").all()) {
+       const e = JSON.parse(payload);
+       console.log(e.session_id, e.model, e.agent, e.role, e.is_sidechain, e.priced_by, e.cost_usd);
+     }
+   '
+   ```
+
+5. Expect as many lines as `antigravity conversations` counts events, the two subagents' with `is_sidechain` true and
+   their type as `agent` and `role`, and the Claude ones under a model without an effort and priced, where the price
+   table lists the model
 
 The `backfill --dry-run` and the `backfill` on the live store are the maintainer's rollout, after the review.
 
