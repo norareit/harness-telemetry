@@ -41,5 +41,9 @@ timestamp: 2026-12-12T13:57:47Z
 - 2026-12-12T18:29:43Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `C1` of the delta review
   of `56c40dc`, as the definition of the orchestrator accepts it, and added its fix to the plan: `homeDb` derives the
   directory of a home's database once
+- 2026-12-12T18:29:50Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed `C1` of the delta review in
+  `b984839`. On `b984839`, `npm test` in `agent/` reported 636 passed and 0 failed, and `npm run check-changes` passed.
+  On the tree committed there, with `agent/src/doctor.js` taken from `ab26236` for the run, `npm test` reported 634
+  passed and 2 failed, the two regression tests, with 2 of 3 stored events and 0 of 1. The fix awaits its review
 
 ## Amendments
