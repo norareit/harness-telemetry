@@ -73,5 +73,9 @@ timestamp: 2026-12-12T13:14:04Z
   `node --no-warnings --test test/cli.test.js` (15 passing), `npm run check-changes` (exit 0) and
   `git diff --check 556115e`. Nothing was run against the live installation
 - 2026-12-12T16:22:24Z [human] decided the proposed decline of `S3`: declined
+- 2026-12-12T16:24:19Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `bc2a4b0` as a delta review
+  from `3f220aa`. Verified the corrections of `S1`, `S2`, `C1`, `C2`, and `C3`; `S3` was declined by the human. Returned
+  `S4`. Blocking findings: `S4`. The findings are in
+  `.reviews/0019-unlisted-homes/review-2026-12-12T162350Z-openai-gpt-6.2-sol.md`. Did not check live device data.
 
 ## Amendments
