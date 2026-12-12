@@ -66,5 +66,8 @@ timestamp: 2026-12-07T23:21:43Z
   delta review from `214692a`. Returned `S6`, `S7` and `P1`. The findings are in
   `.reviews/0010-junie-symlinked-session/review-2026-12-12T211515Z-openai-gpt-6.3-astra.md`. Ran the suites in isolated
   copies with the locked dependencies because the shared checkout lacked `pg`.
+- 2026-12-12T21:15:57Z [Antigravity CLI, google/gemini-4-neon] as the reviewer, reviewed the unit at `8c893e5` for
+  merging as a delta review from `214692a`. Returned `P1`. The findings are in
+  `.reviews/0010-junie-symlinked-session/review-2026-12-12T211535Z-google-gemini-4-neon.md`
 
 ## Amendments
