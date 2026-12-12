@@ -61,5 +61,16 @@ timestamp: 2026-12-12T13:14:04Z
   directory and an empty `state.sqlite` come from `doctor`'s start-up, which opens the store before any check, for
   `--only` with every check name, and did so before this unit. Under the supported usage, a device whose homes are
   listed, the directory is normally there already
+- 2026-12-12T14:15:38Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed `S1` and `S2`. On the tree
+  committed as `e51faad`, the tests without the fix, `npm test` reported 608 passing and 2 failing: two unlisted homes
+  holding one file, and a Junie log that a listed home holds and does not read. The third new test, of such a log that
+  stays with an earlier listed home, passed there, as it pins behavior
+- 2026-12-12T14:15:38Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed `C1`, `C2` and `C3`: the
+  walk and the real path are now those of `homes.js`, the failing detail and the test header hold no em dash, and the
+  fixtures and results of the new tests have full names
+- 2026-12-12T14:15:38Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, ran on `5d693ff`: `npm test` in
+  `agent/` (610 passing), `env HOME= node --no-warnings --test test/unlisted-homes.test.js` (18 passing),
+  `node --no-warnings --test test/cli.test.js` (15 passing), `npm run check-changes` (exit 0) and
+  `git diff --check 556115e`. Nothing was run against the live installation
 
 ## Amendments
