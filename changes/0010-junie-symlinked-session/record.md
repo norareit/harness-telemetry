@@ -17,5 +17,11 @@ timestamp: 2026-12-07T23:21:43Z
   `3c96189`, after trying the fix and drafts of its tests there and reverting them
 - 2026-12-12T21:02:02Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-12T21:02:39Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the plan. At `cd5f3c0`, the
+  tests without the fix, `npm test` in `agent/` reported 642 tests, 638 passing and 4 failing: the renamed link, the
+  link replaced through a second link, the link in an extra home and the name `doctor` gives a session. At `95dc625`,
+  with the fix, it reported 642 passing and none failing or skipped. The spec's steps, run through `sync --no-ship` at
+  `95dc625` with a temporary `HOME`, configuration and data directory, gave `session-261203-170829-abcd/0:0` and
+  `/370:0` in the outbox and one row in `cc_cursor`. Nothing touched the live installation
 
 ## Amendments
