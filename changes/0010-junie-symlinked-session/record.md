@@ -92,5 +92,9 @@ timestamp: 2026-12-07T23:21:43Z
   `sync --no-ship` with a temporary `HOME`, configuration and data directory, gave `session-261203-170829-abcd/0:0` and
   `/370:0` in the outbox and one row in `cc_cursor`. `C2` is a restructuring of `doctor.js` with no test of its own.
   Nothing touched the live installation. No review has seen these fixes
+- 2026-12-12T21:20:35Z [Junie, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `09a7d0f` for merging as a
+  delta review from `8c893e5`. Returned `P1` and `C3`. The findings are in
+  `.reviews/0010-junie-symlinked-session/review-2026-12-12T212018Z-openai-gpt-6.2-sol.md`. Ran the full suite and
+  checked the cursor migrations in disposable copies; did not use the live installation.
 
 ## Amendments
