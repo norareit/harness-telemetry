@@ -47,5 +47,15 @@ timestamp: 2026-12-07T23:21:43Z
   and `C1` of the merged review of `214692a`, as accepted by the definition of the orchestrator and not as a decision of
   the human, and added their tasks and tests to `plan.md`, which had decided against `S1` and left out the cases of
   `S2`, `S3` and `S5`
+- 2026-12-12T21:10:27Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, proposed to decline `S4`: the
+  README is the source of truth for the project and already said what `session_id` is, so without the two sentences it
+  would not describe what requirements 1 and 2 make true. Both source reviews that raised it found them accurate and no
+  existing text removed
+- 2026-12-12T21:10:27Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, applied the accepted findings. At
+  `35ec818`, the tests without the fixes, `npm test` in `agent/` reported 647 tests, 642 passing and 5 failing: the link
+  of another name, the resume point stored under the listed path for a relative root, a symlinked root and a linked
+  `events.jsonl`, and the path `doctor` checks. At `985e2aa`, with the fixes, it reported 647 passing and none failing
+  or skipped. The spec's steps were last run through `sync` at `95dc625`; since then the unit tests alone cover them.
+  Nothing touched the live installation
 
 ## Amendments

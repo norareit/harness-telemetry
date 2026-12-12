@@ -83,18 +83,18 @@ the session's directory.
 
 The tasks of the review of `214692a`:
 
-* [ ] In `agent/test/junie.test.js`, add a test that a link not named `session-`, to a directory that is, is read under
+* [x] In `agent/test/junie.test.js`, add a test that a link not named `session-`, to a directory that is, is read under
   the directory's name with its resume point, and that one to a directory with another name is not read. It fails before
   the fix (R1, `S1`)
-* [ ] Add a test of a resume point stored under the listed path, for a relative root, a symlinked root and a linked
+* [x] Add a test of a resume point stored under the listed path, for a relative root, a symlinked root and a linked
   `events.jsonl`: nothing is read again, and after an append only the appended response. It fails before the fix (R3,
   `S2`, `S5`)
-* [ ] In `agent/test/doctor.test.js`, add a test of "extra homes" with a link that changes between the listing and the
+* [x] In `agent/test/doctor.test.js`, add a test of "extra homes" with a link that changes between the listing and the
   check: the path read is the one checked, and the file is named by its path in the home. It fails before the fix (`S3`)
-* [ ] In `agent/src/sources/junie.js`, list a link by the name of its target, and take over the resume point of the
+* [x] In `agent/src/sources/junie.js`, list a link by the name of its target, and take over the resume point of the
   listed path (`S1`, `S2`, `S5`)
-* [ ] In `agent/src/doctor.js`, have the Junie part of "extra homes" check `realPath` (`S3`)
-* [ ] Correct the comment of `keepUnlinked` in `agent/src/sources/file-identity.js` (`C1`), and say in "The Junie
+* [x] In `agent/src/doctor.js`, have the Junie part of "extra homes" check `realPath` (`S3`)
+* [x] Correct the comment of `keepUnlinked` in `agent/src/sources/file-identity.js` (`C1`), and say in "The Junie
   source" of `README.md` that the link's name does not matter (`S1`)
 
 ## Verification
