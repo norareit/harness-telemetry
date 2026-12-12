@@ -4,7 +4,8 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import {
-  appendFileSync, chmodSync, linkSync, mkdtempSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync,
+  appendFileSync, chmodSync, linkSync, mkdtempSync, mkdirSync, realpathSync, rmSync, renameSync, statSync, symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -184,6 +185,65 @@ test("a file reached by two paths is read once, under the path without a symlink
   assert.deepEqual([...store.cursors.keys()], [join(root, ID, "events.jsonl")]);
 });
 
+// A session of one response kept outside an empty sessions root, for links into
+// the root to reach.
+function sessionOutsideRoot(name = ID) {
+  const dir = mkTmp();
+  const root = join(dir, "sessions");
+  mkdirSync(root);
+  const eventsPath = junieSession(join(dir, "elsewhere"), { id: name, events: [responseLine()], summary: meta });
+  return { dir, root, session: join(dir, "elsewhere", name), eventsPath };
+}
+
+const keysOf = (events) => events.map((event) => `${event.session_id}/${event.message_id}`);
+const appendResponse = (eventsPath) => appendFileSync(eventsPath, `${JSON.stringify(responseLine())}\n`);
+
+test("a renamed link to a session keeps its session id and resume point", async () => {
+  const { root, session, eventsPath } = sessionOutsideRoot();
+  const link = join(root, ID);
+  symlinkSync(session, link);
+  const store = memoryStore();
+  assert.deepEqual(keysOf(await extract(configFor(root), store)), [`${ID}/0:0`]);
+  renameSync(link, join(root, "session-261203-170829-zzzz"));
+  appendResponse(eventsPath);
+  assert.deepEqual(keysOf(await extract(configFor(root), store)), [`${ID}/${lineBytes(responseLine())}:0`]);
+  assert.deepEqual([...store.cursors.keys()], [eventsPath]);
+});
+
+test("a link replaced by one through a second link keeps the session id and resume point", async () => {
+  const { dir, root, session, eventsPath } = sessionOutsideRoot();
+  const link = join(root, ID);
+  symlinkSync(session, link);
+  const store = memoryStore();
+  assert.deepEqual(keysOf(await extract(configFor(root), store)), [`${ID}/0:0`]);
+  rmSync(link);
+  symlinkSync(session, join(dir, "second-link"));
+  symlinkSync(join(dir, "second-link"), join(root, "session-261203-170829-zzzz"));
+  appendResponse(eventsPath);
+  assert.deepEqual(keysOf(await extract(configFor(root), store)), [`${ID}/${lineBytes(responseLine())}:0`]);
+  assert.deepEqual([...store.cursors.keys()], [eventsPath]);
+});
+
+test("a link's own name is the session id when its directory is not named as a session", async () => {
+  for (const name of ["kept-session", "session-"]) {
+    const { root, session } = sessionOutsideRoot(name);
+    symlinkSync(session, join(root, ID));
+    assert.deepEqual(keysOf(await extract(configFor(root))), [`${ID}/0:0`], name);
+  }
+});
+
+test("a session reached without a symlink keeps its session id and resume point", async () => {
+  const root = rootWith([responseLine()]);
+  const eventsPath = join(root, ID, "events.jsonl");
+  const store = memoryStore();
+  const { ino, size } = statSync(eventsPath);
+  store.setFileCursor(eventsPath, { inode: ino, offset: size });
+  assert.deepEqual(await extract(configFor(root), store), []);
+  appendResponse(eventsPath);
+  assert.deepEqual(keysOf(await extract(configFor(root), store)), [`${ID}/${lineBytes(responseLine())}:0`]);
+  assert.deepEqual([...store.cursors.keys()], [eventsPath]);
+});
+
 test("the first run reads every session on disk", async () => {
   const root = rootWith([responseLine()]);
   junieSession(root, { id: "session-260826-090000-old", events: [responseLine()], summary: meta });
@@ -276,6 +336,17 @@ test("a home's unreadable file is skipped and the other sessions are read", { sk
   const events = await extract(homesConfig({ home }), store);
   assert.deepEqual(events.map((event) => event.session_id), ["session-261203-190000-ok"]);
   assert.equal(store.cursors.has(locked), false);
+});
+
+test("a home's link is read under its real path, unless that lies outside the home", async () => {
+  const { home, root } = homeWithSessions();
+  const inside = junieSession(join(home, "kept"), { id: ID, events: [responseLine()], summary: meta });
+  symlinkSync(join(home, "kept", ID), join(root, "session-261203-170829-zzzz"));
+  const outside = sessionOutsideRoot("session-261203-190000-away");
+  symlinkSync(outside.session, join(root, "session-261203-190000-away"));
+  const store = memoryStore();
+  assert.deepEqual(keysOf(await extract(homesConfig({ home }), store)), [`${ID}/0:0`]);
+  assert.deepEqual([...store.cursors.keys()], [inside]);
 });
 
 test("a home reached through a second entry is read once", async () => {

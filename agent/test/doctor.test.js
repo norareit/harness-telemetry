@@ -837,6 +837,18 @@ test("check 'junie sessions': a summary with usage and no events.jsonl fails", a
   assert.match(result.detail, new RegExp(JUNIE_ID));
 });
 
+test("check 'junie sessions': names a session by its directory, not by the link to it", async (context) => {
+  for (const withLog of [true, false]) {
+    const kept = junieRoot(context, { summary: junieSummary({ main: junieUsage({ outputTokens: 11 }) }) });
+    if (!withLog) rmSync(join(kept, JUNIE_ID, "events.jsonl"));
+    const root = junieDirectory(context);
+    symlinkSync(join(kept, JUNIE_ID), join(root, "session-261203-170829-zzzz"));
+    const result = await junieCheck(root);
+    assert.equal(result.ok, false);
+    assert.match(result.detail, new RegExp(JUNIE_ID), `events.jsonl: ${withLog}`);
+  }
+});
+
 test("check 'models priced': reads the Junie models of the extra homes", async (context) => {
   const pricing = await loadPricing({ modelsJsonPath: FIXTURE_MODELS });
   const home = junieDirectory(context);
