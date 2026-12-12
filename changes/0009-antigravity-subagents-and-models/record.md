@@ -95,5 +95,8 @@ timestamp: 2026-12-07T17:12:46Z
   the ship, and of F5 what holds when no rate card is found at the backfill, as the maintainer's rollout and existing
   behaviour. The status is `draft`
 - 2026-12-12T17:54:41Z [human] approved the spec. The status is `approved`
+- 2026-12-12T17:56:51Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote `plan.md` against `344b39d`. The
+  run on a copy of the real Antigravity home, of requirement 5, is set out there for the maintainer, since this
+  sandbox's Antigravity home holds no conversation. The status stays `approved`
 
 ## Amendments
