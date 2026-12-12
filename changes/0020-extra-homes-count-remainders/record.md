@@ -31,5 +31,9 @@ timestamp: 2026-12-12T13:57:47Z
 - 2026-12-12T18:28:02Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `C1`, as the definition
   of the orchestrator accepts it, and added its fix to the plan: the helper of the regression tests makes its home with
   the file's `homeDb` rather than writing the path of a home's database itself
+- 2026-12-12T18:28:13Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed `C1` in `cd2df98`. On
+  `cd2df98`, `npm test` in `agent/` reported 636 passed and 0 failed, and `npm run check-changes` passed. On the tree
+  committed there, with `agent/src/doctor.js` taken from `ab26236` for the run, `npm test` reported 634 passed and 2
+  failed, the two regression tests, with 2 of 3 stored events and 0 of 1. The fix of `C1` awaits its review
 
 ## Amendments
