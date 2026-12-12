@@ -121,5 +121,11 @@ timestamp: 2026-12-07T17:12:46Z
 - 2026-12-12T18:02:30Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, took `S1`, `P1` and `C1` of the
   review of c1cbcbf as accepted by the definition of the orchestrator, which accepts from round 2 the findings the
   implementer agrees with, and added a task for each to `plan.md`
+- 2026-12-12T18:02:57Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed `S1`, `P1` and `C1` in
+  b477fcb: the README says which `parent_cascade_id` makes a subagent and that its `role` is empty without a usable
+  `subagent_type`, the run on a copy of the real home in `plan.md` reads each event's fields from the copy's store, and
+  the import in `runs.test.js` is wrapped. On the tree of b477fcb, `npm test` in `agent/` and
+  `HOME=$(mktemp -d) npm test` each report 633 pass and 0 fail, and `npm run check-changes` passes. The commands of the
+  new steps of `plan.md` ran on three made-up conversations in a temporary directory, not on a copy of the real home
 
 ## Amendments
