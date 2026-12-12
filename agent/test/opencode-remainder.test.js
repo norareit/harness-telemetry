@@ -207,8 +207,9 @@ test("a converted session whose 2.x rollup exceeds its 1.x messages gains a rema
 
 function homeDb(spec) {
   const home = mkTmp();
-  mkdirSync(join(home, ".local", "share", "opencode"), { recursive: true });
-  const path = openCodeDb(join(home, ".local", "share", "opencode", "opencode.db"), spec);
+  const dir = join(home, ".local", "share", "opencode");
+  mkdirSync(dir, { recursive: true });
+  const path = openCodeDb(join(dir, "opencode.db"), spec);
   return { home, path };
 }
 

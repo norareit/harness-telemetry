@@ -38,5 +38,8 @@ timestamp: 2026-12-12T13:57:47Z
 - 2026-12-12T18:29:28Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `56c40dc` as a delta review
   from `77d66dd`. Returned `C1`. Blocking findings: `C1`. The findings are in
   `.reviews/0020-extra-homes-count-remainders/review-2026-12-12T182911Z-openai-gpt-6.2-sol.md`.
+- 2026-12-12T18:29:43Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `C1` of the delta review
+  of `56c40dc`, as the definition of the orchestrator accepts it, and added its fix to the plan: `homeDb` derives the
+  directory of a home's database once
 
 ## Amendments

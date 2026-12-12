@@ -55,6 +55,8 @@ in a section of their own at the end. Each goes through the real commands agains
   change nothing else of what the entry says (R4)
 - [x] Have the helper of the regression tests make its home with `homeDb`, so that the path of a home's database is not
   written again (review finding `C1`)
+- [x] Have `homeDb` derive the directory of a home's database once, and use it to make the directory and to place
+  `opencode.db` (review finding `C1`, still open after the delta review)
 
 ## Verification
 
@@ -72,3 +74,4 @@ Nothing is run against the live installation or its data.
 - [x] `bugfix-0020`: the three regression tests, of which the first two fail
 - [x] `bugfix-0020`: the count in `agent/src/doctor.js`, and the README
 - [x] `bugfix-0020`: the helper reusing `homeDb`
+- [x] `bugfix-0020`: the directory derived once in `homeDb`
