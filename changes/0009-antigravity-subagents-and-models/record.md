@@ -104,5 +104,10 @@ timestamp: 2026-12-07T17:12:46Z
   2ca902e, the tests without the source change: 628 pass and 5 fail, namely the subagent's type as agent and role, the
   subagent with a missing or unfit type, the removal of the effort, the backfill over events stored before, and the run
   and role of an Antigravity subagent
+- 2026-12-12T17:58:23Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, found the backfill test passing
+  `LocalStore` its data directory in the wrong form, so that it wrote its three made-up events to the sandbox's
+  `~/.local/share/harness-usage` and failed for that reason, not for the change. Removed that directory, which held
+  nothing else, and fixed the test. `HOME=$(mktemp -d) npm test` on 47ce851, before the source change: 628 pass and 5
+  fail, the five named above, the backfill one now reporting `changed=0 unchanged=3`
 
 ## Amendments
