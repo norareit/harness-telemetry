@@ -111,6 +111,12 @@ set out under Verification for the maintainer.
     - "A run and its role", the Antigravity item: `run` is the conversation, a subagent's own, `role` is a subagent's
       `subagent_type`, and a main conversation has none
 - [x] Run `npx agentrite wrap` on `README.md` and the unit's Markdown files, and commit (commit point 4) (R6)
+- [ ] In `README.md`, say in "The Antigravity source" that only a `parent_cascade_id` that is a text and not empty makes
+  a generation a subagent's, and in "A run and its role" that a subagent has no `role` where its `subagent_type` is
+  missing or not usable (review finding `S1`, R6)
+- [ ] In this plan, have the run on a copy of the real home read each event's fields from the copy's store, which `show`
+  and `doctor` do not print (review finding `P1`, R5)
+- [ ] In `agent/test/runs.test.js`, wrap the import of the helpers to 120 characters (review finding `C1`)
 
 ## Verification
 
