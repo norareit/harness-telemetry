@@ -208,6 +208,18 @@ test("a log that stays with an earlier listed home, which cannot read it, does n
   assert.equal((await run(sandbox.ctx())).ok, true);
 });
 
+test("a log that the first listed home holding it cannot read is not read through a later one", async (context) => {
+  const sandbox = fixture(context);
+  sharedJunieLog(sandbox, "a"); // `listed` holds the log and cannot read it
+  const later = sandbox.home("z-listed");
+  junieHome(later);
+  const log = join(later, ".junie", "sessions", "session-1", "events.jsonl");
+  rmSync(log);
+  linkSync(join(sandbox.listed, ".junie", "sessions", "session-1", "events.jsonl"), log);
+  const result = await run(sandbox.ctx([{ home: sandbox.listed }, { home: later }]));
+  assert.match(result.detail, /a \(1 junie event\)/);
+});
+
 test("a symlink to a directory is not looked at", async (context) => {
   const sandbox = fixture(context);
   const elsewhere = makeDirectory(sandbox.dir, "elsewhere");

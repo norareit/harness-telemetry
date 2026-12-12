@@ -157,6 +157,10 @@ configuration together, and no candidate's files are held against another's.
       event from it (R2, R3)
 - [x] C2: replace the em dash of the failing detail, of its test and of the test file's header. The detail reads
       `...events). Add each to "homes" in <config file> ...` (R3, standards)
+- [ ] S4: add a test to `agent/test/unlisted-homes.test.js`: an unlisted home and two listed ones after it hard-link
+      one Junie log, the first listed one without a creation time. The unlisted home is named (R2)
+- [ ] S4: whether a listed home after a candidate reads a file is decided by the first such home that holds it, as a
+      sync gives the file to it, and not by any that holds it. This replaces that part of the S1, S2 task above (R2)
 
 ## Verification
 
