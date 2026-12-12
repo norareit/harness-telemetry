@@ -112,7 +112,7 @@ test("an unlisted home is named with its events of each harness, and what to do"
   assert.equal(
     result.detail,
     `1 unlisted home beside the listed ones: ${shown(home)} (1 claude-code event, 1 opencode event, 1 junie event, ` +
-      `1 codex event, 1 antigravity event) — add each to "homes" in ${join(sandbox.dir, "config.json")} with its ` +
+      `1 codex event, 1 antigravity event). Add each to "homes" in ${join(sandbox.dir, "config.json")} with its ` +
       `"project": a stored event keeps the project it was first filed under`,
   );
 });

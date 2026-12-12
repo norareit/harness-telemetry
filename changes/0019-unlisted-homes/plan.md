@@ -155,7 +155,7 @@ configuration together, and no candidate's files are held against another's.
 - [x] S1, S2: judge each candidate on its own, appended alone to the configuration. A file of a candidate does not
       count when an earlier input of `inputsFor` holds it, or when a listed home's later input holds it and gives an
       event from it (R2, R3)
-- [ ] C2: replace the em dash of the failing detail, of its test and of the test file's header. The detail reads
+- [x] C2: replace the em dash of the failing detail, of its test and of the test file's header. The detail reads
       `...events). Add each to "homes" in <config file> ...` (R3, standards)
 
 ## Verification

@@ -909,7 +909,7 @@ async function checkUnlistedHomes(ctx) {
     ok: false,
     detail:
       `${homes.length} unlisted home${homes.length === 1 ? "" : "s"} beside the listed ones: ` +
-      `${homes.map(wordUnlistedHome).join("; ")} — add each to "homes" in ${ctx.config._path || CONFIG_PATH} ` +
+      `${homes.map(wordUnlistedHome).join("; ")}. Add each to "homes" in ${ctx.config._path || CONFIG_PATH} ` +
       `with its "project": a stored event keeps the project it was first filed under`,
   };
 }
