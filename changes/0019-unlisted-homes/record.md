@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-12T13:14:04Z
 ---
 
@@ -22,5 +22,6 @@ timestamp: 2026-12-12T13:14:04Z
   at `b542a21` as a delta review from `eea53c4`. Verified `F1` of `eea53c4` as corrected. Returned no findings. The
   review is in `.reviews/0019-unlisted-homes/spec-review-2026-12-12T135847Z-google-gemini-4-neon.md`. Could not check
   the live desktop client state cited in the spec
+- 2026-12-12T14:00:11Z [human] approved the spec. The status is `approved`
 
 ## Amendments
