@@ -107,7 +107,7 @@ export async function findUnlistedHomes(config, harnesses) {
 
 // The events a sync would record from a candidate that it does not read already, given the inputs of one harness with
 // the candidate listed. Not counted is a file that an earlier input holds, which the sync gives it to, and one that a
-// listed home after it reads today.
+// sync reads today from a listed home after it.
 async function countCandidate(inputs, candidate, filesIn) {
   const at = inputs.findIndex(({ home }) => home === candidate);
   if (at < 0) return 0;
@@ -125,12 +125,12 @@ async function countCandidate(inputs, candidate, filesIn) {
   return events;
 }
 
-// Whether one of `inputs` holds the file and gives an event from it.
+// Whether a sync reads the file from one of `inputs`, which follow one another as the sync takes them. The first that
+// holds it decides: a source that reads a file once gives it to that input, whether or not it gets an event there.
 async function isRead(fileId, inputs, filesIn) {
   for (const input of inputs) {
-    for (const file of await filesIn(input)) {
-      if (file.fileId === fileId && (await countOf(file))) return true;
-    }
+    const held = (await filesIn(input)).find((file) => file.fileId === fileId);
+    if (held) return (await countOf(held)) > 0;
   }
   return false;
 }
