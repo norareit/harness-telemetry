@@ -4,6 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chmodSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import fsPromises from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { redactDsn, overrideDrift, scanTranscripts, CHECKS, CHECK_NAMES } from "../src/doctor.js";
@@ -787,6 +789,34 @@ test("check 'extra homes': a Junie file outside its home fails and is named", as
   const result = await fixture.run();
   assert.equal(result.ok, false);
   assert.ok(result.detail.includes(`not a file inside its home: ${fixture.eventsPath}`), result.detail);
+});
+
+test("check 'extra homes': the Junie path checked is the path read", async (context) => {
+  const home = junieDirectory(context);
+  const root = join(home, ".junie", "sessions");
+  mkdirSync(root, { recursive: true });
+  junieSession(join(home, "kept"), { id: JUNIE_ID, summary: junieSummary() });
+  const link = join(root, JUNIE_ID);
+  symlinkSync(join(junieRoot(context), JUNIE_ID), link);
+  // The link turns back into the home once the listing has resolved what to read.
+  const { realpath } = fsPromises;
+  context.mock.method(fsPromises, "realpath", async (path) => {
+    const real = await realpath(path);
+    if (path === join(link, "events.jsonl")) {
+      rmSync(link);
+      symlinkSync(join(home, "kept", JUNIE_ID), link);
+    }
+    return real;
+  });
+  syncBuiltinESMExports();
+  context.after(() => {
+    context.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
+
+  const result = await check("extra homes")({ config: { homes: [{ home }] }, jnEnabled: true });
+  assert.equal(result.ok, false, result.detail);
+  assert.ok(result.detail.includes(`not a file inside its home: ${join(link, "events.jsonl")}`), result.detail);
 });
 
 test("check 'extra homes': an unreadable Junie file fails", { skip: process.getuid?.() === 0 }, async (context) => {

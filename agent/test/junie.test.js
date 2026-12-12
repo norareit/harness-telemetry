@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { extractJunie } from "../src/sources/junie.js";
 import { providerFromModel } from "../src/sources/model-vendor.js";
 import { loadPricing } from "../src/pricing.js";
@@ -243,6 +243,46 @@ test("a session reached without a symlink keeps its session id and resume point"
   assert.deepEqual(keysOf(await extract(configFor(root), store)), [`${ID}/${lineBytes(responseLine())}:0`]);
   assert.deepEqual([...store.cursors.keys()], [eventsPath]);
 });
+
+test("a link of any name to a session directory is read under the directory's name", async () => {
+  const { root, session, eventsPath } = sessionOutsideRoot();
+  symlinkSync(session, join(root, "alias"));
+  symlinkSync(sessionOutsideRoot("kept-session").session, join(root, "other-alias"));
+  const store = memoryStore();
+  assert.deepEqual(keysOf(await extract(configFor(root), store)), [`${ID}/0:0`]);
+  assert.deepEqual([...store.cursors.keys()], [eventsPath]);
+});
+
+// Roots that list a session's log under a path that is not its real one, through no link of the session's entry.
+const LISTED_ELSEWHERE = {
+  "a relative root": () => relative(process.cwd(), rootWith([responseLine()])),
+  "a symlinked root": () => {
+    const link = join(mkTmp(), "sessions");
+    symlinkSync(rootWith([responseLine()]), link);
+    return link;
+  },
+  "a linked events.jsonl": () => {
+    const root = rootWith([]);
+    const kept = junieSession(mkTmp(), { id: ID, events: [responseLine()] });
+    rmSync(join(root, ID, "events.jsonl"));
+    symlinkSync(kept, join(root, ID, "events.jsonl"));
+    return root;
+  },
+};
+
+for (const [name, makeRoot] of Object.entries(LISTED_ELSEWHERE)) {
+  test(`a resume point stored under the listed path is taken over, for ${name}`, async () => {
+    const root = makeRoot();
+    const listedPath = join(root, ID, "events.jsonl");
+    const store = memoryStore();
+    const { ino, size } = statSync(listedPath);
+    store.setFileCursor(listedPath, { inode: ino, offset: size });
+    assert.deepEqual(await extract(configFor(root), store), []);
+    appendResponse(listedPath);
+    assert.deepEqual(keysOf(await extract(configFor(root), store)), [`${ID}/${lineBytes(responseLine())}:0`]);
+    assert.ok(store.cursors.has(realpathSync(listedPath)));
+  });
+}
 
 test("the first run reads every session on disk", async () => {
   const root = rootWith([responseLine()]);

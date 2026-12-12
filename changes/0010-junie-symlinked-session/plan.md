@@ -21,19 +21,21 @@ instead of `eventsPath`, so that in a home the path checked is the path read.
 
 What stays as it is, and why:
 
-* `eventsPath` remains what `doctor`'s "extra homes" check goes by. It names a file skipped by the path in the home, and
-  `agent/test/doctor.test.js` pins that for an `events.jsonl` that links out of the home
-* The filter on the listed entry's name, `startsWith("session-")`, so a link under another name is still not listed
+* `eventsPath` remains the name `doctor`'s "extra homes" check gives a file it skips, the path in the home, which
+  `agent/test/doctor.test.js` pins for an `events.jsonl` that links out of the home. The path it checks is `realPath`,
+  the one it reads (review finding `S3`)
+* The listing of real directories, which are sessions only when named `session-`. A link is listed under any name when
+  the directory it leads to is named as a session (review finding `S1`)
 * `keepUnlinked` and `firstPerFile`, which go by the file's identity
 * `sessionMeta`, which looks the session up in `index.jsonl` by `sessionId`. That is now the id Junie gave the session,
   which is what Junie writes there
 
 Two consequences to know, neither of which needs code:
 
-* When the sessions root itself, or a directory above it, is reached through a symlink, the stored resume points are
-  under a path that is not the real one. Requirement 2 moves them, so the first sync reads those files once more. The
-  session ids are unchanged, so the events keep their keys and `sync.js` finds them stored: nothing is counted twice.
-  Requirement 3 is about sessions reached without a symlink, whose listed path is the real one
+* A resume point stored before the fix is under the listed path, which is not the real one under a relative sessions
+  root, behind a symlinked root or for a linked `events.jsonl`. `newEvents` takes it over when none is stored under
+  `realPath`, so that no file is read again (review findings `S2` and `S5`). The old row stays, unread once the new one
+  is there
 * Links to two different directories of the same name give one session id, as requirement 1 has it
 
 Tried while planning, on the tree at `3c96189` and then reverted: the 636 existing tests passed with the fix, and so did
@@ -78,6 +80,22 @@ the session's directory.
 - [x] In "The Junie source" of `README.md`, say under "Key" that a session reached through a symlink has the name of the
   directory the link leads to, or the link's own when that is not named as a session, and under "Where" that the
   resume point is kept under the real path of `events.jsonl`. Change nothing else of what the section says (R1, R2)
+
+The tasks of the review of `214692a`:
+
+* [ ] In `agent/test/junie.test.js`, add a test that a link not named `session-`, to a directory that is, is read under
+  the directory's name with its resume point, and that one to a directory with another name is not read. It fails before
+  the fix (R1, `S1`)
+* [ ] Add a test of a resume point stored under the listed path, for a relative root, a symlinked root and a linked
+  `events.jsonl`: nothing is read again, and after an append only the appended response. It fails before the fix (R3,
+  `S2`, `S5`)
+* [ ] In `agent/test/doctor.test.js`, add a test of "extra homes" with a link that changes between the listing and the
+  check: the path read is the one checked, and the file is named by its path in the home. It fails before the fix (`S3`)
+* [ ] In `agent/src/sources/junie.js`, list a link by the name of its target, and take over the resume point of the
+  listed path (`S1`, `S2`, `S5`)
+* [ ] In `agent/src/doctor.js`, have the Junie part of "extra homes" check `realPath` (`S3`)
+* [ ] Correct the comment of `keepUnlinked` in `agent/src/sources/file-identity.js` (`C1`), and say in "The Junie
+  source" of `README.md` that the link's name does not matter (`S1`)
 
 ## Verification
 
