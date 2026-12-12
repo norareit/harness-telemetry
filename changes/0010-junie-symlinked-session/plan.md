@@ -102,13 +102,13 @@ The tasks of the review of `214692a`:
 
 The tasks of the review of `8c893e5`:
 
-* [ ] In `agent/test/junie.test.js`, have the test of a resume point under the listed path find it under the real path
+* [x] In `agent/test/junie.test.js`, have the test of a resume point under the listed path find it under the real path
   after a run with nothing appended, and read on by the real root. It fails before the fix (R2, `S2`, `S5`)
-* [ ] Add a test that a link to a regular file is no session and does not displace one that leads to the same file. It
+* [x] Add a test that a link to a regular file is no session and does not displace one that leads to the same file. It
   fails before the fix (R1, `S6`)
-* [ ] In `agent/src/sources/junie.js`, store the resume point taken over before the file is read (`S2`, `S5`), and list
+* [x] In `agent/src/sources/junie.js`, store the resume point taken over before the file is read (`S2`, `S5`), and list
   only what leads to a directory (`S6`)
-* [ ] In `agent/src/doctor.js`, check and report one file of a home in a helper that takes both paths, in place of the
+* [x] In `agent/src/doctor.js`, check and report one file of a home in a helper that takes both paths, in place of the
   parameter of `skippedFiles` (`C2`)
 
 ## Verification
@@ -124,7 +124,7 @@ Nothing is run against the live installation or its data.
 ## Commit Points
 
 The first two are of the first build. Each review's findings add a commit of tests and a commit of fixes: of
-`214692a`, `35ec818` with five failing tests and `985e2aa`.
+`214692a`, `35ec818` with five failing tests and `985e2aa`, and of `8c893e5`, `8ac6841` with four and `d28e606`.
 
 - [x] `bugfix-0010`: the six tests, of which four fail
 - [x] `bugfix-0010`: the fix in `agent/src/sources/junie.js`, and the README

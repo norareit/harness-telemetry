@@ -84,5 +84,13 @@ timestamp: 2026-12-07T23:21:43Z
   and `C2` of the merged review of `8c893e5`, as accepted by the definition of the orchestrator and not as a decision of
   the human, added their tasks to `plan.md` and brought its older parts up to date (`P1`). `agent/node_modules` was
   missing from the checkout, so `npm ci` in `agent/` restored it
+- 2026-12-12T21:19:02Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, applied the accepted findings of
+  the review of `8c893e5`. At `8ac6841`, the tests without the fixes, `npm test` in `agent/` reported 648 tests, 644
+  passing and 4 failing: the resume point under the listed path for a relative root, a symlinked root and a linked
+  `events.jsonl`, each not stored under the real path after a run with nothing appended, and the link to a regular file.
+  At `d28e606`, with the fixes, it reported 648 passing and none failing or skipped, and the spec's steps, run through
+  `sync --no-ship` with a temporary `HOME`, configuration and data directory, gave `session-261203-170829-abcd/0:0` and
+  `/370:0` in the outbox and one row in `cc_cursor`. `C2` is a restructuring of `doctor.js` with no test of its own.
+  Nothing touched the live installation. No review has seen these fixes
 
 ## Amendments
