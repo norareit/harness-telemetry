@@ -81,5 +81,10 @@ timestamp: 2026-12-07T17:12:46Z
   renamed event again (F6), answered a conversation held by two homes (F7), and required tests that fail before the
   change, a backfill over built databases and a run of the reader on a copy of the real home (F8). Left out of F4 and F5
   what describes how the dry run and doctor count today, which the unit does not change. The status is `draft`
+- 2026-12-12T17:46:15Z [Junie, openai/gpt-6.2-sol] as the spec-reviewer, reviewed the spec and record at 30a612a as a
+  delta from 8c84993. Findings F2, F3, F4, F5 and F9, in
+  .reviews/0009-antigravity-subagents-and-models/spec-review-2026-12-12T174549Z-openai-gpt-6.2-sol.md. Did not
+  independently verify real agy behavior, the active price catalogue, the reported store counts or the maintainer’s copy
+  check. The prior disposable SQLite and Postgres check used synthetic extractor output, not the proposed parser.
 
 ## Amendments
