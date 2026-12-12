@@ -127,5 +127,11 @@ timestamp: 2026-12-07T17:12:46Z
   the import in `runs.test.js` is wrapped. On the tree of b477fcb, `npm test` in `agent/` and
   `HOME=$(mktemp -d) npm test` each report 633 pass and 0 fail, and `npm run check-changes` passes. The commands of the
   new steps of `plan.md` ran on three made-up conversations in a temporary directory, not on a copy of the real home
+- 2026-12-12T18:03:14Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, found that the re-wrap in b477fcb
+  had collapsed the README from the Junie section's "Other fields" to the Antigravity one into one paragraph, which the
+  suites and checks did not show. Restored the file and reapplied only the edits for `S1` in 0e242cc, so that the README
+  differs from that of 623c95c only in the Antigravity "Other fields" and "A run and its role" items. On the tree of
+  0e242cc, `npm test` in `agent/` and `HOME=$(mktemp -d) npm test` each report 633 pass and 0 fail, and
+  `npm run check-changes` passes
 
 ## Amendments
