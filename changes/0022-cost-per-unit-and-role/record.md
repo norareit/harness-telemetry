@@ -1,0 +1,21 @@
+---
+kind: feature
+status: draft
+timestamp: 2026-12-13T22:04:45Z
+---
+
+# 0022 Tokens and cost per unit and role
+
+## Log
+
+- 2026-12-13T22:04:57Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on `master`, wrote `spec.md` at the
+  human's request, after sparring on how a session can be tied to its unit and after the kit's units 0165 and 0171.
+  Checked the first real traces against the stored usage, read-only: lines of all five harnesses matched by session id.
+  Decided by the human: a session with several labels is divided by time, no backfill of units from before the trace,
+  the list price by default with a selector of the scenarios, a sandbox's trace labels usage of its own home alone, and
+  lines without a role and lines of another project give no label. The specifier's choices, which the human has not
+  decided: a dashboard of its own with whole units, no feature flag, `doctor` failing on an unknown version and not on a
+  damaged line, the count of events without a scenario's price, and labels kept in the archive. The human has not
+  decided BTR1 to BTR3. The spec holds 2494 words. The status is `draft`
+
+## Amendments
