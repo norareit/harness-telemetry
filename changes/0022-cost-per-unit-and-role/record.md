@@ -17,5 +17,10 @@ timestamp: 2026-12-13T22:04:45Z
   decided: a dashboard of its own with whole units, no feature flag, `doctor` failing on an unknown version and not on a
   damaged line, the count of events without a scenario's price, and labels kept in the archive. The human has not
   decided BTR1 to BTR3. The spec holds 2494 words. The status is `draft`
+- 2026-12-13T23:59:08Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on `master`, added a selector of the
+  role to the dashboard, at the human's request, in requirements 8 to 11 and a decision. The specifier's choices, which
+  the human has not decided: it takes one or more roles with all as its default, it narrows the list of units and the
+  selected unit alike, and it leaves the unattributed remainder as it is. The human has not decided BTR1 to BTR3. The
+  spec holds 2594 words. The status is `draft`
 
 ## Amendments

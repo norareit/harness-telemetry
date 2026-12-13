@@ -40,18 +40,19 @@ review-merger. The comparison of the home in requirement 5 was not tried, since 
 7. A label that arrives after the usage it applies to was stored and shipped attributes that usage, and so do the labels
    of the traces already on disk at the first sync after the change, as far as the harness still holds the session.
    No stored token count, price or project changes by it.
-8. A dashboard of its own shows the units. It has a selector of the project, a selector of the unit, and a selector of
-   the cost, which offers the list price, its default, and every scenario stored in Postgres. With the list price the
-   cost is the stored cost of the event, and with a scenario the stored cost of the event under that scenario. A project
-   is the last segment of the stored project, as on the other dashboards.
-9. For the selected projects, the dashboard lists every unit that has usage in the chosen time range, with its project,
-   its variant, the number of sessions, the tokens and the cost. These are of the whole unit, also where part of its
-   usage lies outside the range.
-10. For the selected unit, the dashboard shows the tokens and the cost per role, harness and model, and per session and
-    role, with the session's harness, its models, its id and the time of its first usage for the unit. Each of the two
-    adds up to the unit's row of requirement 9.
+8. A dashboard of its own shows the units. It has a selector of the project, a selector of the unit, a selector of the
+   role, and a selector of the cost. The selector of the role takes one or more of the roles of the stored labels, or
+   all of them, its default. The selector of the cost offers the list price, its default, and every scenario stored in
+   Postgres. With the list price the cost is the stored cost of the event, and with a scenario the stored cost of the
+   event under that scenario. A project is the last segment of the stored project, as on the other dashboards.
+9. For the selected projects, the dashboard lists every unit that has usage of the selected roles in the chosen time
+   range, with its project, its variant, the number of sessions, the tokens and the cost. These are of all the unit's
+   usage of the selected roles, also where part of it lies outside the range.
+10. For the selected unit and roles, the dashboard shows the tokens and the cost per role, harness and model, and per
+    session and role, with the session's harness, its models, its id and the time of its first usage for the unit. Each
+    of the two adds up to the unit's row of requirement 9.
 11. For the selected projects, the dashboard shows per project the tokens and the cost in the time range that belong to
-    a unit and those that are unattributed.
+    a unit and those that are unattributed. The selector of the role does not change them.
 12. Where a scenario holds no price for part of the usage a figure sums, the dashboard shows beside the figure how many
     of its events have none.
 13. `doctor` has a check of the traces. It gives per trace the number of labels, how many of them name a session with no
@@ -102,6 +103,9 @@ review-merger. The comparison of the home in requirement 5 was not tried, since 
   this contract alone, since no harness records the unit.
 - **A unit is shown whole.** A unit cut off by the time range would show a cost it never had. The unattributed remainder
   has no unit to be whole, so requirement 11 is of the range.
+- **The role narrows the units, and not the remainder.** With one role selected, the list compares what that role cost
+  in each unit, and with all of them it shows whole units. Unattributed usage has no role, so a role selected there
+  would always show a remainder of nothing.
 - **The list price is the default.** It is what the model that ran would have cost when it ran. A scenario answers what
   the same tokens would have cost on another model, with the limits the README gives for such a comparison.
 - **No feature flag.** A device without a trace records no label, so there is nothing to switch off.
