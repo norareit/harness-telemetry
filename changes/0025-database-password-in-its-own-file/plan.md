@@ -169,6 +169,20 @@ The passwords in all tests are made up, the files are in temporary directories, 
 - [x] The documented commands that need Docker are checked by reading, since the sandbox has none. The human runs them
       when the unit is put to use, which is after its review and no condition for `implemented`
 
+## Review findings
+
+From the merged review of `a61bd98`, in this order.
+
+- [ ] Refactoring, with no change of behavior: wrap the long comment line of `postgres-password.js` (C1), name the
+      variable of `redactDsn` (C2), and move the handling of a connection out of `fakePostgres` (C3)
+- [ ] Tests that fail first: `redactDsn` with an encoded `password` query name and with `&password=` in the password
+      before the `@`, and `doctor` with the same password in the DSN and the file (S1); the file password with a DSN
+      that has a user and an empty host (S2). The DSN of the end-to-end tests asks for no TLS (P1)
+- [ ] `postgres-password.js` reads a DSN as the driver does, also with a user and an empty host, and `dsnWithPassword`
+      and `redactDsn` both use that (S1, S2)
+- [ ] README: the move takes the password out of the query too (S3), and the change of the password asks for letters
+      and digits only, before the prompt (S4)
+
 ## Commit Points
 
 - [x] The tests and their helpers, before the code. `postgres-password.test.js` imports the new module inside the tests
