@@ -16,5 +16,9 @@ supersedes:
 - 2026-12-14T13:15:47Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, took item 1 of "Beyond the request"
   into the requirements as R9, as the human decided, and named the column in R7 and R8. A decision says how its time
   differs from that of the table per session. The status stays `draft`
+- 2026-12-14T13:18:16Z [OpenCode, openai/gpt-6.2-sol] as the spec-reviewer, Reviewed the spec and record in full at
+  3f5ef971963ee34fda0bfe5933bd88008dd76799. Findings F1 and F2 are in
+  `.reviews/0024-totals-and-order-in-harness-units/spec-review-2026-12-14T131757Z-openai-gpt-6.2-sol.md`. Could not
+  independently verify the reported prototype or the historical row counts on the December 14 data copy
 
 ## Amendments
