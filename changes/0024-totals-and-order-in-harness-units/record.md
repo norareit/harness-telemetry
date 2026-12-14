@@ -58,5 +58,11 @@ supersedes:
   review. Returned `S1`. The findings are in
   `.reviews/0024-totals-and-order-in-harness-units/review-2026-12-14T133642Z-openai-gpt-6.2-sol.md`. Did not verify the
   dashboard in a provisioned Grafana instance.
+- 2026-12-14T13:42:40Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `5ecdfc9` into one. Returned `S1` and `S2`. Blocking findings: `S1`, `S2`. The merged review is
+  `.reviews/0024-totals-and-order-in-harness-units/merged-2026-12-14T134240Z-anthropic-claude-sonnet-5-5.md`, of the
+  source reviews `review-2026-12-14T133315Z-openai-gpt-6.3-astra.md`, `review-2026-12-14T133330Z-openai-gpt-6.2-sol.md`,
+  `review-2026-12-14T133429Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T133642Z-openai-gpt-6.2-sol.md`. None was left
+  out
 
 ## Amendments
