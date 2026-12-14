@@ -112,5 +112,9 @@ supersedes:
   server files or the README is over 120 characters, and the dependency files do not differ from `origin/master`. These
   fixes have not been reviewed. The README's Docker commands were not run, nothing was verified on macOS, and no live
   configuration, password file or `server/.env` was opened
+- 2026-12-14T20:54:33Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `b46265f` for merging as a
+  delta review from `2c40e6c`. No findings. The review is in
+  `.reviews/0025-database-password-in-its-own-file/review-2026-12-14T205415Z-openai-gpt-6.3-astra.md`. All 768 agent
+  tests passed. Did not verify macOS, the Docker rotation or the live deployment.
 
 ## Amendments
