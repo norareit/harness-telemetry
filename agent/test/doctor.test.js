@@ -1294,3 +1294,9 @@ test("unit traces: fails on a trace that cannot be read, naming it",
     assert.equal(result.code, 1);
     assert.ok(result.stdout.includes(path), result.stdout);
   });
+
+test("unit traces: counts a label once, however many lines give it", (context) => {
+  const { sandbox } = tracedSandbox(context);
+  writeTrace(sandbox.home, [traceLine(), traceLine(), traceLine({ author: "another" }), traceLine({ version: 2 })]);
+  assert.match(unitTraces(sandbox).stdout, /~: 1 labels, 1 without stored usage, left out: 1 another version/);
+});

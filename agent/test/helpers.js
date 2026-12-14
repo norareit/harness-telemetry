@@ -63,7 +63,8 @@ export function event(overrides = {}) {
  * touches the user's home.
  */
 export function scratch() {
-  const dir = mkdtempSync(join(tmpdir(), "harness-usage-"));
+  // The real path, as the agent names a home, also where the temporary directory is a link.
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "harness-usage-")));
   const dataDir = join(dir, "data");
   const configPath = join(dir, "config.json");
   const ccRoot = join(dir, "cc");
@@ -767,10 +768,7 @@ export const SCHEMA_SQL = join(HERE, "..", "..", "server", "postgres", "init", "
  * nor `jsonb_build_array`, so both are functions here.
  */
 export function attributionDatabase({ columns, events = [], labels = [], scenarios = [] }) {
-  const db = new DatabaseSync(":memory:");
-  db.function("regexp_replace", (value, pattern, replacement) => value.replace(new RegExp(pattern), replacement));
-  db.function("jsonb_build_array", { varargs: true }, (...values) =>
-    `[${values.map((value) => JSON.stringify(value)).join(", ")}]`);
+  const db = withPostgresFunctions(new DatabaseSync(":memory:"));
   const tables = { usage_event: events, usage_label: labels, usage_scenario: scenarios };
   for (const [table, list] of Object.entries(tables)) {
     const names = columns[table];
@@ -779,11 +777,45 @@ export function attributionDatabase({ columns, events = [], labels = [], scenari
     const value = (held) => (typeof held === "boolean" ? Number(held) : (held ?? null));
     for (const row of list) insert.run(...names.map((name) => value(row[name])));
   }
+  return withViews(db);
+}
+
+// What the views and the sink's statements call, and SQLite has not.
+function withPostgresFunctions(db) {
+  db.function("regexp_replace", (value, pattern, replacement) => value.replace(new RegExp(pattern), replacement));
+  db.function("jsonb_build_array", { varargs: true }, (...values) =>
+    `[${values.map((value) => JSON.stringify(value)).join(", ")}]`);
+  db.function("now", () => new Date().toISOString());
+  return db;
+}
+
+function withViews(db) {
   const schema = readFileSync(SCHEMA_SQL, "utf8");
   for (const name of ["usage_attributed", "usage_attributed_price"]) {
     const view = schema.match(VIEW(name))?.[0];
     if (!view) throw new Error(`01-schema.sql has no view ${name}`);
-    db.exec(view.replace("OR REPLACE ", ""));
+    db.exec(view.replace("OR REPLACE VIEW", "VIEW IF NOT EXISTS"));
   }
   return db;
+}
+
+/**
+ * The tables the sink writes, each under its primary key, and the two views, in a SQLite database at `path`. The
+ * columns are the sink's own, imported here so that a test sets HOME before the agent is loaded.
+ */
+export async function sinkDatabase(path) {
+  const { FIELD_ORDER, READ_FIELD_ORDER, LABEL_FIELD_ORDER } = await import("../src/record.js");
+  const { SCENARIO_COLUMNS } = await import("../src/sink-postgres.js");
+  const event = ["harness", "session_id", "message_id"];
+  const tables = {
+    usage_event: [FIELD_ORDER, event],
+    usage_scenario: [SCENARIO_COLUMNS, [...event, "scenario"]],
+    usage_read: [READ_FIELD_ORDER, ["harness", "session_id", "call_id"]],
+    usage_label: [["label_key", ...LABEL_FIELD_ORDER], ["label_key"]],
+  };
+  const db = withPostgresFunctions(new DatabaseSync(path));
+  for (const [table, [columns, key]] of Object.entries(tables)) {
+    db.exec(`CREATE TABLE IF NOT EXISTS ${table} (${columns.join(", ")}, synced_at, PRIMARY KEY (${key.join(", ")}))`);
+  }
+  return withViews(db);
 }

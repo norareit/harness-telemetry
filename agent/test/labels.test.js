@@ -109,3 +109,59 @@ test("compact-archive keeps the labels, one line each", async () => {
   }
   assert.equal(area.archived("labels").length, 1);
 });
+
+test("a line that gave no label of its own gives none later either, also after restore-archive", async () => {
+  writeTrace(area.box, [traceLine({ project: "/work" }), traceLine({ project: "/work/sub" })]);
+  await sync();
+  area.writeConfig({ homes: [{ home: area.box, project: "renamed" }] });
+  await sync();
+  assert.deepEqual(area.labels().map((label) => label.project), ["container"]);
+
+  for (const suffix of ["", "-wal", "-shm"]) rmSync(join(area.dataDir, `state.sqlite${suffix}`), { force: true });
+  const store = new LocalStore();
+  try {
+    store.compactArchive();
+    const restored = store.importArchive().labels;
+    assert.deepEqual([restored.labels, restored.restored], [1, 1]);
+  } finally {
+    store.close();
+  }
+  assert.deepEqual((await sync()).labels, { new: 0, unchanged: 2 });
+  assert.deepEqual(area.labels().map((label) => label.project), ["container"]);
+});
+
+test("a trace of 150,000 lines gives its labels", async () => {
+  const line = JSON.stringify(traceLine());
+  writeTrace(area.home, [Array(150_000).fill(line).join("\n")]);
+  assert.deepEqual((await sync()).labels, { new: 1, unchanged: 149_999 });
+});
+
+test("the labels of one trace stay when storing those of a later one fails", async (context) => {
+  writeTrace(area.home, [traceLine()]);
+  writeTrace(area.box, [traceLine({ unit: "0002-box" })]);
+  const real = LocalStore.prototype.recordLabel;
+  context.mock.method(LocalStore.prototype, "recordLabel", function (label) {
+    if (label.unit === "0002-box") throw new Error("disk full");
+    return real.call(this, label);
+  });
+  await assert.rejects(sync(), /disk full/);
+  assert.deepEqual(area.labels().map((label) => label.unit), ["0001-export"]);
+});
+
+test("every label queued for shipping is handed out, also past 100,000", () => {
+  const store = new LocalStore();
+  try {
+    store.transaction(() => {
+      for (let number = 0; number <= 100_000; number++) {
+        store.recordLabel({
+          harness: "claude-code", device: "testdev", home: area.home, session_id: `s${number}`,
+          ts: "2026-12-02T10:00:00Z", project: "/p", unit: "0001-a", variant: null, role: "reviewer",
+          logged_project: "/p",
+        });
+      }
+    });
+    assert.equal(store.unsyncedLabels().length, 100_001);
+  } finally {
+    store.close();
+  }
+});

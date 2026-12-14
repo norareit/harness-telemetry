@@ -21,6 +21,7 @@ const { loadConfig } = await import("../src/config.js");
 const { loadConfiguredPricing } = await import("../src/pricing.js");
 const { planRevaluation, applyRevaluation } = await import("../src/valuation.js");
 const { eventKey } = await import("../src/record.js");
+const { PostgresSink } = await import("../src/sink-postgres.js");
 
 const sync = (options) => runSync({ noShip: true, ...options });
 const flag = (units) => area.writeConfig({ features: { reads: true, units } });
@@ -152,7 +153,7 @@ test("a pass that fails does not set its key, so that the next sync makes it aga
   const config = await loadConfig();
   const store = new LocalStore();
   try {
-    const failing = mock.method(store, "record", () => {
+    const failing = mock.method(store, "recordHome", () => {
       throw new Error("disk full");
     });
     await assert.rejects(recordEventHomes({ store, config }), /disk full/);
@@ -196,4 +197,79 @@ test("a reprice of an event without a home appends no line to the archive", asyn
     store.close();
   }
   assert.equal(area.archived("events").length, lines);
+});
+
+test("the home of a stored event is shipped alone, so that nothing Postgres holds of it is overwritten",
+  async (context) => {
+    ccSession(area.home, [ccTurn("req-1")]);
+    await sync();
+    forgetHomes();
+    const db = new DatabaseSync(join(area.dataDir, "state.sqlite"));
+    db.exec("UPDATE outbox SET synced = 1");
+    db.close();
+    const sent = {};
+    for (const name of ["upsert", "upsertScenarios", "upsertReads", "upsertLabels", "upsertHomes", "close"]) {
+      context.mock.method(PostgresSink.prototype, name, async (rows) => {
+        if (rows) sent[name] = rows;
+      });
+    }
+    area.writeConfig({ postgres: { dsn: "postgres://u:p@127.0.0.1:1/db" } });
+    const report = await runSync();
+    assert.equal(report.shipError, null);
+    assert.deepEqual(Object.keys(sent), ["upsertHomes"]);
+    assert.deepEqual(sent.upsertHomes,
+      [{ harness: "claude-code", session_id: "sess1", message_id: "req-1", home: area.home }]);
+    assert.equal(report.shippedHomes, 1);
+    delete sent.upsertHomes;
+    await runSync();
+    assert.deepEqual(Object.keys(sent), []);
+  });
+
+test("a home newly recorded is archived, also over the hash of an earlier release", async () => {
+  ccSession(area.home, [ccTurn("req-1")]);
+  await sync();
+  forgetHomes();
+  const db = new DatabaseSync(join(area.dataDir, "state.sqlite"));
+  db.exec("UPDATE archived SET hash = 'a-hash-of-the-whole-payload'");
+  db.close();
+  await sync();
+  for (const suffix of ["", "-wal", "-shm"]) rmSync(join(area.dataDir, `state.sqlite${suffix}`), { force: true });
+  const store = new LocalStore();
+  try {
+    store.importArchive();
+  } finally {
+    store.close();
+  }
+  assert.deepEqual(area.events().map((event) => event.home), [area.home]);
+});
+
+test("an OpenCode remainder stored at zero gets its home too", async () => {
+  const session = (tokens_input) => ({
+    id: "ses_z", directory: "/p", tokens_input, tokens_output: 10, tokens_reasoning: 5, tokens_cache_read: 1000,
+    tokens_cache_write: 50,
+  });
+  const messagesV2 = [{ id: "msg_z", session_id: "ses_z", time_created: 1, time_updated: 1, data: ocData2() }];
+  const write = (tokens_input) => {
+    mkdirSync(dirname(ocPath(area.home)), { recursive: true });
+    rmSync(ocPath(area.home), { force: true });
+    openCodeDb(ocPath(area.home), { v2: true, sessionsV2: [session(tokens_input)], messagesV2 });
+  };
+  write(150);
+  await sync();
+  write(100);
+  await sync();
+  const remainder = () => area.events().find((event) => event.message_id === "remainder:ses_z");
+  assert.equal(remainder().input_tokens, 0);
+  forgetHomes();
+  await sync();
+  assert.equal(remainder().home, area.home);
+});
+
+test("an event of the user's own is not given to a home that holds a copy of its transcript", async () => {
+  ccSession(area.home, [ccTurn("req-1")]);
+  await sync();
+  forgetHomes();
+  ccSession(area.box, [ccTurn("req-1")]);
+  await sync();
+  assert.deepEqual(area.events().map((event) => event.home), [area.home]);
 });

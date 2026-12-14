@@ -60,3 +60,19 @@ test("a line that is not of the contract's form", () => {
   ];
   for (const over of bad) assert.equal(parse(over).leftOut, LEFT_OUT.form, JSON.stringify(over));
 });
+
+test("a unit that is not one directory name is not of the contract's form", () => {
+  for (const unit of ["0001-a/second", "/0001-a", ".", ".."]) {
+    assert.equal(parse({ unit }).leftOut, LEFT_OUT.form, unit);
+  }
+});
+
+test("the fields of the contract are in its order, with any other field anywhere among them", () => {
+  const entries = Object.entries(traceLine());
+  const text = (list) => JSON.stringify(Object.fromEntries(list));
+  assert.equal(parseTraceLine(text([...entries].reverse())).leftOut, LEFT_OUT.form);
+  const swapped = [entries[0], entries[2], entries[1], ...entries.slice(3)];
+  assert.equal(parseTraceLine(text(swapped)).leftOut, LEFT_OUT.form);
+  const among = [["before", 1], ...entries.slice(0, 3), ["between", 2], ...entries.slice(3)];
+  assert.equal(parseTraceLine(text(among)).leftOut, undefined);
+});

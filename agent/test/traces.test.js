@@ -155,3 +155,20 @@ test("a line of an extra home beyond the bounds gives no label, and the user's o
   writeTrace(area.box, within.map((over) => traceLine(over)));
   assert.equal((await read(extra())).labels.length, within.length);
 });
+
+test("an empty trace that cannot be read throws too", { skip: process.getuid?.() === 0 && "root reads any file" },
+  async () => {
+    for (const trace of [own(), extra()]) {
+      const path = writeTrace(trace.own ? area.home : area.box, []);
+      chmodSync(path, 0o000);
+      await assert.rejects(read(trace), /EACCES/);
+      chmodSync(path, 0o600);
+    }
+  });
+
+test("a link to nothing in place of the user's own trace throws", async () => {
+  const path = tracePath(area.home);
+  mkdirSync(dirname(path), { recursive: true });
+  symlinkSync(join(area.root, "nowhere"), path);
+  await assert.rejects(read(own()), /ENOENT/);
+});
