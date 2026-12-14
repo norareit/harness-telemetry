@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-13T22:04:45Z
 ---
 
@@ -298,5 +298,6 @@ timestamp: 2026-12-13T22:04:45Z
   from `ecb487f`. Returned no findings. Blocking findings: none. The review is in
   `.reviews/0022-cost-per-unit-and-role/review-2026-12-14T122333Z-openai-gpt-6.2-sol.md`. Did not independently rerun
   Grafana or reconcile against a copy of the installation data, including unit 0171.
+- 2026-12-14T12:25:20Z [human] set the unit to implemented, on the review at `eaa459d`. The status is `implemented`
 
 ## Amendments
