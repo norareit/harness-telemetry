@@ -297,6 +297,139 @@ with 1, whatever `--since` holds and also without it, and it does not connect to
   around the lines
 * The figures hold for the runs whose events reached Postgres from a device that runs this version
 
+## Units
+
+With [AgentRite](https://github.com/norareit/agentrite), software is built in **units**, each with several agents in
+several roles, on several harnesses. The agent divides the stored usage among them, so that the `harness-units`
+dashboard and `harness-usage units` can say what each unit cost, per role, harness, model and session, in tokens and in
+dollars. All of it, but for the recording of the home of an event, needs `features.units` set to `true`, see
+[Feature flags](#feature-flags).
+
+It holds for sessions for which `agentrite log`, from AgentRite 9.5.0 on, wrote a line to the trace, on a device that
+runs this version, in your own home or in a home listed under [`homes`](#extra-homes).
+
+### The session trace and its labels
+
+A run of `agentrite log` that leaves an entry, and finds the session of exactly one harness, appends a line to the trace
+of the home it runs in, `.local/state/agentrite/.session-trace/trace.jsonl`:
+
+```json
+{"version":1,"time":"2026-12-02T10:00:00Z","project":"/work","unit":"0123-export-to-csv","variant":null,
+ "role":"reviewer","author":"OpenCode, openai/gpt-6.2","harness":"opencode","session":"ses_1"}
+```
+
+(shown over two lines; in the file it is one). Each sync reads the trace of your home and of every home that `homes`
+resolves to, from its start. A home without a trace is no error. A line of `version` 1 with a role, a unit and a session
+of Claude Code (`claude`), OpenCode, Codex, Antigravity CLI (`agy`) or Junie gives one **label**. A line without a role,
+of another version, with another harness or not of this form gives none, and stops neither the sync nor the lines after
+it. A field not named here is ignored, and a last line without a line feed waits for a later sync.
+
+A label holds the harness, the session, the time, the project, the unit, the variant, the role, and the device and home
+the trace is in. The project of a line in your own trace is its `project`, resolved as the project of usage is. In the
+trace of an extra home it is the one the home's usage is filed under, whatever the line says. A label is stored once,
+however often its line is read, and the same line in the traces of two homes gives two. It never changes: it keeps the
+project it was first stored with, also after its repository or the `project` of its `homes` entry is renamed. It is
+kept when the trace is removed. Labels are appended to `labels/YYYY-MM-DD.jsonl` in the data directory and shipped to
+the table `usage_label`, `restore-archive` restores them and `compact-archive` keeps them.
+
+A trace of an extra home is untrusted, as the rest of the home: it is read only when it is a regular file whose real
+path lies in the home, and a line whose values are beyond the bounds of [an extra home](#extra-homes) (a session over
+200 bytes, a unit, variant or role over 500, a project over 4096, a time outside 2000 to 2100) gives no label.
+
+### How usage is divided
+
+A usage event can belong to a label only when both have the same harness and session, the event was read from the home
+the label's trace is in, on the same device, and both have the same project. So no line in the trace of an extra home
+labels usage of your own sessions or of another home, also where both are filed under one project.
+
+Among the labels that apply, the event belongs to the first whose time is at or after the event's, and, when all are
+earlier, to the last: a role mostly logs when it has done its work. Of labels with one time the same one is taken every
+time. An event to which none applies is **unattributed**. No event belongs to two, so no usage is counted twice.
+
+Nothing of this is written into the usage. The view `usage_attributed` computes it, so a label that arrives after its
+usage was shipped attributes it, and no stored token count, price or project changes.
+
+### The home of an event
+
+Every usage event records the home it was read from, as `home`: the real path of your home directory for your own
+sessions, also where `sources` points elsewhere, and that of the extra home otherwise. It is recorded whatever
+`features.units` says. Events stored before this version get theirs at the first sync with the flag enabled, which reads
+every source once more and changes nothing else, as far as the harness still holds the session. An event whose home is
+not known is unattributed.
+
+### `harness-usage units`
+
+```sh
+harness-usage units --since 2026-12-01
+```
+
+It prints, from Postgres and for every device, every unit with usage at or after that time, each with the figures of all
+its usage. `--since` takes what [`harness-usage reads`](#harness-usage-reads) takes, and the exit status is the same: 0,
+2 for a missing or invalid time, 1 when Postgres cannot be reached or `features.units` is disabled, which is held before
+`--since` is looked at. Standard output holds the document and nothing else.
+
+```json
+{
+  "version": 1,
+  "since": "2026-12-01T00:00:00Z",
+  "units": [
+    {
+      "project": "example",
+      "unit": "0123-export-to-csv",
+      "variant": null,
+      "tokens": 1840200,
+      "cost_usd": 2.62,
+      "scenarios": { "all-on-one-model": { "cost_usd": 3.1, "events_without_price": 0 } },
+      "usage": [
+        {
+          "role": "reviewer",
+          "harness": "opencode",
+          "session": "ses_1",
+          "model": "gpt-6.2",
+          "started": "2026-12-02T09:15:00Z",
+          "tokens": 1840200,
+          "cost_usd": 2.62,
+          "scenarios": { "all-on-one-model": { "cost_usd": 3.1, "events_without_price": 0 } }
+        }
+      ]
+    }
+  ]
+}
+```
+
+* `project` is the last segment of the stored project, as on the dashboard, and `variant` is `null` for the unit without
+  one
+* `usage` has one entry per role, harness, session and model, and its entries add up to the unit's figures. `started` is
+  the time of the entry's first usage
+* `cost_usd` is the list price. `scenarios` holds, for every unit and entry, each scenario stored in Postgres by its
+  name. `events_without_price` is the number of events it has no price for, and its `cost_usd` is `null` where it prices
+  none of them
+* Units are ordered by project, unit and variant, the one without a variant first, and entries by `started`, harness,
+  session, role and model
+* A field not named here may be added without a new `version`. A change to a named field raises it
+
+### Limits of the units
+
+* Usage from before AgentRite 9.5.0 is unattributed, and so is that of a session without a line in the trace: it never
+  logged, or the kit found no session or those of several harnesses, or could not write the line, which nothing reports.
+  A range that starts before that release shows a large unattributed remainder
+* The division is approximate for a session with several labels, as its last words on one unit fall to the next. A
+  session of the orchestrator has one unit and one role, and is exact
+* A line without a role gives no label, so a session that logs only without a role is unattributed
+* Usage does not tell the rounds of a review apart: an orchestrated role keeps one session over its rounds
+* A subagent that logs may be traced under its parent's session, or under an id the usage does not have. The kit did not
+  test it
+* The usage of a subagent in OpenCode and Antigravity is stored under a session of its own and is unattributed. In the
+  other three harnesses it is part of the session that started it and gets its label
+* Copilot CLI is neither traced by the kit nor read by the agent
+* Two projects whose paths end in the same segment are shown as one, and so are units of theirs with the same name. In
+  return a project worked on from two devices is one project
+* In your own home, a session that works on one project from another project's directory is unattributed until it is
+  retagged to the project it logged for, with `agent/scripts/retag-project.mjs`
+* In your own home, a session that logs only from a temporary copy of the project is unattributed, since the line names
+  the copy. Once it also logs from the project, its usage goes to the labels of those lines. In an extra home such a
+  line gives a label as any other, since the project it names is not used
+
 ## Layout
 
 | Path | What |
@@ -364,11 +497,16 @@ cli.js ──▶ sync.js ──┬──▶ sources/claude-code.js ─┐
                      ├──▶ pricing.js        cost is computed HERE
                      ├──▶ valuation.js      freeze/reprice policy (what a row's cost SHOULD be)
                      ├──▶ record.js         canonical shape (FIELD_ORDER)
+                     ├──▶ event-homes.js    the home of events stored before it was recorded
+                     ├──▶ traces.js         the session traces and their labels (trace-line.js)
                      ├──▶ counterfactual.js scenario costs + `compare`
                      ├──▶ archive.js        the JSONL file format + hash rule
                      ├──▶ local-store.js    state.sqlite (outbox, cursors) + owns an Archive
                      └──▶ sink-postgres.js  idempotent upsert
 ```
+
+`harness-usage reads` and `units` query `sink-postgres.js` and build their documents in `reads-contract.js` and
+`units-contract.js`, both with the times of `contract-time.js`.
 
 `config.js` feeds all of them; `doctor.js` re-reads the same modules — importing the sources' own parsers rather than
 re-implementing them. `valuation.js` is the single place that decides whether a stored cost may be reused (ingest
@@ -463,7 +601,8 @@ The device's configuration file holds the feature flags under the key `features`
 
 ```json
 "features": {
-  "reads": true
+  "reads": true,
+  "units": false
 }
 ```
 
@@ -481,7 +620,17 @@ is read when a command starts, so a change takes effect with the next run, which
       disk, those made while it was disabled among them. A read whose transcript was pruned meanwhile, as Claude Code
       does after about 30 days, is lost
 
-A configuration written before this version has no `features`. Add it, as the example shows: without it reads are
+* **`units`** covers the reading of the session traces and the storing of labels in a sync,
+  [`harness-usage units`](#harness-usage-units) and `doctor`'s "unit traces" check, see [Units](#units). Leave it
+  `false` without AgentRite. It does not cover the recording of the home of an event, the dashboard or the Postgres
+  schema.
+    * Disabled, a sync opens no trace and stores no label, and says so. Disabling it removes nothing: the labels stay,
+      those already queued are shipped, and `restore-archive` and `compact-archive` treat them as before
+    * The first sync with it enabled, also after syncs with it disabled, stores the labels of the traces on disk
+
+A configuration written before this version has no `features.units`: add it, or `doctor` fails.
+
+A configuration written before `reads` has no `features`. Add it, as the example shows: without it reads are
 not recorded and `doctor` fails.
 
 ### Commands
@@ -495,6 +644,7 @@ harness-usage doctor      # preflight + regression checks (see below)
 harness-usage pull-backup # fetch the server's database dumps (see "Backups")
 harness-usage reads --since 2026-11-01  # runs since a time and what they read, as JSON (see "Runs and reads")
                                         # needs features.reads
+harness-usage units --since 2026-12-01  # units with usage since a time, as JSON (see "Units"); needs features.units
 
 harness-usage sync --no-ship   # write the local archive only, skip Postgres
 
@@ -628,8 +778,9 @@ second `CLAUDE_CONFIG_DIR`, a home directory synced from another machine. List s
 * A directory reached twice (two entries that match it, or a home that is the device's own) is read once. The device's
   own input wins, then the first entry.
 
-The first example is where an AgentRite sandbox writes each project's harness logs. The feature itself knows nothing
-about AgentRite.
+The first example is where an AgentRite sandbox writes each project's harness logs. The reading of a home knows nothing
+about AgentRite. With `features.units` the agent also reads each home's [session
+trace](#the-session-trace-and-its-labels).
 
 A home may be written by a sandboxed agent, so its content is treated as untrusted. A file is read from a home only
 when it really is in that home: its real path, with every symlink followed, must lie under the home's, and it must be
@@ -772,6 +923,11 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
   came after the last sync began is not held, since it cannot have been recorded yet. Passes with a note before the
   first sync, and after a sync that ran with `features.reads` disabled, with a note that reads are recorded from the
   next sync; absent when both sources are disabled or the flag is
+* **unit traces**: per trace that is there, the number of labels, how many of them name a session with no stored usage
+  from that home, and the lines left out, per reason. It reads them as the sync does and prints nothing a line holds. It
+  fails, naming the trace, for one that is refused or cannot be read, and for a line of another `version` or an unknown
+  harness, which a newer AgentRite would write. A line that is no JSON does not fail it, as a write that is cut short
+  leaves one. Absent with `features.units` disabled
 * **extra homes**: each directory the `homes` entries resolve to, with its project, transcript count, OpenCode
   event count, Junie event count, Codex event count and Antigravity event count. The OpenCode event count includes the
   remainders. Fails when an entry without `*` does
@@ -802,8 +958,9 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 * **no unpriced billable events** — every non-local event carries a rate card
 * **models priced**: every provider/model pair in use resolves, Junie's and Codex's included, those of the extra homes
   too
-* **postgres connection / postgres schema**: the DSN connects; `usage_event`, `usage_scenario` and `usage_read` exist
-  with no missing columns, and so does the view `usage_run`
+* **postgres connection / postgres schema**: the DSN connects; `usage_event`, `usage_scenario`, `usage_read` and
+  `usage_label` exist with no missing columns, and so do the views `usage_run`, `usage_attributed` and
+  `usage_attributed_price`
 * **last sync / last ship** — how long since the agent last ran extraction to the end, and last shipped with nothing
   left queued. Both fail past `sync.staleAfterMinutes` (default 60) with the `systemctl`/`journalctl` (or
   `launchctl`/log) hint; this is the check that catches a dead timer, since the outbox and Postgres freeze at the last
@@ -951,8 +1108,11 @@ docker compose logs -f grafana
   history. Migrations `003-add-run-and-role.sql` (the `run` and `role` columns and the view `usage_run`) and
   `004-add-reads.sql` (the table `usage_read`) go on the server before a device runs the version that records runs
   and reads, since its first sync ships them. Migration `005-add-run-model.sql` (the model of a run's first call in
-  `usage_run`) goes on the server before the `harness-runs` dashboard is loaded.
-* `grafana/grafana:11.4.0` — datasource and two dashboards, `harness-usage` and `harness-runs`, are provisioned from
+  `usage_run`) goes on the server before the `harness-runs` dashboard is loaded. Migration `006-add-unit-labels.sql`
+  (the home of an event, the table `usage_label` and the views of [Units](#units)) goes on the server before a device
+  runs this version, whether it enables `units` or not, and before the `harness-units` dashboard is loaded.
+* `grafana/grafana:11.4.0` — datasource and three dashboards, `harness-usage`, `harness-runs` and `harness-units`, are
+  provisioned from
   `grafana/provisioning/` and `grafana/dashboards/`, so it comes up populated. The top row's **Minutes since last ship,
   per device** stat (green/orange/red on 30/180 min)
   ignores the time range and `$device` so a silent device stays visible; it is the glanceable companion to `doctor`'s
@@ -963,6 +1123,14 @@ docker compose logs -f grafana
   median cost of a whole run, each only for a week with at least 3 runs of the role, and below them the runs per
   week behind each point. The three charts mark each release of AgentRite at its npm publication date, labelled with
   its version, and a table lists the files read most, summed over the selected projects.
+  `harness-units` (**Harness Units**) shows what each unit cost, see [Units](#units). Its selectors are the projects,
+  the unit, one or more roles (all by default) and the cost: the list price, its default, or a stored scenario. A table
+  lists the units with usage of the selected roles in the time range, each with its variant, sessions, tokens and cost,
+  all of its usage and not only that in the range. Two tables show the selected unit per role, harness and model, and
+  per
+  session and role. The last shows per project the usage in the range that belongs to a unit and that which is
+  unattributed, whatever roles are selected. Where a scenario has no price for some events their number is beside the
+  cost, and where it has none the cost reads `no price`. Without any label all usage is unattributed.
 * Both ports are published on `${TAILSCALE_IP}` only — not the LAN, not the internet. Open `http://<server>:3000`
   from any tailnet device.
 
@@ -1083,12 +1251,16 @@ provider model agent project git_branch is_sidechain
 input_tokens output_tokens reasoning_tokens cache_read_tokens
 cache_write_5m_tokens cache_write_1h_tokens
 cost_usd  billing('api'|'local'|'free')  priced_by('table'|'override'|'none')
-run role
+run role home
 ```
 
 `run` and `role` say which main session or subagent the event belongs to and what it was started as, as set out under
 [Runs and reads](#runs-and-reads). The view `usage_run` is one row per run, with its first call and its totals, and the
 table `usage_read`, with a primary key of `(harness, session_id, call_id)`, holds the reads.
+
+`home` is the [home the event was read from](#the-home-of-an-event). The table `usage_label` holds the labels of the
+session traces, keyed by a hash of the fields that divide usage, the view `usage_attributed` gives each event its label,
+and `usage_attributed_price` repeats those rows once per price, see [Units](#units).
 
 `project` is **the repository root** the work belongs to: at extraction each event's working directory is resolved to
 its nearest `.git` ancestor (a directory or a file, so a submodule counts), so subdirectories of one repo no longer
@@ -1176,6 +1348,8 @@ recomputable. Under the plan-004 freeze the archive's cost and Postgres therefor
 repriced since it was first archived**: `reprice` re-values the outbox (and Postgres) but appends no archive line, since
 the token counts did not change. So the archive is authoritative for token counts and **Postgres is authoritative for
 cost** — they differ only where an explicit reprice has run.
+
+The reads are archived likewise under `reads/`, and the [labels](#the-session-trace-and-its-labels) under `labels/`.
 
 `harness-usage compact-archive` rewrites the files keeping the last line per event, if duplicates accumulated before
 this rule existed.

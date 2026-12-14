@@ -243,6 +243,7 @@ column `home`.
   `units-sync.test.js`, `units-contract.test.js`: new
 - `agent/test/schema-parity.test.js`, `dashboards.test.js`, `features.test.js`, `features-cli.test.js`,
   `doctor.test.js`, `reads-contract.test.js`: extended
+- `agent/test/antigravity.test.js`: the stored events of one backfill test hold a home
 - `README.md`
 
 ## Tasks
@@ -336,17 +337,17 @@ test in process sets `HOME` to a scratch directory before it imports the agent.
 
 ### Documentation
 
-- [ ] In `README.md`, add a section `Units` after "Runs and reads": the trace and its path, which lines give a label,
+- [x] In `README.md`, add a section `Units` after "Runs and reads": the trace and its path, which lines give a label,
   the fields and the archive of a label, that it keeps the project it was first stored with, the division by time with
   its rules, the recording of the home and the events of before this version, `harness-usage units` with its document,
   order and statuses, and every limitation of the spec's Decisions (R15)
-- [ ] In `README.md`, update what the unit changes elsewhere: "Feature flags" (`units`, what it covers, what disabling
+- [x] In `README.md`, update what the unit changes elsewhere: "Feature flags" (`units`, what it covers, what disabling
   and enabling it does, and that `doctor` fails until it is set), "Commands", "Extra homes" (the trace that is read
   there with the flag, its bounds, and the sentence that the feature knows nothing about AgentRite), "`doctor` checks"
   (the new check and the schema), "Server stack" (migration 006 before a device runs this version, and the third
   dashboard with its selectors and tables), "How the modules relate", and "Data model" (`home`, `usage_label`, the two
   views and `labels/`) (R15)
-- [ ] Run `npx agentrite wrap README.md`, and commit
+- [x] Run `npx agentrite wrap README.md`, and commit
 
 ## Verification
 
@@ -378,4 +379,4 @@ test in process sets `HOME` to a scratch directory before it imports the agent.
 - [x] `feature-0022 Share the time and the command of the JSON contracts`: the preparation
 - [x] `feature-0022 Test the labels, the homes and the units`: the tests, failing
 - [x] `feature-0022 Attribute usage to units and roles`: the code, the schema and the dashboard
-- [ ] `feature-0022 Document the units`: `README.md`
+- [x] `feature-0022 Document the units`: `README.md`
