@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-14T20:28:34Z
 supersedes:
 ---
@@ -27,5 +27,6 @@ supersedes:
   The review is in
   `.reviews/0025-database-password-in-its-own-file/spec-review-2026-12-14T203606Z-openai-gpt-6.3-astra.md`. Checked
   macOS access control lists against Apple documentation only.
+- 2026-12-14T20:36:51Z [human] approved the spec. The status is `approved`
 
 ## Amendments
