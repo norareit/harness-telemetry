@@ -42,5 +42,9 @@ timestamp: 2026-12-13T22:04:45Z
   `doctor` include the lines requirement 14 refuses. Added a limitation the review did not name: a session that logs
   only from a temporary copy of the project is unattributed. The human also decided that `doctor` fails until `units` is
   set, as for every flag. The spec holds 3582 words. The status is `draft`
+- 2026-12-14T00:19:01Z [OpenCode, openai/gpt-6.2-sol] as the spec-reviewer, Reviewed spec.md and record.md as a delta
+  from b0fb98f9416de3a62047f1eaa338f117b8a8f2c2 at e6bb05d789b54c280d0883dcabfc235f36e59778. Finding F10 is in
+  .reviews/0022-cost-per-unit-and-role/spec-review-2026-12-14T001842Z-openai-gpt-6.2-sol.md. Could not independently
+  check the live trace sample and cost figures cited in the spec.
 
 ## Amendments
