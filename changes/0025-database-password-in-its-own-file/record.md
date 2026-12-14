@@ -31,5 +31,7 @@ supersedes:
 - 2026-12-14T20:40:10Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote `plan.md` against the tree at
   `5c4013a`. The plan puts the password into the DSN as its `password` query parameter, which was tried against the
   installed driver 8.23.0 and a fake local server. No live configuration, password file or `server/.env` was opened
+- 2026-12-14T20:40:32Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments
