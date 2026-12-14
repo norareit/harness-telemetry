@@ -362,8 +362,8 @@ not known is unattributed.
 
 A stored event keeps its home, and one stored without a home gets it from that first sync alone, which reads your own
 home before the extra ones. Where only a copy in an extra home still holds its session by then, it gets that home. For
-an
-event shipped before, only the home is sent to Postgres, so that values corrected there stay.
+an event shipped before, only the home is sent to Postgres, to the row of the same device, so that values corrected
+there stay.
 
 ### `harness-usage units`
 

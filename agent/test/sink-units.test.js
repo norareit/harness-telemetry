@@ -42,7 +42,8 @@ test("homes are set in batches, per home, and only where a row has none", async 
   const row = (message_id, home) => ({ harness: "codex", device: "d", session_id: "s", message_id, home });
   await sink.upsertHomes([row("1", "/a"), row("2", "/b"), row("3", "/a"), row("4", "/a")], { batchSize: 2 });
   assert.deepEqual(queries.map((entry) => entry.params), [
-    ["/a", "codex", "s", "1", "d", "codex", "s", "3", "d"], ["/a", "codex", "s", "4", "d"], ["/b", "codex", "s", "2", "d"],
+    ["/a", "codex", "s", "1", "d", "codex", "s", "3", "d"], ["/a", "codex", "s", "4", "d"],
+    ["/b", "codex", "s", "2", "d"],
   ]);
   for (const { sql } of queries) {
     assert.ok(sql.startsWith("UPDATE usage_event SET home = $1 WHERE home IS NULL AND"), sql);

@@ -25,6 +25,7 @@ const UNEQUAL_EVENT = { input_tokens: -1 };
 /** Run the pass over `store`, in the caller's transaction. */
 export async function recordEventHomes({ store, config }) {
   if (store.hasEventWithoutHome()) {
+    const homed = new Map();
     await extractAll({
       store: { ...EMPTY_STORE, storedEvent: (key) => (store.storedEvent(key) ? UNEQUAL_EVENT : null) },
       config,
@@ -32,10 +33,13 @@ export async function recordEventHomes({ store, config }) {
       transact: (work) => work(),
       onRead: () => {},
       onEvent: (raw) => {
-        const stored = store.storedEvent(eventKey(raw));
-        if (stored && !stored.home) store.recordHome({ ...stored, home: raw.home });
+        const key = eventKey(raw);
+        const stored = store.storedEvent(key);
+        // The first input that holds the event gives it its home, and the user's own is read first.
+        if (stored && !stored.home && !homed.has(key)) homed.set(key, { ...stored, home: raw.home });
       },
     });
+    store.recordHomes([...homed.values()]);
   }
   store.setKV(HOMES_KEY, Math.floor(Date.now() / 1000));
 }

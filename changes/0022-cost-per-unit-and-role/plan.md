@@ -29,13 +29,15 @@ and `harness-usage units` read the same view, so they cannot disagree.
 new module `event-homes.js`, after the ordinary extraction. It calls `extractAll` with `full: true` and a stand-in for
 the store that returns no cursor and no kv value and keeps nothing written to it. For a stored event its `storedEvent`
 returns one that no computed remainder equals, and null otherwise: OpenCode leaves out a remainder that equals the
-stored one, and one without tokens of which none is stored. For each event whose stored one has no home,
-`LocalStore.recordHome` stores the **stored** event with only `home` added and appends its archive line, whatever hash
-the archive holds. Where the event was shipped, it stays shipped and its key is queued in `outbox_home`, and the sink
-sets `home` alone, where the row has none (`upsertHomes`), after the events, so that nothing corrected in Postgres is
-overwritten. Reads, and events that are not stored, are ignored. A kv key `units:homes-recorded` is set when the pass
-has
-run to the end, and the pass is skipped, with the key set, when no stored event lacks a home.
+stored one, and one without tokens of which none is stored. Each event whose stored one has no home is collected, from
+the first input that holds it. `LocalStore.recordHomes` then stores each **stored** event with only `home` added, and
+appends its archived line with the home, whatever hash the archive holds, since a reprice changes the store and not the
+archive. Where the event was shipped, it stays shipped and its key is queued in `outbox_home`, and the sink sets `home`
+alone (`upsertHomes`), after the events, where the row of the same device has none, so that nothing corrected in
+Postgres is overwritten and no device's path lands on another's row. The outbox holds an event without a home without
+the field, as before this unit, so that an event read again before the pass is no change. Reads, and events that are not
+stored, are ignored. A kv key `units:homes-recorded` is set when the pass has run to the end, and the pass is skipped,
+with the key set, when no stored event lacks a home.
 
 Rejected: resetting the cursors, as the first sync of unit 0012 and the enabling of `reads` do. That is a backfill,
 which corrects token counts and prices again, and R7 allows neither.
@@ -84,8 +86,8 @@ as the line has it.
 * A stored label never changes. So `state.sqlite` gets `outbox_label`, with the columns of `outbox_read`, and needs no
   table of archive hashes. Each line taken is appended to `labels/YYYY-MM-DD.jsonl`, by the day of its time, and the
   archive is keyed by `lineKey`, so that a restore brings every line key back
-* `restore-archive` inserts the labels that are missing, and `compact-archive` folds `labels/` too. Both print a line
-  for labels as they do for reads
+* `restore-archive` inserts the labels that are missing, but none for a line key taken already, and `compact-archive`
+  folds `labels/` too. Both print a line for labels as they do for reads
 * Postgres gets `usage_label`, with `label_key` as its primary key, the fields above, and `synced_at`. The sink inserts
   with `ON CONFLICT (label_key) DO NOTHING`
 
@@ -311,6 +313,13 @@ test in process sets `HOME` to a scratch directory before it imports the agent.
   holds, with status 2 for a missing and a bad time, and status 1 with an unreachable Postgres. The query of
   `unitsSince`, run in `attributionDatabase`, gives whole units, and leaves out one without usage since the time (R18,
   R17)
+- [x] `sink-units.test.js`, on a recording pool: the batches, parameters and conflict clause of `upsertLabels`, the
+  batches of `upsertHomes`, its match of the device in either order of shipment, and what the schema check expects of
+  the label table, the views and the home (R4, R5, R13)
+- [x] `units-e2e.test.js`, by the command line with `fixtures/sqlite-postgres.js` in the place of Postgres: traces and
+  transcripts through `sync` to the document of `units` (R4, R17, R18)
+- [x] For the reviews: a shipped message read again before the pass is not sent as a whole, the pass leaves the other
+  values of an archived line, and a label archive from before a change of project restores no second label (R4, R5, R7)
 - [x] `schema-parity.test.js`: `usage_label` equals `LABEL_FIELD_ORDER` with `label_key` and `synced_at`, in the schema
   and in migration 006; the two views are the same text in both; migration 006 adds `home` (R4, R5)
 - [x] `dashboards.test.js`: `harness-units` has its uid, its four tables and its four variables with their defaults;

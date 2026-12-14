@@ -20,6 +20,10 @@ import {
 } from "./record.js";
 import { Archive, HASH_VERSION } from "./archive.js";
 
+// An event as the outbox holds it. One without a home is held without the field, as those stored before homes were
+// recorded are, so that reading one of them again is no change and does not queue the whole event.
+const eventPayload = (ordered) => JSON.stringify({ ...ordered, home: ordered.home ?? undefined });
+
 export class LocalStore {
   constructor({ dataDir = DATA_DIR } = {}) {
     this.dataDir = dataDir;
@@ -177,7 +181,7 @@ export class LocalStore {
   record(partial) {
     const ev = makeEvent(partial);
     const key = eventKey(ev);
-    const payload = JSON.stringify(this.archive.orderFields(ev));
+    const payload = eventPayload(this.archive.orderFields(ev));
 
     const prevOutbox = this.db
       .prepare("SELECT payload FROM outbox WHERE pk = ?")
@@ -203,24 +207,31 @@ export class LocalStore {
   }
 
   /**
-   * Record the home of a stored event (unit 0022), given as that event with it. A shipped event is not queued again as
-   * a whole, only its home: Postgres may hold newer values of it than this store. The line is appended whatever hash
+   * Record the homes of stored events (unit 0022), each given as the stored event with its home. A shipped event is not
+   * queued again as a whole, only its home: Postgres may hold newer values of it than this store. The line appended is
+   * the archived one with the home, since a reprice changes the store and not the archive. It is appended whatever hash
    * the archive holds, one of an earlier release too, so that restore-archive brings the home back.
    */
-  recordHome(event) {
-    const ev = makeEvent(event);
+  recordHomes(events) {
+    if (!events.length) return;
+    const { lastByKey } = this.archive.readAll();
+    for (const event of events) this.#recordHome(makeEvent(event), lastByKey);
+  }
+
+  #recordHome(ev, archived) {
     const key = eventKey(ev);
     const { synced } = this.db.prepare("SELECT synced FROM outbox WHERE pk = ?").get(key);
     this.db.prepare("UPDATE outbox SET payload = ? WHERE pk = ?")
-      .run(JSON.stringify(this.archive.orderFields(ev)), key);
+      .run(eventPayload(this.archive.orderFields(ev)), key);
     if (synced) this.db.prepare("INSERT INTO outbox_home (pk) VALUES (?) ON CONFLICT(pk) DO NOTHING").run(key);
-    this.archive.append(ev);
-    this.#stampArchived("archived", key, this.archive.sourceHash(ev));
+    const line = { ...(archived.get(key) ?? ev), home: ev.home };
+    this.archive.append(line);
+    this.#stampArchived("archived", key, this.archive.sourceHash(line));
   }
 
   /** The homes to ship on their own, each with the key of its event. */
   unsyncedHomes() {
-    const sql = `SELECT o.pk, o.harness, json_extract(o.payload,'$.session_id') AS session_id,
+    const sql = `SELECT o.pk, o.harness, o.device, json_extract(o.payload,'$.session_id') AS session_id,
         json_extract(o.payload,'$.message_id') AS message_id, json_extract(o.payload,'$.home') AS home
       FROM outbox_home h JOIN outbox o ON o.pk = h.pk`;
     return this.db.prepare(sql).all();
@@ -575,7 +586,7 @@ export class LocalStore {
           ev.device,
           eventDay(ev),
           ev.ts,
-          JSON.stringify(this.archive.orderFields(ev)),
+          eventPayload(this.archive.orderFields(ev)),
         );
         arch.run(key, this.archive.sourceHash(ev));
         restored++;
@@ -592,8 +603,8 @@ export class LocalStore {
     let restored = 0;
     this.transaction(() => {
       for (const label of lastByKey.values()) {
-        this.#takeLine(label);
-        if (this.#insertLabel(label)) restored++;
+        // A line taken already gave its label, which may be under another project than the archived one.
+        if (this.#takeLine(label) && this.#insertLabel(label)) restored++;
       }
     });
     const labels = new Set([...lastByKey.values()].map(labelKey)).size;
