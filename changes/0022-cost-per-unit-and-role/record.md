@@ -52,5 +52,11 @@ timestamp: 2026-12-13T22:04:45Z
   that works on one project from another's directory had the same fault and is corrected too. No requirement changed.
   The spec holds 3615 words. The status is `draft`
 - 2026-12-14T00:20:10Z [human] approved the spec. The status is `approved`
+- 2026-12-14T11:03:25Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote `plan.md` against the tree at
+  `a85de02`. Attribution is a Postgres view over the events and the labels, which the unit tests run in SQLite, and the
+  dashboard and the command share it. The events of before this unit get their home in a pass that changes no other
+  field, and not by a backfill, since requirement 7 allows no change of tokens or prices. The two views and drafts of
+  the panels' queries ran on synthetic rows in an in-memory Postgres. Grafana and real data were not at hand, so the
+  plan names what falls to the human where the implementer has neither. The status stays `approved`
 
 ## Amendments
