@@ -106,5 +106,32 @@ timestamp: 2026-12-13T22:04:45Z
   `review-2026-12-14T112024Z-openai-gpt-6.2-sol.md`, `review-2026-12-14T112053Z-openai-gpt-6.3-astra.md`,
   `review-2026-12-14T112128Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T112237Z-openai-gpt-6.2-sol.md`. No source
   review was left out
+- 2026-12-14T11:31:12Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S1` to `S11`, `P1`, `P2`
+  and `C1` to `C4` of the review of `8c703d6` by the definition of the orchestrator, not as a decision of the human, and
+  proposed no decline
+- 2026-12-14T11:31:12Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed them in `e9c37bb`. The
+  regression tests are `aac0b6a`, on which `npm test` in `agent/` failed 15 of 735 before the fixes, for `S1`, `S2`,
+  `S4`, `S6` to `S11`, `P1`, `P2` and the home of a pass that fails; its end-to-end test also failed there, on a wrong
+  expectation of its own that `da6b79a` corrects. `da6b79a` corrects the test of `S3`, which passed
+  there since the archive still held lines with a home: run with that test on the code of `c77ecf9`, it failed, as did
+  four others of `event-homes.test.js`, and the end-to-end test passed, being coverage that was missing (`C2`), as are
+  the tests of the sink (`C3`). The test of `C4` is the existing one of `doctor`'s counts: on `c77ecf9` with `TMPDIR` a
+  symlink it failed 1 of 98
+- 2026-12-14T11:31:12Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, settled the findings so. `S1`: the
+  home of a shipped event is sent alone and set only where the row has none. `S2`: every line taken is kept and
+  archived, in a table of its own. `S3`: the line with the home is appended whatever hash the archive holds. `S4` and
+  `P1`: a transaction per trace, and only the reading is caught. `S5`: the README says what the flag covers. `S6`: the
+  pass is answered with a stored event no remainder equals. `S7` and `S11`: the trace is opened, and a link to nothing
+  throws. `S8`: `doctor` counts distinct labels. `S9`: the unit is one directory name and the fields are in the
+  contract's order. `S10`: ingest never gives a stored event a home, only the pass does; where only a copy in an extra
+  home still holds the session, the event gets that home. `P2`: no limit on the labels handed out. `C1`: the em dashes
+  and long lines are gone, but for SQL and description strings of the dashboard, which the human's decision of
+  2026-12-11 in unit 0012 lets exceed the limit. `C4`: the scratch directory is a real path. This takes back the change
+  to `antigravity.test.js` logged above, which `S10` makes needless
+- 2026-12-14T11:31:13Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, brought `plan.md` in line with
+  these fixes: the rule of ingest, the recording of a home, the keys of labels, the form of a line, the counts of
+  `doctor` and the files. On `e9c37bb`, `npm test` passes 735 tests, also with an empty `HOME` and a linked `TMPDIR`. In
+  `pglite`, the home-only update set homes only on rows without one and left their cost, and the earlier end-to-end
+  script ran through. Grafana and the installation's data were not at hand, as before
 
 ## Amendments
