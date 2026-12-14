@@ -38,8 +38,8 @@ review-merger. The comparison of the home in requirement 5 was not tried, since 
    An event to which no label applies is unattributed. An event belongs to at most one label, so no usage is counted
    twice.
 7. A label that arrives after the usage it applies to was stored and shipped attributes that usage, and so do the labels
-   of the traces already on disk at the first sync after the change, as far as the harness still holds the session.
-   No stored token count, price or project changes by it.
+   of the traces already on disk at the first sync with the flag of requirement 17 enabled, as far as the harness still
+   holds the session. No stored token count, price or project changes by it.
 8. A dashboard of its own shows the units. It has a selector of the project, a selector of the unit, a selector of the
    role, and a selector of the cost. The selector of the role takes one or more of the roles of the stored labels, or
    all of them, its default. The selector of the cost offers the list price, its default, and every scenario stored in
@@ -64,17 +64,72 @@ review-merger. The comparison of the home in requirement 5 was not tried, since 
     a regular file whose real path lies in the home, and a line whose values are outside the bounds the agent sets on
     a home's text and times gives no label.
 15. The README describes the trace the agent reads, what a label is, how usage is divided among the labels of a session,
-    the new dashboard, the check of `doctor` and the limitations below.
-16. Unit tests that touch no real home cover requirements 1 to 7, 13 and 14, among them: a line of an extra home that
-    names a session of the user's own, with both filed under one project; a session with labels of two units and of two
-    projects; a label that arrives after its usage; and a trace that is a symbolic link out of its home. The whole is
-    checked against a copy of real data and not against the live installation.
+    the new dashboard, the check of `doctor`, the flag, the command with its document, and the limitations below.
+16. Unit tests that touch no real home cover requirements 1 to 7, 13, 14, 17 and 18, among them: a line of an extra home
+    that names a session of the user's own, with both filed under one project; a session with labels of two units and of
+    two projects; a label that arrives after its usage; and a trace that is a symbolic link out of its home. The whole
+    is checked against a copy of real data and not against the live installation.
+17. The agent expects a second feature flag, `units`, under the rules unit 0015 set for a flag. It covers requirements 1
+    to 7, 13 and 18. With it disabled:
+    - a sync opens no trace and stores no label, and its output says so in place of the number of labels it stored. It
+      records usage as it does with the flag enabled
+    - `harness-usage units` refuses as `harness-usage reads` does with its flag disabled
+    - `doctor` leaves out the check of the traces
+    - nothing stored is removed: the labels stay, those already queued are shipped, and `restore-archive` and
+      `compact-archive` treat them as with the flag enabled
+
+    The first sync with the flag enabled, also after syncs with it disabled, stores the labels of the traces on disk.
+    The example configuration holds the flag as `false`, and its comment says what the flag turns on.
+18. `harness-usage units --since <time>` prints, from Postgres and for every device, the JSON document described below,
+    with every unit that has usage at or after `<time>`, and exits with 0. The figures are of the whole unit, and are
+    those the dashboard shows for it with all roles selected. A time that is missing or not valid, and a Postgres that
+    cannot be reached, end it as they end `harness-usage reads`. (was BTR2)
+
+## The document of `harness-usage units`
+
+```json
+{
+  "version": 1,
+  "since": "2026-12-01T00:00:00Z",
+  "units": [
+    {
+      "project": "example",
+      "unit": "0123-export-to-csv",
+      "variant": null,
+      "tokens": 1840200,
+      "cost_usd": 2.62,
+      "scenarios": { "all-on-one-model": { "cost_usd": 3.1, "events_without_price": 0 } },
+      "usage": [
+        {
+          "role": "reviewer",
+          "harness": "opencode",
+          "session": "ses_1",
+          "model": "gpt-6.2",
+          "started": "2026-12-02T09:15:00Z",
+          "tokens": 1840200,
+          "cost_usd": 2.62,
+          "scenarios": { "all-on-one-model": { "cost_usd": 3.1, "events_without_price": 0 } }
+        }
+      ]
+    }
+  ]
+}
+```
+
+* `project` is the last segment of the stored project, as on the dashboard, and `variant` is `null` for the unit's own
+  branch
+* `usage` has one entry per role, harness, session and model, and its entries add up to the unit's figures. `started` is
+  the time of the entry's first usage
+* `cost_usd` is the list price. `scenarios` holds every scenario stored for the usage, by its name, and
+  `events_without_price` is the count of requirement 12
+* A field this document does not name may be added without a new `version`. A change to a field it names raises it
 
 ## Decisions
 
 - **Usage.** The human, as the one user, opens the dashboard to see what a unit cost and which role, harness and model
-  it went to. The requirements hold for sessions that ran `agentrite log` from release 9.5.0 on, on a device that runs
-  the agent of this unit, in the user's own home or in a home listed under `homes`.
+  it went to, or runs the command to use the same figures in a script. The requirements hold for sessions that ran
+  `agentrite log` from release 9.5.0 on, on a device that runs the agent of this unit, in the user's own home or in a
+  home listed under `homes`.
 - **What it defends against.** The trace of a sandbox is written by an agent that may have been misled. Such an agent
   can mislabel the usage of its own home and nothing else, by requirement 5. That it can write false usage into its own
   home, and what the README says of an event whose ids a home repeats, stays as it is. The user's own trace is trusted.
@@ -108,7 +163,15 @@ review-merger. The comparison of the home in requirement 5 was not tried, since 
   would always show a remainder of nothing.
 - **The list price is the default.** It is what the model that ran would have cost when it ran. A scenario answers what
   the same tokens would have cost on another model, with the limits the README gives for such a comparison.
-- **No feature flag.** A device without a trace records no label, so there is nothing to switch off.
+- **Behind a feature flag, `units`.** Someone who uses this project without AgentRite is not to be bothered by what
+  only AgentRite's users have, and the human made that a rule of the project, in `AGENTS.md`. So the example
+  configuration, which an installation copies, holds the flag as `false`, though it enables `reads`. What such a user
+  still meets: `doctor` fails after the upgrade until the file holds `false`, as unit 0015 decided for every flag.
+- **The server is not behind the flag**, as in unit 0015, since a flag is of a device. The dashboard is there for
+  everyone and is empty without labels, and the check of the Postgres schema holds for every device.
+- **The command takes a time and nothing else**, as `harness-usage reads` does. One unit or role is picked from the
+  document by the script that reads it. The document leaves out the unattributed remainder, which is of no unit, and
+  gives one total of tokens, as the dashboard does.
 - **A dashboard of its own**, as unit 0017 decided for the runs: its selectors are of no use on the other two.
 - **Limitations, accepted:**
     - Usage from before release 9.5.0, and of a session that never logged, is unattributed. The remainder of requirement
@@ -140,7 +203,7 @@ answered for it as an input:
 * **Reading while the harness writes (15).** A line is appended whole, and one without its line feed waits
 * **Extra homes (16).** Requirements 5 and 14
 * **Credentials (17).** The trace holds none: unit names, session ids and paths
-* **`doctor` (18), configuration (19), tests (20), README (21).** Requirement 13, none, requirements 16 and 15
+* **`doctor` (18), configuration (19), tests (20), README (21).** Requirements 13, 17, 16 and 15
 * **Tokens, provider and model, billing and price (5, 7, 8)** do not apply: a label has none, and changes none
 
 ## Non-goals
@@ -157,7 +220,6 @@ answered for it as an input:
    recording the parent session of those events, for two sources, with a column and a migration. Without it that usage
    shows in the unattributed remainder: since 2026-11-01 on the desktop client, $5.84 of OpenCode's $216.94 and $0.06
    of Antigravity's $65.70.
-2. A command that prints the units with their tokens and cost as JSON, as `harness-usage reads` does for runs. It costs
-   a command and a contract. Without it the figures are on the dashboard and in Postgres alone.
+2. BTR2: taken, now R18
 3. The tokens on the dashboard split by kind: input, output, reasoning, cache read and cache write. It costs wider
    tables. Without it one total is shown, most of which is cache reads, so the cost says more than the tokens.

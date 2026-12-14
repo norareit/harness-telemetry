@@ -22,5 +22,11 @@ timestamp: 2026-12-13T22:04:45Z
   the human has not decided: it takes one or more roles with all as its default, it narrows the list of units and the
   selected unit alike, and it leaves the unattributed remainder as it is. The human has not decided BTR1 to BTR3. The
   spec holds 2594 words. The status is `draft`
+- 2026-12-14T00:05:03Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on `master`, revised the spec after
+  the human's decisions: BTR2 is taken and is now R18, BTR1 and BTR3 are left out, and what the unit adds to the agent
+  is behind a feature flag, which the human also made a rule for everything that requires AgentRite, now in `AGENTS.md`.
+  The flag is R17. The specifier's choices, which the human has not decided: the flag is named `units`, the example
+  configuration holds it as `false`, the dashboard and the schema check are not behind it, and the command takes only a
+  time and prints the document the spec describes. The spec holds 3122 words. The status is `draft`
 
 ## Amendments
