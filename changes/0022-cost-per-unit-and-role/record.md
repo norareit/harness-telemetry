@@ -202,5 +202,17 @@ timestamp: 2026-12-13T22:04:45Z
   `review-2026-12-14T114459Z-openai-gpt-6.2-sol.md`, `review-2026-12-14T114515Z-openai-gpt-6.3-astra.md`,
   `review-2026-12-14T114529Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T114539Z-openai-gpt-6.2-sol.md`. No source
   review was left out
+- 2026-12-14T11:47:27Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S12` and `C5` of the
+  review of `1cf3e14` by the definition of the orchestrator, not as a decision of the human, and proposed no decline
+- 2026-12-14T11:47:27Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed `C5` in `6270106`, a change
+  of the tests alone, after which `npm test` in `agent/` passed 739: one function sets up what the sink is sent, and one
+  adapter in `helpers.js` serves the recording test and the preload. Fixed `S12` in `4e5a361`: a queued home takes its
+  device from the stored payload, so that a store whose column is stale is covered too, and `plan.md` says so. Its test
+  is `b5de0e5`, on which the suite failed that one test of 740. On `4e5a361` it passes 740. The sink's statements did
+  not change
+- 2026-12-14T11:47:27Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, saw
+  `fromCatalogCost: a converted cost prices an event exactly like the flat one, tier included` of `pricing.test.js`,
+  which this unit does not touch, fail once in a run of the suite and pass in the next ones. It compares two valuations
+  that each hold the time they were made, so it can fail where they fall in two milliseconds. Left as it is
 
 ## Amendments
