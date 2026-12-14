@@ -46,5 +46,10 @@ timestamp: 2026-12-13T22:04:45Z
   from b0fb98f9416de3a62047f1eaa338f117b8a8f2c2 at e6bb05d789b54c280d0883dcabfc235f36e59778. Finding F10 is in
   .reviews/0022-cost-per-unit-and-role/spec-review-2026-12-14T001842Z-openai-gpt-6.2-sol.md. Could not independently
   check the live trace sample and cost figures cited in the spec.
+- 2026-12-14T00:19:45Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on `master`, settled F10 of the delta
+  spec review of e6bb05d, accepted by the human: the limitation on a session that logs only from a temporary copy holds
+  in the user's own home alone, since the project a line of an extra home names is not used. The limitation on a session
+  that works on one project from another's directory had the same fault and is corrected too. No requirement changed.
+  The spec holds 3615 words. The status is `draft`
 
 ## Amendments

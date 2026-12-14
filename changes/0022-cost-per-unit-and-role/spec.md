@@ -150,9 +150,9 @@ review-merger. The comparison of the home in requirement 5 was not tried, since 
   recorded is for the plan.
 - **The project is compared too.** One session can log for units in two repositories, whose units have numbers of their
   own. Without the comparison the usage of one project would go to a unit of the other. This also drops the 12 lines a
-  test of the kit wrote to the user's trace before the kit's unit 0171 fixed it. The limitation that follows: a
-  session that works on one project from another project's directory is unattributed, until it is retagged to the
-  project it logged for, with the script the project has for that.
+  test of the kit wrote to the user's trace before the kit's unit 0171 fixed it. The limitation that follows: in
+  the user's own home, a session that works on one project from another project's directory is unattributed, until it is
+  retagged to the project it logged for, with the script the project has for that.
 - **Usage is divided by time.** A role mostly logs when it has done its work, so the work before an entry belongs to it.
   Rejected: counting the whole session under each of its labels, which counts usage twice. The limitation: the division
   is approximate for a session with several labels, as its last words on one unit fall to the next. A session of the
@@ -201,8 +201,9 @@ review-merger. The comparison of the home in requirement 5 was not tried, since 
     - Copilot CLI is neither traced by the kit nor read by the agent
     - Two projects whose paths end in the same segment are shown as one on the dashboard and in the document, and so are
       units of theirs with the same name. In return a project that is worked on from two devices is one project
-    - A session that logs only from a temporary copy of the project is unattributed, since the line names the copy. Once
-      it also logs from the project, its usage goes to the labels of those lines
+    - In the user's own home, a session that logs only from a temporary copy of the project is unattributed, since the
+      line names the copy. Once it also logs from the project, its usage goes to the labels of those lines. In an extra
+      home such a line gives a label as any other, since requirement 2 does not use the project it names
 
 ### The checklist for harness sources
 
