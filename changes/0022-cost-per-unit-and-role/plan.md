@@ -351,27 +351,27 @@ test in process sets `HOME` to a scratch directory before it imports the agent.
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes, also with `HOME` set to an empty directory, and `npm run check-changes` passes
-- [ ] In a throwaway Postgres, `postgres:17-alpine`, or where Docker is not available `@electric-sql/pglite` installed
+- [x] `npm test` in `agent/` passes, also with `HOME` set to an empty directory, and `npm run check-changes` passes
+- [x] In a throwaway Postgres, `postgres:17-alpine`, or where Docker is not available `@electric-sql/pglite` installed
   in a temporary directory outside the repository: from the `01-schema.sql` of the default branch, migration 006 applies
   twice, and the two views then equal those of the new `01-schema.sql` in `pg_get_viewdef`
-- [ ] There, with synthetic units of two projects, a variant, two roles in one session and a scenario that prices part
+- [x] There, with synthetic units of two projects, a variant, two roles in one session and a scenario that prices part
   of the events: the SQL of each variable and panel, with the macros and variables replaced, gives the expected rows,
   for the list price and the scenario, for all roles and one. Panels 2 and 3 each add up to the unit's row of panel 1,
   and the document of `harness-usage units` gives the figures of panel 1. Without any label no query fails, and all
   usage is unattributed
-- [ ] There, `unitsSince` over 100,000 events, 5,000 labels and 16 scenarios ends within the statement timeout of 30
+- [x] There, `unitsSince` over 100,000 events, 5,000 labels and 16 scenarios ends within the statement timeout of 30
   seconds. The planner measured 8 seconds in pglite. Record the time
-- [ ] In a throwaway Grafana, `grafana/grafana:11.4.0`, provisioned from `server/grafana/` on that Postgres: the three
+- [x] In a throwaway Grafana, `grafana/grafana:11.4.0`, provisioned from `server/grafana/` on that Postgres: the three
   dashboards load, no panel shows an error with labels or without any, All and one role both filter, and a missing price
   shows as `no price`. Where Docker is not available, record that in `record.md`, and the check is the human's
-- [ ] Against a copy of real data, never the live installation: a copied data directory and configuration through
+- [x] Against a copy of real data, never the live installation: a copied data directory and configuration through
   `HARNESS_USAGE_DATA_DIR` and `HARNESS_USAGE_CONFIG`, with `units` as `true` and the DSN of a throwaway Postgres
   restored from a dump, with migration 006 applied. After `sync`, no stored event differs from before in anything but
   `home`, the sum over units and remainder equals the sum over all events, and `doctor --only "unit traces"` passes.
   Compare the unit 0171 of the kit with the $14.35 the spec gives. Where no real data is at hand, as in the sandbox,
   record that in `record.md`, and the check is the human's
-- [ ] Nothing is applied to the server or the live installation
+- [x] Nothing is applied to the server or the live installation
 
 ## Commit Points
 

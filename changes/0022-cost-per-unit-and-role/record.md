@@ -63,5 +63,24 @@ timestamp: 2026-12-13T22:04:45Z
 - 2026-12-14T11:12:50Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, changed an existing test the plan
   does not name, `a backfill updates the events stored before under their keys` in `antigravity.test.js`: its stored
   events now hold a home, since a re-read of an event without one adds it and counts as a change (requirement 5)
+- 2026-12-14T11:16:10Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the plan. On `09a2a58`,
+  `npm test` in `agent/` passes 718 tests, also with `HOME` set to an empty directory, and `npm run check-changes`
+  passes. The tests of `8edc117` were seen to fail before the code: 34 of 672, all of them new or changed there
+- 2026-12-14T11:16:10Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, checked `14d090f` against
+  `pglite`, installed outside the repository, as Docker is not available. Migration 006 applied twice to the default
+  branch's schema, and the views, columns and indexes then equal those of a fresh install. After a sync of synthetic
+  usage with two projects, a variant, two roles in one session, an extra home and a partly priced scenario, the SQL of
+  each variable and panel, with macros and variables replaced by hand, ran with the list price and the scenario, for all
+  roles and one, and without any label. Panels 2 and 3 added up to the unit's row, `harness-usage units` gave the
+  figures of panel 1, and the extra home's line naming a session of the user labelled nothing. `unitsSince` over 100,000
+  events, 5,000 labels and 16 scenarios took 9.0 s
+- 2026-12-14T11:16:11Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, did not run the dashboard in
+  Grafana, which is not available in the sandbox: that check is the human's
+- 2026-12-14T11:16:11Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, had no copy of the installation's
+  data or database, so the plan's check against real data, with the comparison of the kit's unit 0171, is the human's.
+  Ran a smaller one on `14d090f` with a copy of the sandbox's own Claude Code transcripts and trace: of 1,039 events
+  stored by the default branch's agent, a sync with `units` enabled gave all a home and changed no other field, the
+  view's sums of events, tokens and cost equal those of the events (the cost is 0, the test price table having no rate
+  for these models), and `unit traces` passed with 3 labels, all matching stored usage
 
 ## Amendments
