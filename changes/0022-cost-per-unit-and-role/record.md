@@ -196,5 +196,11 @@ timestamp: 2026-12-13T22:04:45Z
   delta review from `761e1ec`. Returned `S12`. The findings are in
   `.reviews/0022-cost-per-unit-and-role/review-2026-12-14T114529Z-openai-gpt-6.2-sol.md`. Did not verify Grafana
   rendering or the reconciliation against a copy of the installation data.
+- 2026-12-14T11:46:21Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `1cf3e14` into one. Returned `S12` and `C5`. Blocking findings: `S12`, `C5`. The merged review is
+  `.reviews/0022-cost-per-unit-and-role/merged-2026-12-14T114621Z-anthropic-claude-sonnet-5-5.md`, of the source reviews
+  `review-2026-12-14T114459Z-openai-gpt-6.2-sol.md`, `review-2026-12-14T114515Z-openai-gpt-6.3-astra.md`,
+  `review-2026-12-14T114529Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T114539Z-openai-gpt-6.2-sol.md`. No source
+  review was left out
 
 ## Amendments
