@@ -12,5 +12,10 @@ supersedes:
 - 2026-12-14T20:28:35Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, wrote the spec, at the request of the
   human, who wants the password of the database out of `config.json` without anything deprecated, and the change of the
   password as part of the unit, made once the file is in use so that no agent sees the new one. The status is `draft`
+- 2026-12-14T20:32:45Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` in full
+  at `ae1083fc64208c7272e8c752e7a60dd3490a7acc`. Returned `F1`, `F2`, `F3` and `F4`. The findings are in
+  `.reviews/0025-database-password-in-its-own-file/spec-review-2026-12-14T203220Z-openai-gpt-6.3-astra.md`. Could not
+  verify the live network binding, the reported transcript exposure or the earlier fake-server run. Checked macOS
+  permissions against Apple documentation only.
 
 ## Amendments
