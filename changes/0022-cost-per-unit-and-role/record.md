@@ -28,5 +28,9 @@ timestamp: 2026-12-13T22:04:45Z
   The flag is R17. The specifier's choices, which the human has not decided: the flag is named `units`, the example
   configuration holds it as `false`, the dashboard and the schema check are not behind it, and the command takes only a
   time and prints the document the spec describes. The spec holds 3122 words. The status is `draft`
+- 2026-12-14T00:08:38Z [OpenCode, openai/gpt-6.2-sol] as the spec-reviewer, Reviewed spec.md and record.md in full at
+  b0fb98f9416de3a62047f1eaa338f117b8a8f2c2. Findings F1 to F9 are in
+  .reviews/0022-cost-per-unit-and-role/spec-review-2026-12-14T000802Z-openai-gpt-6.2-sol.md. Could not independently
+  check the desktop and sandbox trace sample or the live usage and cost figures cited in the spec.
 
 ## Amendments
