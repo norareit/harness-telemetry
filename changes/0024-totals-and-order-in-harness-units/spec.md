@@ -18,9 +18,11 @@ largest unit so far has 13 rows in the one and 12 in the other, of which they sh
 4. The column with the number of sessions has no total.
 5. The table of the units and the table per project show no fewer rows without scrolling than before: 8 and 6.
 6. No panel overlaps another, and their order is unchanged.
-7. The README's description of the dashboard names the order and the totals.
-8. Tests hold the order of requirement 1 on rows whose order by name differs from that by time, and the totals and the
-   heights of every table.
+7. The README's description of the dashboard names the order, the column of requirement 9 and the totals.
+8. Tests hold the order of requirement 1 and the column of requirement 9 on rows whose order by name differs from that
+   by time, and the totals and the heights of every table.
+9. The table per role, harness and model has a column `started`, after the model, with the moment requirement 1 orders
+   by, in the format of that column in the table per session. It has no total. (was BTR1)
 
 ## Decisions
 
@@ -36,6 +38,9 @@ largest unit so far has 13 rows in the one and 12 in the other, of which they sh
   events the sum leaves out. The alternative is the row of the query that the decision above rejects.
 * **The totals follow the selectors as the rows do.** Those of the selected unit's tables equal the unit's row in the
   table of the units, and those of that table are of all the listed units' usage, also outside the time range.
+* **`started` is of the row, not of the session.** It is the first usage for the unit in that role, with that harness
+  and that model. The column of that name in the table per session is the first usage of the session for the unit in any
+  role, so for a session that worked in two roles the two tables can show different times.
 * **14 rows**: one more than the largest unit so far. A higher table leaves more empty space under a small unit, and a
   unit with more rows scrolls.
 * **No feature flag.** The unit changes a dashboard and adds nothing to the agent.
@@ -50,5 +55,4 @@ tables there were lower than requirement 2 asks and showed 12 rows, so the heigh
 
 ## Beyond the request
 
-1. A column `started` in the table per role, harness and model, as the table per session has. It costs one column.
-   Without it the order is right but the times are only in the table below.
+BTR1: taken, now R9
