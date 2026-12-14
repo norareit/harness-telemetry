@@ -86,7 +86,7 @@ The dashboard, `server/grafana/dashboards/harness-units.json`:
 
 The documentation:
 
-- [ ] `README.md`, in the paragraph on `harness-units`: the table per role, harness and model is ordered by when each
+- [x] `README.md`, in the paragraph on `harness-units`: the table per role, harness and model is ordered by when each
   row's usage for the unit began, the oldest first, and shows that moment as `started`. Every table has the totals of
   its tokens, cost and events without price at its bottom, and none of the sessions. Beside the sentence on `no price`,
   which holds for the rows, say that the total then reads `$0`. Nothing that is there is removed (R7)
@@ -94,9 +94,9 @@ The documentation:
 ## Verification
 
 - [ ] `npm test` in `agent/` and `npm run check-changes` pass
-- [ ] `git diff` of the dashboard shows only the query and description of panel 2 and the `options` and `gridPos` of the
+- [x] `git diff` of the dashboard shows only the query and description of panel 2 and the `options` and `gridPos` of the
   four panels
-- [ ] The query of panel 2 runs on `server/postgres/init/01-schema.sql` in a throwaway Postgres, `postgres:17-alpine`,
+- [x] The query of panel 2 runs on `server/postgres/init/01-schema.sql` in a throwaway Postgres, `postgres:17-alpine`,
   or
   where Docker is not available `@electric-sql/pglite` installed outside the repository, and gives the order of R1
 - [ ] In a throwaway Grafana, `grafana/grafana:11.4.0`, provisioned from `server/grafana/`, never the live installation:
@@ -109,4 +109,4 @@ The documentation:
 
 - [x] The tests, before the dashboard. The new ones fail here
 - [x] The dashboard, with which every test passes
-- [ ] The README
+- [x] The README

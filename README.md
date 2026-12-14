@@ -1138,7 +1138,10 @@ docker compose logs -f grafana
   per
   session and role. The last shows per project the usage in the range that belongs to a unit and that which is
   unattributed, whatever roles are selected. Where a scenario has no price for some events their number is beside the
-  cost, and where it has none the cost reads `no price`. Without any label all usage is unattributed.
+  cost, and where it has none the cost reads `no price`. The total of that cost then reads `$0`. Without any label all
+  usage is unattributed. The table per role, harness and model is ordered by when each row's usage for the unit began,
+  the oldest first, and shows that moment as `started`. Every table has the totals of its tokens, cost and events
+  without price at its bottom, and none of the sessions.
 * Both ports are published on `${TAILSCALE_IP}` only — not the LAN, not the internet. Open `http://<server>:3000`
   from any tailnet device.
 
