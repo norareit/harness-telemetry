@@ -58,5 +58,12 @@ supersedes:
   and `C3`. The findings are in
   `.reviews/0025-database-password-in-its-own-file/review-2026-12-14T204535Z-openai-gpt-6.2-sol.md`. The agent suite
   passed. Did not verify on Docker, on macOS, or against a live database
+- 2026-12-14T20:46:56Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `a61bd98` into one. Returned `S1`, `S2`, `S3`, `S4`, `P1`, `C1`, `C2` and `C3`. Blocking findings: `S1`, `S2`,
+  `S3`, `S4`, `C1`, `C2`, `C3`. The merged review is
+  `.reviews/0025-database-password-in-its-own-file/merged-2026-12-14T204656Z-anthropic-claude-sonnet-5-5.md`, of the
+  source reviews `review-2026-12-14T204444Z-openai-gpt-6.2-sol.md`, `review-2026-12-14T204454Z-openai-gpt-6.3-astra.md`,
+  `review-2026-12-14T204551Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T204535Z-openai-gpt-6.2-sol.md`. No source
+  review was left out
 
 ## Amendments
