@@ -93,7 +93,7 @@ The documentation:
 
 ## Verification
 
-- [ ] `npm test` in `agent/` and `npm run check-changes` pass
+- [x] `npm test` in `agent/` and `npm run check-changes` pass
 - [x] `git diff` of the dashboard shows only the query and description of panel 2 and the `options` and `gridPos` of the
   four panels
 - [x] The query of panel 2 runs on `server/postgres/init/01-schema.sql` in a throwaway Postgres, `postgres:17-alpine`,

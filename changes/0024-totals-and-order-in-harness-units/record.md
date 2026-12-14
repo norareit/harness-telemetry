@@ -34,5 +34,13 @@ supersedes:
   stays `approved`
 - 2026-12-14T13:29:51Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-14T13:30:54Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the plan in ae847af (tests),
+  95ce181 (dashboard) and 4bc0ba5 (README). On ae847af `npm test` ran 745 tests: the 4 new ones failed and the other 741
+  passed. On 4bc0ba5 all 745 passed and `npm run check-changes` passed. The query of panel 2 also ran on `01-schema.sql`
+  in `@electric-sql/pglite`, installed outside the repository, and gave the order of R1 for the rows of the test
+- 2026-12-14T13:30:54Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, did not run the check in Grafana:
+  Docker is not available in the sandbox. It stays unticked in the plan and is the human's, in a throwaway Grafana
+  11.4.0 and not the live installation. The heights rest on the computation of the plan, and panel 1 fits its 8 rows
+  exactly
 
 ## Amendments
