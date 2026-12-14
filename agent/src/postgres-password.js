@@ -41,18 +41,22 @@ function attempt(access, refuse) {
 
 // Stands for the empty host of `user@/database`, which `URL` refuses and the driver's parser accepts this way.
 const NO_HOST = "___NO_HOST___";
+// The host of a serialized URL and nothing further on: a password or a name may hold the same text.
+const INSERTED_HOST = new RegExp(`^([^/]*//(?:[^/?#]*@)?)${NO_HOST}`);
 
 /**
  * `dsn` as the driver's parser reads it: a `URL`, and `href()` for the text of that URL once it is changed. Null when
  * the driver would refuse it as a URL.
  */
 export function parseDsn(dsn) {
-  for (const text of [dsn, dsn.replace("@/", `@${NO_HOST}/`)]) {
-    if (!URL.canParse(text)) continue;
-    const url = new URL(text);
-    return { url, href: () => url.href.replace(NO_HOST, "") };
+  if (URL.canParse(dsn)) {
+    const url = new URL(dsn);
+    return { url, href: () => url.href };
   }
-  return null;
+  const filled = dsn.replace("@/", `@${NO_HOST}/`);
+  if (!URL.canParse(filled)) return null;
+  const url = new URL(filled);
+  return { url, href: () => url.href.replace(INSERTED_HOST, "$1") };
 }
 
 /**
