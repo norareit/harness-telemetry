@@ -1208,8 +1208,11 @@ export function overrideDrift(pricing) {
 // (legal, and common in generated passwords) would end the match early and
 // print the remainder of the secret verbatim. The host separator is the LAST
 // '@' in the string, so anchor on that.
+//
+// A `password` query parameter is masked as well, and first: an '@' in its value
+// would otherwise be taken for the host separator.
 export function redactDsn(dsn) {
-  const s = String(dsn);
+  const s = String(dsn).replace(/([?&]password=)[^&]*/g, "$1***");
   const schemeEnd = s.indexOf("://");
   const at = s.lastIndexOf("@");
   if (schemeEnd === -1 || at === -1 || at < schemeEnd) return s;

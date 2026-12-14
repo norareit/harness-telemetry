@@ -105,12 +105,12 @@ The passwords in all tests are made up, the files are in temporary directories, 
 
 ### Code
 
-- [ ] Write `agent/src/postgres-password.js` with `readPasswordFile` and `dsnWithPassword` (R1, R2, R3, R5, R7)
-- [ ] In the constructor of `PostgresSink`, after the check on the DSN, use
+- [x] Write `agent/src/postgres-password.js` with `readPasswordFile` and `dsnWithPassword` (R1, R2, R3, R5, R7)
+- [x] In the constructor of `PostgresSink`, after the check on the DSN, use
       `dsnWithPassword(pgCfg.dsn, readPasswordFile(pgCfg.passwordFile))` as the `connectionString` when `passwordFile`
       is set, and `pgCfg.dsn` as it is otherwise. `package.json` and `package-lock.json` do not change (R2, R4, R6, R8)
-- [ ] Add `passwordFile: null` to `DEFAULTS.postgres` in `agent/src/config.js` (R1, R4)
-- [ ] Mask the `password` query parameter in `redactDsn`, and say in its comment why that comes first (R7)
+- [x] Add `passwordFile: null` to `DEFAULTS.postgres` in `agent/src/config.js` (R1, R4)
+- [x] Mask the `password` query parameter in `redactDsn`, and say in its comment why that comes first (R7)
 
 ### Documentation
 
@@ -173,6 +173,6 @@ The passwords in all tests are made up, the files are in temporary directories, 
 
 - [x] The tests and their helpers, before the code. `postgres-password.test.js` imports the new module inside the tests
       that need it, so that those which pin requirement 4 run and pass there
-- [ ] The code: the module, the sink, the default and `redactDsn`, with `config.example.json`, whose test is among those
+- [x] The code: the module, the sink, the default and `redactDsn`, with `config.example.json`, whose test is among those
       of the first commit, so that the whole suite passes from here
 - [ ] The documentation: `server/.env.example` and the README

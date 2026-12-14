@@ -4,8 +4,9 @@
   "device": "desktop",
 
   "postgres": {
-    "//": "The server over Tailscale. Password is the POSTGRES_PASSWORD from server/.env.",
-    "dsn": "postgres://harness:CHANGE_ME@100.x.y.z:5432/harness",
+    "//": "The server over Tailscale. passwordFile holds the POSTGRES_PASSWORD of server/.env and nothing else, and only its owner may have permissions on it.",
+    "dsn": "postgres://harness@100.x.y.z:5432/harness",
+    "passwordFile": "~/.config/harness-usage/postgres-password",
     "connectionTimeoutMillis": 10000,
     "statementTimeoutMillis": 30000
   },

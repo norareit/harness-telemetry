@@ -25,7 +25,7 @@ export const DATA_DIR =
 // `doctor` reports the one the file never decided.
 const DEFAULTS = {
   device: hostname().split(".")[0],
-  postgres: { dsn: null, connectionTimeoutMillis: 10000, statementTimeoutMillis: 30000 },
+  postgres: { dsn: null, passwordFile: null, connectionTimeoutMillis: 10000, statementTimeoutMillis: 30000 },
   sources: {
     "claude-code": {
       enabled: true,

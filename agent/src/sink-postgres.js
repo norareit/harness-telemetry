@@ -8,6 +8,7 @@
 // `pg` is pure JS — no native build on any platform.
 
 import pg from "pg";
+import { dsnWithPassword, readPasswordFile } from "./postgres-password.js";
 import { FIELD_ORDER, LABEL_FIELD_ORDER, READ_FIELD_ORDER, labelKey } from "./record.js";
 
 const { Pool } = pg;
@@ -40,8 +41,11 @@ export class PostgresSink {
         "postgres.dsn is not set in config. See config.example.json / README.",
       );
     }
+    const connectionString = pgCfg.passwordFile
+      ? dsnWithPassword(pgCfg.dsn, readPasswordFile(pgCfg.passwordFile))
+      : pgCfg.dsn;
     this.pool = new Pool({
-      connectionString: pgCfg.dsn,
+      connectionString,
       connectionTimeoutMillis: pgCfg.connectionTimeoutMillis ?? 10000,
       statement_timeout: pgCfg.statementTimeoutMillis ?? 30000,
       max: 4,

@@ -79,7 +79,7 @@ test("with a password file others can read no command connects, and each names t
       assert.ok(output.includes(`chmod 600 '${file}'`), `${command[0]}: ${output}`);
     }
     assert.equal(server.connections, 0);
-    assert.match(results.doctor.stdout, /FAIL +postgres connection/);
+    assert.match(results.doctor.stdout, /\[FAIL\] postgres connection/);
     assert.notEqual(results.doctor.code, 0);
     assert.equal(results.sync.code, 3);
     assert.match(results.sync.stdout, /ship: FAILED .*1 events .*queued locally/);
@@ -104,7 +104,7 @@ test("a sync with the password file missing keeps the rows queued, and the next 
     const failed = await runSync();
     assert.equal(failed.shipError, `postgres.passwordFile ${file}: the file does not exist`);
     assert.equal(failed.unsynced, 1);
-    assert.equal(failed.lastShipOkAt, undefined);
+    assert.equal(failed.lastShipOkAt, null);
     assert.equal(area.events().length, 1);
     assert.equal(area.archived("events").length, 1);
     assert.equal(area.rows("SELECT count(*) AS count FROM outbox WHERE synced = 0")[0].count, 1);
