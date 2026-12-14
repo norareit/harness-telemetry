@@ -49,5 +49,9 @@ supersedes:
   source reviews `review-2026-12-14T125021Z-openai-gpt-6.3-astra.md`, `review-2026-12-14T125042Z-openai-gpt-6.2-sol.md`,
   `review-2026-12-14T125043Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T125131Z-openai-gpt-6.2-sol.md`. None was left
   out
+- 2026-12-14T12:52:20Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `C1`, by the definition
+  of the orchestrator, and fixed it in `626d180`: the test context of the pricing test is named `context`. On `626d180`,
+  `npm test` in `agent/` passed 741 of 741, both without and with a preloaded module that makes every reading of `Date`
+  later than the one before
 
 ## Amendments
