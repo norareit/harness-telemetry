@@ -61,7 +61,7 @@
       "title": "Units",
       "description": "The units with usage of the selected roles in the time range, the one used last first. The figures are of all their usage of the selected roles, also where part of it lies outside the range. Each variant of a unit is a unit of its own, and what variants share is in the row without one. Where a scenario has no price for some events, their number is beside the cost, and where it has none at all the cost reads no price.",
       "type": "table",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "gridPos": { "h": 11, "w": 24, "x": 0, "y": 0 },
       "datasource": { "type": "postgres", "uid": "harness-pg" },
       "fieldConfig": {
         "defaults": {},
@@ -80,7 +80,10 @@
           }
         ]
       },
-      "options": {},
+      "options": {
+        "footer": {"show": true, "reducer": ["sum"], "countRows": false,
+          "fields": ["tokens", "cost", "events without price"]}
+      },
       "targets": [
         {
           "refId": "A",
@@ -93,9 +96,9 @@
     {
       "id": 2,
       "title": "Selected unit: per role, harness and model",
-      "description": "The usage of the selected unit and roles, whatever the time range. It adds up to the unit's row above.",
+      "description": "The usage of the selected unit and roles, whatever the time range. It adds up to the unit's row above. The rows are ordered by when their usage for the unit began, the oldest first, and by role, harness and model where that is the same moment.",
       "type": "table",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 10 },
+      "gridPos": { "h": 17, "w": 24, "x": 0, "y": 11 },
       "datasource": { "type": "postgres", "uid": "harness-pg" },
       "fieldConfig": {
         "defaults": {},
@@ -113,13 +116,16 @@
           }
         ]
       },
-      "options": {},
+      "options": {
+        "footer": {"show": true, "reducer": ["sum"], "countRows": false,
+          "fields": ["tokens", "cost", "events without price"]}
+      },
       "targets": [
         {
           "refId": "A",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  unit_role AS role,\n  harness,\n  COALESCE(model, '(unknown)') AS model,\n  sum(tokens) AS tokens,\n  sum(cost_usd) AS cost,\n  count(*) - count(cost_usd) AS \"events without price\"\nFROM usage_attributed_price\nWHERE price = ${cost:sqlstring} AND md5(unit_key) = ${unit:sqlstring} AND unit_role IN ($role)\nGROUP BY unit_role, harness, model\nORDER BY unit_role, harness, model"
+          "rawSql": "SELECT\n  unit_role AS role,\n  harness,\n  COALESCE(model, '(unknown)') AS model,\n  min(ts) AS started,\n  sum(tokens) AS tokens,\n  sum(cost_usd) AS cost,\n  count(*) - count(cost_usd) AS \"events without price\"\nFROM usage_attributed_price\nWHERE price = ${cost:sqlstring} AND md5(unit_key) = ${unit:sqlstring} AND unit_role IN ($role)\nGROUP BY unit_role, harness, model\nORDER BY started, role, harness, model"
         }
       ]
     },
@@ -128,7 +134,7 @@
       "title": "Selected unit: per session and role",
       "description": "The usage of the selected unit and roles, whatever the time range. It adds up to the unit's row above. The models and the start of a session are those of its usage for the unit in every role, also where the selector of the role leaves some out.",
       "type": "table",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 18 },
+      "gridPos": { "h": 17, "w": 24, "x": 0, "y": 28 },
       "datasource": { "type": "postgres", "uid": "harness-pg" },
       "fieldConfig": {
         "defaults": {},
@@ -147,7 +153,10 @@
           }
         ]
       },
-      "options": {},
+      "options": {
+        "footer": {"show": true, "reducer": ["sum"], "countRows": false,
+          "fields": ["tokens", "cost", "events without price"]}
+      },
       "targets": [
         {
           "refId": "A",
@@ -162,7 +171,7 @@
       "title": "Usage in a unit and unattributed, per project",
       "description": "The usage in the time range that belongs to a unit and the usage that belongs to none. The selector of the role does not change it.",
       "type": "table",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 28 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 45 },
       "datasource": { "type": "postgres", "uid": "harness-pg" },
       "fieldConfig": {
         "defaults": {},
@@ -196,7 +205,12 @@
           }
         ]
       },
-      "options": {},
+      "options": {
+        "footer": {"show": true, "reducer": ["sum"], "countRows": false, "fields": [
+          "unit tokens", "unit cost", "unit events without price",
+          "unattributed tokens", "unattributed cost", "unattributed events without price"
+        ]}
+      },
       "targets": [
         {
           "refId": "A",

@@ -78,11 +78,11 @@ The tests, all in `agent/test/dashboards.test.js` under the heading of `harness-
 
 The dashboard, `server/grafana/dashboards/harness-units.json`:
 
-- [ ] Panel 2: the query as above, and its description extended with the order: by when the usage of a row for the unit
+- [x] Panel 2: the query as above, and its description extended with the order: by when the usage of a row for the unit
   began, the oldest first, and by role, harness and model where that is the same moment (R1, R9)
-- [ ] All four panels: the footer as above, with the columns of each (R3, R4)
-- [ ] All four panels: `h` and `y` of the table above, with `w` and `x` unchanged (R2, R5, R6)
-- [ ] Run `npm test` in `agent/`: every test passes (R8)
+- [x] All four panels: the footer as above, with the columns of each (R3, R4)
+- [x] All four panels: `h` and `y` of the table above, with `w` and `x` unchanged (R2, R5, R6)
+- [x] Run `npm test` in `agent/`: every test passes (R8)
 
 The documentation:
 
@@ -108,5 +108,5 @@ The documentation:
 ## Commit Points
 
 - [x] The tests, before the dashboard. The new ones fail here
-- [ ] The dashboard, with which every test passes
+- [x] The dashboard, with which every test passes
 - [ ] The README
