@@ -24,5 +24,8 @@ supersedes:
   review at `3f5ef971`, as the human decided on its findings. F1 is fixed in the decision on the selectors: the totals
   equal the row of the unit only where the table of the units lists it, but for a cost without any price. F2 is fixed in
   R3: a table without rows shows `No data` and has no totals. The status stays `draft`
+- 2026-12-14T13:25:51Z [OpenCode, openai/gpt-6.2-sol] as the spec-reviewer, reviewed the spec and record at
+  16ff69325b582db7307dac99501e9a080dc87341 as a delta from 3f5ef971963ee34fda0bfe5933bd88008dd76799. No findings. The
+  review is in `.reviews/0024-totals-and-order-in-harness-units/spec-review-2026-12-14T132538Z-openai-gpt-6.2-sol.md`
 
 ## Amendments
