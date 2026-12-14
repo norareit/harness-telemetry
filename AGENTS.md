@@ -47,6 +47,12 @@ A specifier writing a unit that adds or changes a harness source, and a reviewer
 [`docs/harness-checklist.md`](docs/harness-checklist.md). An item the spec neither answers nor declares not to apply
 is a gap in the spec.
 
+### What requires AgentRite
+
+The tool also serves people who do not use AgentRite, and they are not to be bothered by it. Whatever a unit adds to the
+agent that requires AgentRite is always behind a feature flag, as the README's "Feature flags" describes, and the spec
+names that flag.
+
 ### Review before the change is put to use
 
 Before the project used AgentRite, a change to the tool was often put to use as soon as it was written: the agent
