@@ -819,3 +819,19 @@ export async function sinkDatabase(path) {
   }
   return withViews(db);
 }
+
+// A value as SQLite holds what the sink passes to Postgres.
+const sqliteValue = (value) => {
+  if (value instanceof Date) return value.toISOString();
+  return typeof value === "boolean" ? Number(value) : (value ?? null);
+};
+
+/** The `query` of a `pg` pool over a SQLite database: the statement's `$1` placeholders become its `?`. */
+export const sqliteQuery = (db) => async (sql, params = []) => {
+  const ordered = [];
+  const statement = sql.replace(/\$(\d+)/g, (_, number) => {
+    ordered.push(sqliteValue(params[number - 1]));
+    return "?";
+  });
+  return { rows: db.prepare(statement).all(...ordered) };
+};

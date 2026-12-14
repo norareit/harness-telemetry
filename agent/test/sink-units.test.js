@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { PostgresSink } from "../src/sink-postgres.js";
 import { LABEL_FIELD_ORDER, labelKey } from "../src/record.js";
+import { sqliteQuery } from "./helpers.js";
 
 async function recordingSink(answer = () => []) {
   const sink = new PostgresSink({ postgres: { dsn: "postgres://u:p@127.0.0.1:1/db" } });
@@ -73,14 +74,7 @@ test("a home is set on the row of its own device alone, whichever device ships f
     db.exec("CREATE TABLE usage_event (harness, device, session_id, message_id, home)");
     db.exec("INSERT INTO usage_event VALUES ('codex', 'b', 's', '1', NULL)");
     const { sink } = await recordingSink();
-    sink.pool.query = async (sql, params) => {
-      const ordered = [];
-      const text = sql.replace(/\$(\d+)/g, (_, number) => {
-        ordered.push(params[number - 1]);
-        return "?";
-      });
-      return { rows: db.prepare(text).all(...ordered) };
-    };
+    sink.pool.query = sqliteQuery(db);
     for (const device of [first, second]) {
       await sink.upsertHomes([{ harness: "codex", device, session_id: "s", message_id: "1", home: `/${device}` }]);
     }

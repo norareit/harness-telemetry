@@ -3,29 +3,17 @@
 // statements are SQL that both accept, so that a sync and `units` run end to end without a server.
 
 import pg from "pg";
-import { sinkDatabase } from "../helpers.js";
+import { sinkDatabase, sqliteQuery } from "../helpers.js";
 
-const held = (value) => {
-  if (value instanceof Date) return value.toISOString();
-  return typeof value === "boolean" ? Number(value) : (value ?? null);
-};
-
-async function query(sql, params = []) {
-  const ordered = [];
-  const text = sql.replace(/\$(\d+)/g, (_, number) => {
-    ordered.push(held(params[number - 1]));
-    return "?";
-  });
-  return { rows: db.prepare(text).all(...ordered) };
-}
+let query;
 
 // Set before anything loads the sink, which takes the Pool as it is when it is loaded.
 pg.Pool = class {
-  query = query;
+  query = (sql, params) => query(sql, params);
   async connect() {
-    return { query, release: () => {} };
+    return { query: this.query, release: () => {} };
   }
   async end() {}
 };
 
-const db = await sinkDatabase(process.env.HARNESS_TEST_DATABASE);
+query = sqliteQuery(await sinkDatabase(process.env.HARNESS_TEST_DATABASE));

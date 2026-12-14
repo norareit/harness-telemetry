@@ -75,6 +75,21 @@ function forgetHomes() {
   }
 }
 
+// Every stored event as shipped, and shipping enabled. What the sink is sent from now on, by the method it was sent to.
+function shipAsSent(context) {
+  const db = new DatabaseSync(join(area.dataDir, "state.sqlite"));
+  db.exec("UPDATE outbox SET synced = 1");
+  db.close();
+  const sent = {};
+  for (const name of ["upsert", "upsertScenarios", "upsertReads", "upsertLabels", "upsertHomes", "close"]) {
+    context.mock.method(PostgresSink.prototype, name, async (rows) => {
+      if (rows) sent[name] = rows;
+    });
+  }
+  area.writeConfig({ postgres: { dsn: "postgres://u:p@127.0.0.1:1/db" } });
+  return sent;
+}
+
 for (const units of [true, false]) {
   test(`every source records the home of its events, with units ${units ? "enabled" : "disabled"}`, async () => {
     flag(units);
@@ -204,16 +219,7 @@ test("the home of a stored event is shipped alone, so that nothing Postgres hold
     ccSession(area.home, [ccTurn("req-1")]);
     await sync();
     forgetHomes();
-    const db = new DatabaseSync(join(area.dataDir, "state.sqlite"));
-    db.exec("UPDATE outbox SET synced = 1");
-    db.close();
-    const sent = {};
-    for (const name of ["upsert", "upsertScenarios", "upsertReads", "upsertLabels", "upsertHomes", "close"]) {
-      context.mock.method(PostgresSink.prototype, name, async (rows) => {
-        if (rows) sent[name] = rows;
-      });
-    }
-    area.writeConfig({ postgres: { dsn: "postgres://u:p@127.0.0.1:1/db" } });
+    const sent = shipAsSent(context);
     const report = await runSync();
     assert.equal(report.shipError, null);
     assert.deepEqual(Object.keys(sent), ["upsertHomes"]);
@@ -290,16 +296,7 @@ test("a shipped message that is read again before the pass is not sent as a whol
   });
   await sync();
   forgetHomes();
-  const db = new DatabaseSync(join(area.dataDir, "state.sqlite"));
-  db.exec("UPDATE outbox SET synced = 1");
-  db.close();
-  const sent = {};
-  for (const name of ["upsert", "upsertScenarios", "upsertReads", "upsertLabels", "upsertHomes", "close"]) {
-    context.mock.method(PostgresSink.prototype, name, async (rows) => {
-      if (rows) sent[name] = rows;
-    });
-  }
-  area.writeConfig({ postgres: { dsn: "postgres://u:p@127.0.0.1:1/db" } });
+  const sent = shipAsSent(context);
   const report = await runSync();
   assert.equal(report.recorded.unchanged, 1);
   assert.deepEqual(Object.keys(sent), ["upsertHomes"]);
