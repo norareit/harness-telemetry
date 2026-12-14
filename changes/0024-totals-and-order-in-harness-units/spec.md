@@ -33,15 +33,15 @@ largest unit so far has 13 rows in the one and 12 in the other, of which they sh
 * **Limitation: where a scenario has no price for any of the rows, the total of the cost reads `$0`.** The rows read
   `no price`, as requirement 12 of unit 0022 asks, and this is an exception to it for the total alone: Grafana's footer
   sums nothing to 0 and cannot show a text for it. The total of the events without price, beside it, says how many
-  events
-  the sum leaves out. The alternative is the row of the query that the decision above rejects.
+  events the sum leaves out. The alternative is the row of the query that the decision above rejects.
 * **The totals follow the selectors as the rows do.** Those of the selected unit's tables equal the unit's row in the
   table of the units, and those of that table are of all the listed units' usage, also outside the time range.
 * **14 rows**: one more than the largest unit so far. A higher table leaves more empty space under a small unit, and a
   unit with more rows scrolls.
 * **No feature flag.** The unit changes a dashboard and adds nothing to the agent.
 
-These were seen in a throwaway Grafana 11.4.0 with a copy of the data of 2026-12-14.
+The order, the totals and the `$0` were seen in a throwaway Grafana 11.4.0 with a copy of the data of 2026-12-14. The
+tables there were lower than requirement 2 asks and showed 12 rows, so the heights are still to be checked.
 
 ## Non-goals
 
