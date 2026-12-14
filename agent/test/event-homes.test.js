@@ -314,3 +314,17 @@ test("recording a home leaves the other values of the archived line as they are"
   await sync();
   assert.deepEqual(area.archived("events").at(-1), { ...archived, home: area.home });
 });
+
+test("a home is shipped under the device of the stored event, also where its row was first stored under another",
+  async (context) => {
+    ccSession(area.home, [ccTurn("req-1")]);
+    await sync();
+    forgetHomes();
+    // As a device renamed and read again leaves a store: the column of the first insert, the payload of the last read.
+    const db = new DatabaseSync(join(area.dataDir, "state.sqlite"));
+    db.exec("UPDATE outbox SET device = 'former-name'");
+    db.close();
+    const sent = shipAsSent(context);
+    await runSync();
+    assert.deepEqual(sent.upsertHomes.map((row) => row.device), ["testdev"]);
+  });
