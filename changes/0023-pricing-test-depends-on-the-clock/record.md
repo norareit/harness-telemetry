@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: in-progress
+status: implemented
 timestamp: 2026-12-14T12:45:08Z
 supersedes:
 ---
@@ -73,5 +73,6 @@ supersedes:
   source reviews `review-2026-12-14T125248Z-openai-gpt-6.2-sol.md`, `review-2026-12-14T125249Z-openai-gpt-6.3-astra.md`,
   `review-2026-12-14T125256Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T125317Z-openai-gpt-6.2-sol.md`. None was left
   out
+- 2026-12-14T13:14:26Z [human] set the unit to implemented, on the review at `beb9135`. The status is `implemented`
 
 ## Amendments
