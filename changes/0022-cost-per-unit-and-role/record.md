@@ -214,5 +214,9 @@ timestamp: 2026-12-13T22:04:45Z
   `fromCatalogCost: a converted cost prices an event exactly like the flat one, tier included` of `pricing.test.js`,
   which this unit does not touch, fail once in a run of the suite and pass in the next ones. It compares two valuations
   that each hold the time they were made, so it can fail where they fall in two milliseconds. Left as it is
+- 2026-12-14T11:48:51Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `09f6f4b` for merging as a
+  delta review from `1cf3e14`. Returned no findings. The review is in
+  `.reviews/0022-cost-per-unit-and-role/review-2026-12-14T114829Z-openai-gpt-6.3-astra.md`. Did not verify provisioned
+  Grafana or the comparison against a copy of the installation data, including unit 0171.
 
 ## Amendments
