@@ -187,6 +187,17 @@ From the merged review of `a61bd98`, in this order.
 - [x] README: the move takes the password out of the query too (S3), and the change of the password asks for letters
       and digits only, before the prompt (S4)
 
+## Review findings of the second review
+
+From the merged review of `2c40e6c`, in this order.
+
+- [ ] Refactoring, with no change of behavior: split the long line of the end-to-end fixture (C4)
+- [ ] A test that fails first: the text of the placeholder host survives in the file password and elsewhere in the DSN,
+      and in what `redactDsn` shows (S5)
+- [ ] `parseDsn` takes out only the placeholder host that it put in (S5)
+- [ ] README: which password a DSN uses, with an empty or repeated query parameter and an encoded name (S3). This
+      plan no longer counts the functions of the module (P2)
+
 ## Commit Points
 
 - [x] The tests and their helpers, before the code. `postgres-password.test.js` imports the new module inside the tests
