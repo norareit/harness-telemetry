@@ -34,10 +34,11 @@ the first input that holds it. `LocalStore.recordHomes` then stores each **store
 appends its archived line with the home, whatever hash the archive holds, since a reprice changes the store and not the
 archive. Where the event was shipped, it stays shipped and its key is queued in `outbox_home`, and the sink sets `home`
 alone (`upsertHomes`), after the events, where the row of the same device has none, so that nothing corrected in
-Postgres is overwritten and no device's path lands on another's row. The outbox holds an event without a home without
-the field, as before this unit, so that an event read again before the pass is no change. Reads, and events that are not
-stored, are ignored. A kv key `units:homes-recorded` is set when the pass has run to the end, and the pass is skipped,
-with the key set, when no stored event lacks a home.
+Postgres is overwritten and no device's path lands on another's row. The device queued with a home is that of the stored
+payload, which is what was shipped, and not of the outbox column, which keeps that of the first insert. The outbox holds
+an event without a home without the field, as before this unit, so that an event read again before the pass is no
+change. Reads, and events that are not stored, are ignored. A kv key `units:homes-recorded` is set when the pass has run
+to the end, and the pass is skipped, with the key set, when no stored event lacks a home.
 
 Rejected: resetting the cursors, as the first sync of unit 0012 and the enabling of `reads` do. That is a backfill,
 which corrects token counts and prices again, and R7 allows neither.

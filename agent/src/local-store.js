@@ -231,8 +231,10 @@ export class LocalStore {
 
   /** The homes to ship on their own, each with the key of its event. */
   unsyncedHomes() {
-    const sql = `SELECT o.pk, o.harness, o.device, json_extract(o.payload,'$.session_id') AS session_id,
-        json_extract(o.payload,'$.message_id') AS message_id, json_extract(o.payload,'$.home') AS home
+    // The device of the payload, which is what was shipped: the column keeps that of the first insert.
+    const sql = `SELECT o.pk, o.harness, json_extract(o.payload,'$.device') AS device,
+        json_extract(o.payload,'$.session_id') AS session_id, json_extract(o.payload,'$.message_id') AS message_id,
+        json_extract(o.payload,'$.home') AS home
       FROM outbox_home h JOIN outbox o ON o.pk = h.pk`;
     return this.db.prepare(sql).all();
   }
