@@ -176,5 +176,9 @@ timestamp: 2026-12-13T22:04:45Z
   case needs the user's own transcript gone, a listed copy of it filed under the same project and a trace in that copy
   that names the session. The pass reads the user's own home first, ingest gives a stored event no home, and `README.md`
   states what is left
+- 2026-12-14T11:42:26Z [human] decided the proposed decline of `S10`: declined
+- 2026-12-14T11:42:28Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, on the human's decision, added to
+  the accepted limitations of `spec.md`, and to the limits in `README.md`, that an event stored before this unit, whose
+  session is left only as a copy in an extra home, gets that home, in `a50a2bf`. No code changed, and `S10` needs none
 
 ## Amendments
