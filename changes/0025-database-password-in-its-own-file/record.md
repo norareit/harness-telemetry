@@ -49,5 +49,9 @@ supersedes:
   full review. Returned `S1`, `S2`, `S3`, `C1` and `C2`. The findings are in
   `.reviews/0025-database-password-in-its-own-file/review-2026-12-14T204454Z-openai-gpt-6.3-astra.md`. Did not verify
   macOS, the live deployment or rotation, or historical access to live files. Checked Docker commands by reading only.
+- 2026-12-14T20:45:59Z [Codex, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `a61bd98` for merging as a full
+  review. Returned `S1`, `S2`, `S3`, `S4` and `C1`. The findings are in
+  `.reviews/0025-database-password-in-its-own-file/review-2026-12-14T204551Z-openai-gpt-6.2-sol.md`. Did not run the
+  Docker rotation or verify it on the live stack.
 
 ## Amendments
