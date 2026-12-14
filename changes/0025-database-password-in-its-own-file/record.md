@@ -95,5 +95,11 @@ supersedes:
   delta review from `a61bd98`. Returned `S3`, `S5` and `C4`. The findings are in
   `.reviews/0025-database-password-in-its-own-file/review-2026-12-14T205144Z-openai-gpt-6.2-sol.md`. Did not verify the
   Docker rotation or macOS behavior.
+- 2026-12-14T20:52:28Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `2c40e6c` into one. Returned `S3`, `S5`, `P2` and `C4`. Blocking findings: `S3`, `S5`, `C4`. The merged review is
+  `.reviews/0025-database-password-in-its-own-file/merged-2026-12-14T205228Z-anthropic-claude-sonnet-5-5.md`, of the
+  source reviews `review-2026-12-14T205025Z-openai-gpt-6.2-sol.md`, `review-2026-12-14T205029Z-openai-gpt-6.3-astra.md`,
+  `review-2026-12-14T205042Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T205144Z-openai-gpt-6.2-sol.md`. No source
+  review was left out
 
 ## Amendments
