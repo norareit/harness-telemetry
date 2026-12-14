@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: approved
+status: in-progress
 timestamp: 2026-12-13T22:04:45Z
 ---
 
@@ -58,5 +58,7 @@ timestamp: 2026-12-13T22:04:45Z
   field, and not by a backfill, since requirement 7 allows no change of tokens or prices. The two views and drafts of
   the panels' queries ran on synthetic rows in an in-memory Postgres. Grafana and real data were not at hand, so the
   plan names what falls to the human where the implementer has neither. The status stays `approved`
+- 2026-12-14T11:03:46Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments
