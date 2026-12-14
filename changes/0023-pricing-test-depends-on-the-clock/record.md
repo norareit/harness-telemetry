@@ -19,5 +19,7 @@ supersedes:
   unit's branch and found that the fix needs no plan: it is one change in one test of `pricing.test.js`, which is also
   the regression test, followed by the check with the preloaded module that the spec asks to log. The test and the
   stamping of `priced_at` are as the spec describes them
+- 2026-12-14T12:48:54Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments
