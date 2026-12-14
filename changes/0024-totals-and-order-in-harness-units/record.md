@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-14T12:45:08Z
 supersedes:
 ---
@@ -27,5 +27,6 @@ supersedes:
 - 2026-12-14T13:25:51Z [OpenCode, openai/gpt-6.2-sol] as the spec-reviewer, reviewed the spec and record at
   16ff69325b582db7307dac99501e9a080dc87341 as a delta from 3f5ef971963ee34fda0bfe5933bd88008dd76799. No findings. The
   review is in `.reviews/0024-totals-and-order-in-harness-units/spec-review-2026-12-14T132538Z-openai-gpt-6.2-sol.md`
+- 2026-12-14T13:26:33Z [human] approved the spec. The status is `approved`
 
 ## Amendments
