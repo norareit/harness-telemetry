@@ -68,5 +68,14 @@ supersedes:
 - 2026-12-14T20:48:09Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S1`, `S2`, `S3`, `S4`,
   `P1`, `C1`, `C2` and `C3` of the merged review of `a61bd98`, by the definition of the orchestrator and not by a
   decision of the human, and added their tasks to `plan.md`
+- 2026-12-14T20:49:12Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, applied the accepted findings. C1,
+  C2 and C3 are in `473cd3a`, with no change of behavior and all 763 tests passing. The tests of S1 and S2 are in
+  `5ae41a1`, where `npm test` in `agent/` reported 766 tests, 763 passing and 3 failing: the new `redactDsn` test, the
+  new `doctor` test and the new test of a DSN with a user and an empty host. The fix is in `7373962`. For P1, with
+  `PGSSLMODE=require` the login test failed on the tree of `473cd3a` and passes with the tests of `5ae41a1`. S3 and S4
+  are in `6a6eb84` and the commit after it. On the tree of that last commit all 766 tests pass, none skipped, and the
+  dependency files do not differ from `origin/master`. That Grafana expands a `$` in the password was taken from the
+  review and not tried. The README's Docker commands were not run, nothing was verified on macOS, and no live
+  configuration, password file or `server/.env` was opened
 
 ## Amendments
