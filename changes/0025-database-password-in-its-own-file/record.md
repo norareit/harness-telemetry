@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-14T20:28:34Z
 supersedes:
 ---
@@ -137,5 +137,6 @@ supersedes:
   and `review-2026-12-14T205443Z-openai-gpt-6.2-sol.md`. Left out the review by Junie CLI: its entry names
   `review-2026-12-14T205419Z-openai-gpt-6.2-sol.md`, the file name of the OpenCode review of the same model, and the
   file holds the OpenCode review. Its entry reports no findings
+- 2026-12-14T21:02:11Z [human] set the unit to implemented, on the review at `b46265f`. The status is `implemented`
 
 ## Amendments
