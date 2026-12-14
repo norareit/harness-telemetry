@@ -62,7 +62,13 @@ test("a sync with units disabled opens no trace, stores no label and says so, an
     area.wipe();
     fill();
     flag(true);
+    // The same watch sees the trace once units is enabled, so that the assertion above can fail.
+    const watched = mock.method(fsPromises, "stat");
+    syncBuiltinESMExports();
     const enabled = await runSync({ noShip: true });
+    assert.ok(watched.mock.calls.some((call) => String(call.arguments[0]).endsWith("trace.jsonl")));
+    mock.restoreAll();
+    syncBuiltinESMExports();
     assert.equal(enabled.unitsDisabled, undefined);
     assert.equal(area.labels().length, 1);
     assert.deepEqual(withoutPricedAt(area.events()), disabled);

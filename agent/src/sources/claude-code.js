@@ -42,8 +42,7 @@ export async function* extractClaudeCode({ store, config, full = false }) {
     const home = homeOf(input);
     for (const path of await listInput(input, listTranscripts)) {
       if (input.home) {
-        const { project } = input;
-        yield* readHomeTranscript({ store, path, full, project, home: input.home, mark: home, detectRoot });
+        yield* readHomeTranscript({ store, path, full, project: input.project, home: input.home, mark: home, detectRoot });
         continue;
       }
       for await (const item of readFileIncremental({ store, path, full, subagent: await subagentOf(path) })) {
@@ -67,8 +66,8 @@ export async function* extractClaudeCode({ store, config, full = false }) {
 // listed) is given up on — neither may abort the sync of everything else. The
 // cursor is only stored after a complete read, so such a file is retried. The
 // shape check comes before the dedupe, so a malformed record of a request
-// cannot displace its well-formed one (bug 0004).
-// `home` is the directory as configured, which its files are held to, `mark` the one an event is marked with.
+// cannot displace its well-formed one (bug 0004). `home` is the directory as configured, which its files are held
+// to, `mark` the one an event is marked with.
 async function* readHomeTranscript({ store, path, full, project, home, mark, detectRoot }) {
   try {
     const subagent = await subagentOf(path, (file) => fileInHome(home, file));
