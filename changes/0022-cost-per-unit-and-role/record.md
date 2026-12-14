@@ -99,5 +99,12 @@ timestamp: 2026-12-13T22:04:45Z
   review. Returned `S1`, `S2`, `S3`, `S4`, `P1`, `C1` and `C2`. The findings are in
   `.reviews/0022-cost-per-unit-and-role/review-2026-12-14T112237Z-openai-gpt-6.2-sol.md`. Did not verify Grafana
   rendering or the check against a copy of the maintainer’s real data.
+- 2026-12-14T11:24:38Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `8c703d6` into one. Returned `S1` to `S11`, `P1`, `P2` and `C1` to `C4`. Blocking findings: `S1`, `S2`, `S3`, `S4`,
+  `S5`, `S6`, `S7`, `S8`, `S9`, `S10`, `S11`, `C1`, `C2`, `C3`. The merged review is
+  `.reviews/0022-cost-per-unit-and-role/merged-2026-12-14T112438Z-anthropic-claude-sonnet-5-5.md`, of the source reviews
+  `review-2026-12-14T112024Z-openai-gpt-6.2-sol.md`, `review-2026-12-14T112053Z-openai-gpt-6.3-astra.md`,
+  `review-2026-12-14T112128Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T112237Z-openai-gpt-6.2-sol.md`. No source
+  review was left out
 
 ## Amendments
