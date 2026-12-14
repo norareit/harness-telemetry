@@ -43,5 +43,11 @@ supersedes:
   review. Returned `C1`. The findings are in
   `.reviews/0023-pricing-test-depends-on-the-clock/review-2026-12-14T125131Z-openai-gpt-6.2-sol.md`. Verified the
   regression with an advancing clock in committed snapshots. The original desktop-client failure count is historical.
+- 2026-12-14T12:51:58Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `119e3e2` into one. Returned `C1`. Blocking findings: `C1`. The merged review is
+  `.reviews/0023-pricing-test-depends-on-the-clock/merged-2026-12-14T125158Z-anthropic-claude-sonnet-5-5.md`, of the
+  source reviews `review-2026-12-14T125021Z-openai-gpt-6.3-astra.md`, `review-2026-12-14T125042Z-openai-gpt-6.2-sol.md`,
+  `review-2026-12-14T125043Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T125131Z-openai-gpt-6.2-sol.md`. None was left
+  out
 
 ## Amendments
