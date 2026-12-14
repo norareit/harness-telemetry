@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: approved
+status: in-progress
 timestamp: 2026-12-14T12:45:08Z
 supersedes:
 ---
@@ -32,5 +32,7 @@ supersedes:
   ran in an in-memory Postgres and in the SQLite of the tests. The heights are computed from the source of `@grafana/ui`
   11.4.0 and not seen: Grafana is not available in the sandbox, so the check of them there is the human's. The status
   stays `approved`
+- 2026-12-14T13:29:51Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments

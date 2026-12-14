@@ -57,7 +57,7 @@ the check in Grafana looks at it in particular.
 
 The tests, all in `agent/test/dashboards.test.js` under the heading of `harness-units`:
 
-- [ ] Add a test that runs the query of panel 2 as the dashboard holds it, on `sinkDatabase(":memory:")` of
+- [x] Add a test that runs the query of panel 2 as the dashboard holds it, on `sinkDatabase(":memory:")` of
   `helpers.js`,
   with an `md5` function registered on that database and the three variables replaced: `${cost:sqlstring}` by
   `'list price'`, `${unit:sqlstring}` by the quoted md5 of the unit's `unit_key`, and `$role` by
@@ -66,15 +66,15 @@ The tests, all in `agent/test/dashboards.test.js` under the heading of `harness-
   first by name that began last; and rows that began at one moment and differ in the role only, in the harness only and
   in the model only. The test asserts the role, harness, model and `started` of every row in order, and that the
   columns are `role`, `harness`, `model`, `started`, `tokens`, `cost`, `events without price` (R1, R8, R9)
-- [ ] Add a test that the description of panel 2 says that the rows are ordered by when their usage for the unit began,
+- [x] Add a test that the description of panel 2 says that the rows are ordered by when their usage for the unit began,
   the oldest first, and that neither panel 2 nor panel 3 has an override for `started` (R1, R9)
-- [ ] Add a test that the footer of each of the four panels is shown, sums, counts no rows and names exactly the columns
+- [x] Add a test that the footer of each of the four panels is shown, sums, counts no rows and names exactly the columns
   listed above, so neither `sessions` nor `started`, and that each named column is one of the panel's query
   (R3, R4, R8, R9)
-- [ ] Add a test that each panel has room for its rows, 8, 14, 14 and 6, by the formula above, with a comment that says
+- [x] Add a test that each panel has room for its rows, 8, 14, 14 and 6, by the formula above, with a comment that says
   where its numbers come from, that no panel sets `cellHeight`, and that the `gridPos` of the panels in the order 1, 2,
   3, 4 are as in the table above, each `y` being the end of the panel before (R2, R5, R6, R8)
-- [ ] Run `npm test` in `agent/`: the new tests fail, each for what the dashboard still lacks, and all others pass (R8)
+- [x] Run `npm test` in `agent/`: the new tests fail, each for what the dashboard still lacks, and all others pass (R8)
 
 The dashboard, `server/grafana/dashboards/harness-units.json`:
 
@@ -107,6 +107,6 @@ The documentation:
 
 ## Commit Points
 
-- [ ] The tests, before the dashboard. The new ones fail here
+- [x] The tests, before the dashboard. The new ones fail here
 - [ ] The dashboard, with which every test passes
 - [ ] The README

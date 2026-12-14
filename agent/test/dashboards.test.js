@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import { sinkDatabase } from "./helpers.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DASHBOARDS = join(HERE, "..", "..", "server", "grafana", "dashboards");
@@ -196,4 +198,98 @@ test("harness-units: a cost without a price reads as no price, in every cost col
         [{ type: "special", options: { match: "null", result: { text: "no price" } } }]);
     }
   }
+});
+
+// Order and totals (unit 0024)
+
+// The rows of the query of panel 2 for one unit, run on the schema's views. `events` are [role, harness, model, hour].
+async function rowsPerRole(events) {
+  const db = await sinkDatabase(":memory:");
+  db.function("md5", (value) => createHash("md5").update(value).digest("hex"));
+  const insert = (table, row) => db.prepare(
+    `INSERT INTO ${table} (${Object.keys(row).join(", ")}) VALUES (${Object.keys(row).map(() => "?").join(", ")})`,
+  ).run(...Object.values(row));
+  const at = (hour) => `2026-12-14T${hour}:00:00.000Z`;
+  const sessions = new Set();
+  for (const [index, [role, harness, model, hour]] of events.entries()) {
+    const session = { harness, device: "d", home: "/h", session_id: `${role} ${harness}`, project: "p" };
+    insert("usage_event", {
+      ...session, message_id: String(index), ts: at(hour), model, cost_usd: 1, input_tokens: 1, output_tokens: 0,
+      reasoning_tokens: 0, cache_read_tokens: 0, cache_write_5m_tokens: 0, cache_write_1h_tokens: 0,
+    });
+    if (sessions.has(session.session_id)) continue;
+    sessions.add(session.session_id);
+    insert("usage_label", { ...session, label_key: session.session_id, ts: at("23"), unit: "0001-a", role });
+  }
+  const { unit_key } = db.prepare("SELECT unit_key FROM usage_attributed LIMIT 1").get();
+  const sql = sqlOf(units(), 2)
+    .replaceAll("${cost:sqlstring}", "'list price'")
+    .replaceAll("${unit:sqlstring}", `'${createHash("md5").update(unit_key).digest("hex")}'`)
+    .replaceAll("$role", "SELECT DISTINCT role FROM usage_label");
+  const rows = db.prepare(sql).all();
+  db.close();
+  return rows;
+}
+
+test("harness-units: the rows per role, harness and model are ordered by when they began, then by name", async () => {
+  const rows = await rowsPerRole([
+    ["reviewer", "codex", "m2", "11"],
+    ["architect", "claude", "m1", "13"],
+    ["reviewer", "claude", "m1", "11"],
+    ["verifier", "claude", "m1", "12"],
+    ["planner", "claude", "m1", "11"],
+    ["verifier", "claude", "m1", "10"],
+    ["reviewer", "codex", "m1", "11"],
+  ]);
+  assert.deepEqual(Object.keys(rows[0]),
+    ["role", "harness", "model", "started", "tokens", "cost", "events without price"]);
+  assert.deepEqual(rows.map((row) => [row.role, row.harness, row.model, row.started.slice(11, 13)]), [
+    ["verifier", "claude", "m1", "10"],
+    ["planner", "claude", "m1", "11"],
+    ["reviewer", "claude", "m1", "11"],
+    ["reviewer", "codex", "m1", "11"],
+    ["reviewer", "codex", "m2", "11"],
+    ["architect", "claude", "m1", "13"],
+  ]);
+});
+
+test("harness-units: the panel per role says its order, and started is formatted as in the sessions", () => {
+  const dashboard = units();
+  assert.match(panel(dashboard, 2).description, /ordered by when their usage for the unit began, the oldest first/);
+  for (const id of [2, 3]) {
+    const overridden = panel(dashboard, id).fieldConfig.overrides.map((entry) => entry.matcher.options);
+    assert.ok(!overridden.includes("started"), `panel ${id} overrides started`);
+  }
+});
+
+test("harness-units: every table has a footer with the sums of its tokens, costs and events without price", () => {
+  const own = ["tokens", "cost", "events without price"];
+  const perProject = ["unit", "unattributed"].flatMap((part) => own.map((column) => `${part} ${column}`));
+  const summed = { 1: own, 2: own, 3: own, 4: perProject };
+  for (const candidate of units().panels) {
+    assert.deepEqual(candidate.options.footer,
+      { show: true, reducer: ["sum"], countRows: false, fields: summed[candidate.id] }, `panel ${candidate.id}`);
+    const [sql] = queries(candidate);
+    for (const column of summed[candidate.id]) {
+      assert.match(sql, new RegExp(`AS "?${column}"?(,|\\n)`), `panel ${candidate.id} has no column ${column}`);
+    }
+  }
+});
+
+test("harness-units: every table has room for its rows and their total, and the panels do not overlap", () => {
+  const { panels } = units();
+  const rows = { 1: 8, 2: 14, 3: 14, 4: 6 };
+  for (const candidate of panels) {
+    // Grafana 11.4.0: a panel of height h is 38h - 8 pixels high. Its title, padding and border take 50, the header
+    // and the footer of its table 36 each, and each row at the default height 36.
+    const pixels = 38 * candidate.gridPos.h - 8 - 50 - 2 * 36;
+    assert.ok(pixels >= 36 * rows[candidate.id], `panel ${candidate.id} shows fewer than ${rows[candidate.id]} rows`);
+    assert.equal(candidate.options.cellHeight, undefined, `panel ${candidate.id}`);
+  }
+  assert.deepEqual(panels.map((candidate) => [candidate.id, candidate.gridPos]), [
+    [1, { h: 11, w: 24, x: 0, y: 0 }],
+    [2, { h: 17, w: 24, x: 0, y: 11 }],
+    [3, { h: 17, w: 24, x: 0, y: 28 }],
+    [4, { h: 10, w: 24, x: 0, y: 45 }],
+  ]);
 });
