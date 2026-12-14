@@ -82,5 +82,10 @@ timestamp: 2026-12-13T22:04:45Z
   stored by the default branch's agent, a sync with `units` enabled gave all a home and changed no other field, the
   view's sums of events, tokens and cost equal those of the events (the cost is 0, the test price table having no rate
   for these models), and `unit traces` passed with 3 labels, all matching stored usage
+- 2026-12-14T11:20:52Z [Junie CLI, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `8c703d6` for merging as a
+  full review. Returned `S1` to `S5`, `P1`, `C1` and `C2`. The findings are in
+  `.reviews/0022-cost-per-unit-and-role/review-2026-12-14T112024Z-openai-gpt-6.2-sol.md`. The agent suite, change check
+  and synthetic Postgres checks passed. Did not verify provisioned Grafana or the comparison against a copy of the
+  installation data.
 
 ## Amendments
