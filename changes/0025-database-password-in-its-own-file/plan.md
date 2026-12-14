@@ -21,9 +21,12 @@ ship time stamped (R6).
     5. The content without one `\r?\n` at its end is empty: it holds no password
 
   No error holds anything of the content. The content is decoded as UTF-8 and nothing else is trimmed
-* `dsnWithPassword(dsn, password)` is pure. It makes a `URL` of the DSN, empties its `password`, sets the query
-  parameter `password` with `searchParams.set`, and returns the `href`. For a DSN that `URL` refuses it throws
-  `postgres.dsn is not a valid URL`, an error of its own, since that of `URL` carries the DSN as `input`
+* `parseDsn(dsn)` is pure. It reads the DSN as the driver's parser does, which also takes a user with an empty host, as
+  in `user@/db`, by putting a placeholder host in for the parse
+* `dsnWithPassword(dsn, password)` is pure. It takes the `URL` of `parseDsn`, empties its `password`, sets the query
+  parameter `password` with `searchParams.set`, and returns its text without the placeholder. For a DSN that the driver
+  would refuse it throws `postgres.dsn is not a valid URL`, an error of its own, since that of `URL` carries the DSN as
+  `input`
 
 The query parameter and not the place before the `@`: `pg-connection-string` 2.14.0, which the driver uses, takes
 `password` of the query over the other one, so a DSN that already has it there would win from a password put before
@@ -36,9 +39,10 @@ driver's own `Client`, so an upgrade that changes this fails them.
 
 The driver always gets a password this way, so it never reaches its deprecated `pgpass` support (R8).
 
-`redactDsn` in `doctor.js` masks only a password before the `@`. While a device moves, its DSN and its file can hold
-the same password, so it also masks the value of a `password` query parameter (R7). That is done before the existing
-masking, so that an `@` in the value does not end it early.
+`redactDsn` in `doctor.js` masked only a password before the `@`. While a device moves, its DSN and its file can hold
+the same password, so it first masks what the driver takes for the password, by `parseDsn`: the one before the `@` and
+every query parameter whose decoded name is `password` (R7). The rule on the last `@` follows, for what the driver
+refuses and `doctor` still prints.
 
 Nothing is added to what `doctor` checks: warning about a password left in the DSN is item 1 of "Beyond the request",
 which the human declined.
@@ -173,14 +177,14 @@ The passwords in all tests are made up, the files are in temporary directories, 
 
 From the merged review of `a61bd98`, in this order.
 
-- [ ] Refactoring, with no change of behavior: wrap the long comment line of `postgres-password.js` (C1), name the
+- [x] Refactoring, with no change of behavior: wrap the long comment line of `postgres-password.js` (C1), name the
       variable of `redactDsn` (C2), and move the handling of a connection out of `fakePostgres` (C3)
-- [ ] Tests that fail first: `redactDsn` with an encoded `password` query name and with `&password=` in the password
+- [x] Tests that fail first: `redactDsn` with an encoded `password` query name and with `&password=` in the password
       before the `@`, and `doctor` with the same password in the DSN and the file (S1); the file password with a DSN
       that has a user and an empty host (S2). The DSN of the end-to-end tests asks for no TLS (P1)
-- [ ] `postgres-password.js` reads a DSN as the driver does, also with a user and an empty host, and `dsnWithPassword`
+- [x] `postgres-password.js` reads a DSN as the driver does, also with a user and an empty host, and `dsnWithPassword`
       and `redactDsn` both use that (S1, S2)
-- [ ] README: the move takes the password out of the query too (S3), and the change of the password asks for letters
+- [x] README: the move takes the password out of the query too (S3), and the change of the password asks for letters
       and digits only, before the prompt (S4)
 
 ## Commit Points

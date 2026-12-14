@@ -1204,9 +1204,12 @@ For a device with the password in its DSN. On each device, in this order:
 1. Update the installation first, see [Updating the installation](#updating-the-installation). An older version
    ignores `passwordFile`.
 2. Make the password file with the three commands of [Install on a device](#install-on-a-device), with the password in
-   use. In a DSN it may be URL-encoded, as `%40` for `@`. In the file it is not.
-3. In `config.json`, set `postgres.passwordFile` to `~/.config/harness-usage/postgres-password`, and take the
-   password and the `:` before it out of the DSN.
+   use. A DSN has it before the `@`, as `harness:PASSWORD@`, or in its query, as `?password=PASSWORD`. When it has both,
+   the one in use is that of the query. In a DSN it may be URL-encoded, as `%40` for `@`, and in the query a `+` stands
+   for a space. In the file it is written decoded.
+3. In `config.json`, set `postgres.passwordFile` to `~/.config/harness-usage/postgres-password`, and take every password
+   out of the DSN: the one before the `@` with the `:` before it, and each `password` parameter of the query. Keep the
+   other parameters.
 4. Run `harness-usage doctor --only "postgres connection"`.
 
 A `sync` that fails between these steps keeps its rows queued, and a later one ships them.
@@ -1221,7 +1224,9 @@ Take these steps in this order:
 1. Every device runs a version with `passwordFile` and has its password in the file, by
    [the section above](#moving-the-password-out-of-the-dsn).
 2. In `server/` on the server, run `docker compose exec postgres psql -U harness -d harness` and in it
-   `\password harness`, which asks for the new password and shows it nowhere. From here until its own step, a device
+   `\password harness`. Choose a password of letters and digits only: Grafana would expand a `$` in it, and its
+   dashboards could then not log in. The command asks for the new password and shows it nowhere. From here until its own
+   step, a device
    cannot log in, and its `sync` keeps the rows queued.
 3. Set the same password as `POSTGRES_PASSWORD` in `server/.env`. One of letters and digits only needs no quotes
    there.
