@@ -1204,12 +1204,13 @@ For a device with the password in its DSN. On each device, in this order:
 1. Update the installation first, see [Updating the installation](#updating-the-installation). An older version
    ignores `passwordFile`.
 2. Make the password file with the three commands of [Install on a device](#install-on-a-device), with the password in
-   use. A DSN has it before the `@`, as `harness:PASSWORD@`, or in its query, as `?password=PASSWORD`. When it has both,
-   the one in use is that of the query. In a DSN it may be URL-encoded, as `%40` for `@`, and in the query a `+` stands
-   for a space. In the file it is written decoded.
+   use. A DSN has it before the `@`, as `harness:PASSWORD@`, or in its query, as `?password=PASSWORD`. The one in use is
+   that of the last `password` parameter of the query. When the query has none, or the last one is empty, it is the one
+   before the `@`. In a DSN it may be URL-encoded, as `%40` for `@`, and in the query a `+` stands for a space. In the
+   file it is written decoded.
 3. In `config.json`, set `postgres.passwordFile` to `~/.config/harness-usage/postgres-password`, and take every password
-   out of the DSN: the one before the `@` with the `:` before it, and each `password` parameter of the query. Keep the
-   other parameters.
+   out of the DSN: the one before the `@` with the `:` before it, and each `password` parameter of the query. The name
+   of a parameter may be URL-encoded too, as `%70assword`. Keep the other parameters.
 4. Run `harness-usage doctor --only "postgres connection"`.
 
 A `sync` that fails between these steps keeps its rows queued, and a later one ships them.

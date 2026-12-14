@@ -8,7 +8,7 @@ message only. So the constructor is the one place that gets the password, it thr
 the three callers do not change. In `sync.js` that error becomes the `shipError`, with the rows still queued and no
 ship time stamped (R6).
 
-**`src/postgres-password.js`**, a new module with two exported functions:
+**`src/postgres-password.js`**, a new module with these exported functions:
 
 * `readPasswordFile(path)` expands `~/` with `expandHome`, checks the file and returns the password. It is synchronous,
   since a constructor calls it. Its errors begin with `postgres.passwordFile <expanded path>` and come in this order:
@@ -191,11 +191,11 @@ From the merged review of `a61bd98`, in this order.
 
 From the merged review of `2c40e6c`, in this order.
 
-- [ ] Refactoring, with no change of behavior: split the long line of the end-to-end fixture (C4)
-- [ ] A test that fails first: the text of the placeholder host survives in the file password and elsewhere in the DSN,
+- [x] Refactoring, with no change of behavior: split the long line of the end-to-end fixture (C4)
+- [x] A test that fails first: the text of the placeholder host survives in the file password and elsewhere in the DSN,
       and in what `redactDsn` shows (S5)
-- [ ] `parseDsn` takes out only the placeholder host that it put in (S5)
-- [ ] README: which password a DSN uses, with an empty or repeated query parameter and an encoded name (S3). This
+- [x] `parseDsn` takes out only the placeholder host that it put in (S5)
+- [x] README: which password a DSN uses, with an empty or repeated query parameter and an encoded name (S3). This
       plan no longer counts the functions of the module (P2)
 
 ## Commit Points
