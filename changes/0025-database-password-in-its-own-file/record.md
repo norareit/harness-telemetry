@@ -104,5 +104,13 @@ supersedes:
 - 2026-12-14T20:53:00Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S3`, `S5`, `P2` and `C4`
   of the merged review of `2c40e6c`, by the definition of the orchestrator and not by a decision of the human, and added
   their tasks to `plan.md`
+- 2026-12-14T20:53:29Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, applied the accepted findings. C4
+  is in `c01390e`, with all 766 tests passing. The tests of S5 are in `f58306b`, where `npm test` in `agent/` reported
+  768 tests, 766 passing and the 2 new ones failing. The fix is in `6e05922`. S3 and P2 are in `d01d5dc`; the driver's
+  choice of password described for S3 was checked against `pg-connection-string` with an empty, a repeated and an
+  encoded query parameter. On `d01d5dc` all 768 tests pass, none skipped, no line this unit adds to the agent, the
+  server files or the README is over 120 characters, and the dependency files do not differ from `origin/master`. These
+  fixes have not been reviewed. The README's Docker commands were not run, nothing was verified on macOS, and no live
+  configuration, password file or `server/.env` was opened
 
 ## Amendments
