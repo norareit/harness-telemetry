@@ -64,5 +64,12 @@ supersedes:
   source reviews `review-2026-12-14T133315Z-openai-gpt-6.3-astra.md`, `review-2026-12-14T133330Z-openai-gpt-6.2-sol.md`,
   `review-2026-12-14T133429Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T133642Z-openai-gpt-6.2-sol.md`. None was left
   out
+- 2026-12-14T13:43:54Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S1` and `S2` of the
+  merged review of `5ecdfc9`, by the definition of the orchestrator and not by a decision of the human, and added a task
+  for them to the plan, since the test it scheduled did not hold R1 and R9
+- 2026-12-14T13:43:54Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed `S1` and `S2` in 1599262, in
+  the test only. On 1599262 `npm test` ran 745 tests and all passed. In a copy of the tree the order test failed with
+  the query ending in `ORDER BY started`, with its keys as `harness, model, role` or `role, model, harness` after
+  `started`, and with `started` cut to the hour, followed by other text or a day earlier
 
 ## Amendments
