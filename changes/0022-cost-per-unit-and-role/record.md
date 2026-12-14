@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-13T22:04:45Z
 ---
 
@@ -51,5 +51,6 @@ timestamp: 2026-12-13T22:04:45Z
   in the user's own home alone, since the project a line of an extra home names is not used. The limitation on a session
   that works on one project from another's directory had the same fault and is corrected too. No requirement changed.
   The spec holds 3615 words. The status is `draft`
+- 2026-12-14T00:20:10Z [human] approved the spec. The status is `approved`
 
 ## Amendments
