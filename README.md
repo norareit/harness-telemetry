@@ -304,8 +304,7 @@ several roles, on several harnesses. The agent divides the stored usage among th
 dashboard and `harness-usage units` can say what each unit cost, per role, harness, model and session, in tokens and in
 dollars. With `features.units` set to `true`, a sync reads the traces and stores their labels, and the command and the
 check of `doctor` are there, see [Feature flags](#feature-flags). The home of an event is recorded and the schema and
-the
-dashboard are there whatever the flag says, and labels already queued are still shipped.
+the dashboard are there whatever the flag says, and labels already queued are still shipped.
 
 It holds for sessions for which `agentrite log`, from AgentRite 9.5.0 on, wrote a line to the trace, on a device that
 runs this version, in your own home or in a home listed under [`homes`](#extra-homes).
@@ -418,6 +417,7 @@ its usage. `--since` takes what [`harness-usage reads`](#harness-usage-reads) ta
 
 ### Limits of the units
 
+* An event stored before this version, whose session is left only as a copy in an extra home, gets that home
 * Usage from before AgentRite 9.5.0 is unattributed, and so is that of a session without a line in the trace: it never
   logged, or the kit found no session or those of several harnesses, or could not write the line, which nothing reports.
   A range that starts before that release shows a large unattributed remainder

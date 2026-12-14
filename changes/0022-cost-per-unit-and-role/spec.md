@@ -204,6 +204,7 @@ review-merger. The comparison of the home in requirement 5 was not tried, since 
     - In the user's own home, a session that logs only from a temporary copy of the project is unattributed, since the
       line names the copy. Once it also logs from the project, its usage goes to the labels of those lines. In an extra
       home such a line gives a label as any other, since requirement 2 does not use the project it names
+    - An event stored before this unit, whose session is left only as a copy in an extra home, gets that home
 
 ### The checklist for harness sources
 
