@@ -130,5 +130,12 @@ supersedes:
   delta review from `2c40e6c`. No findings. The review is in
   `.reviews/0025-database-password-in-its-own-file/review-2026-12-14T205443Z-openai-gpt-6.2-sol.md`. Did not verify the
   live Docker rotation or macOS behavior.
+- 2026-12-14T20:55:21Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `b46265f` into one. Returned no findings. Blocking findings: none. The merged review is
+  `.reviews/0025-database-password-in-its-own-file/merged-2026-12-14T205506Z-anthropic-claude-sonnet-5-5.md`, of the
+  source reviews `review-2026-12-14T205415Z-openai-gpt-6.3-astra.md`, `review-2026-12-14T205419Z-openai-gpt-6.2-sol.md`
+  and `review-2026-12-14T205443Z-openai-gpt-6.2-sol.md`. Left out the review by Junie CLI: its entry names
+  `review-2026-12-14T205419Z-openai-gpt-6.2-sol.md`, the file name of the OpenCode review of the same model, and the
+  file holds the OpenCode review. Its entry reports no findings
 
 ## Amendments
