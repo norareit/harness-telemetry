@@ -321,6 +321,8 @@ test in process sets `HOME` to a scratch directory before it imports the agent.
   transcripts through `sync` to the document of `units` (R4, R17, R18)
 - [x] For the reviews: a shipped message read again before the pass is not sent as a whole, the pass leaves the other
   values of an archived line, and a label archive from before a change of project restores no second label (R4, R5, R7)
+- [x] For the reviews: a home is shipped under the device of the stored payload, also where the outbox column holds a
+  former name (R5)
 - [x] `schema-parity.test.js`: `usage_label` equals `LABEL_FIELD_ORDER` with `label_key` and `synced_at`, in the schema
   and in migration 006; the two views are the same text in both; migration 006 adds `home` (R4, R5)
 - [x] `dashboards.test.js`: `harness-units` has its uid, its four tables and its four variables with their defaults;

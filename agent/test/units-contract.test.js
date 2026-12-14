@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { attributionDatabase, inProcessArea, scratch } from "./helpers.js";
+import { attributionDatabase, inProcessArea, scratch, sqliteQuery } from "./helpers.js";
 
 const area = inProcessArea();
 after(area.cleanup);
@@ -105,9 +105,7 @@ test("the query of unitsSince gives whole units, and leaves out one without usag
   });
   const sink = new PostgresSink({ postgres: { dsn: "postgres://u:p@127.0.0.1:1/db" } });
   await sink.close();
-  sink.pool = {
-    query: async (sql, [from]) => ({ rows: db.prepare(sql.replace("$1", "?")).all(from.toISOString()) }),
-  };
+  sink.pool = { query: sqliteQuery(db) };
   const document = buildUnitsDocument({ since, rows: await sink.unitsSince(since) });
   db.close();
   assert.deepEqual(document.units.map((unit) => [unit.project, unit.unit, unit.tokens, unit.cost_usd]),
