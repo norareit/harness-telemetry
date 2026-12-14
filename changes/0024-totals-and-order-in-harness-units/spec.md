@@ -13,8 +13,9 @@ largest unit so far has 13 rows in the one and 12 in the other, of which they sh
    the oldest first. Rows that began at the same moment are ordered by role, harness and model. The description of the
    panel says that this is the order.
 2. Both tables of the selected unit show 14 rows and their total without scrolling, at Grafana's default row height.
-3. Each of the four tables has a row with totals at its bottom, which stays in view while the rows scroll. It holds the
-   sum of every column of tokens, of cost and of events without price, in the format of the column.
+3. Each of the four tables that has rows has one with totals at its bottom, which stays in view while the others
+   scroll. It holds the sum of every column of tokens, of cost and of events without price, in the format of the
+   column. A table without rows shows `No data`, as before.
 4. The column with the number of sessions has no total.
 5. The table of the units and the table per project show no fewer rows without scrolling than before: 8 and 6.
 6. No panel overlaps another, and their order is unchanged.
@@ -36,8 +37,10 @@ largest unit so far has 13 rows in the one and 12 in the other, of which they sh
   `no price`, as requirement 12 of unit 0022 asks, and this is an exception to it for the total alone: Grafana's footer
   sums nothing to 0 and cannot show a text for it. The total of the events without price, beside it, says how many
   events the sum leaves out. The alternative is the row of the query that the decision above rejects.
-* **The totals follow the selectors as the rows do.** Those of the selected unit's tables equal the unit's row in the
-  table of the units, and those of that table are of all the listed units' usage, also outside the time range.
+* **The totals follow the selectors as the rows do.** Where the table of the units lists the selected unit, the totals
+  of the unit's two tables equal its row there, but for a cost without any price, which is `$0` in the total and
+  `no price` in the row. A unit without usage of the selected roles in the time range can be selected and is not listed.
+  The totals of the table of the units are of all the listed units' usage, also outside the time range.
 * **`started` is of the row, not of the session.** It is the first usage for the unit in that role, with that harness
   and that model. The column of that name in the table per session is the first usage of the session for the unit in any
   role, so for a session that worked in two roles the two tables can show different times.

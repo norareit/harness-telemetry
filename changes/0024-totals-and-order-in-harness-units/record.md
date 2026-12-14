@@ -20,5 +20,9 @@ supersedes:
   3f5ef971963ee34fda0bfe5933bd88008dd76799. Findings F1 and F2 are in
   `.reviews/0024-totals-and-order-in-harness-units/spec-review-2026-12-14T131757Z-openai-gpt-6.2-sol.md`. Could not
   independently verify the reported prototype or the historical row counts on the December 14 data copy
+- 2026-12-14T13:24:33Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, corrected the spec after the spec
+  review at `3f5ef971`, as the human decided on its findings. F1 is fixed in the decision on the selectors: the totals
+  equal the row of the unit only where the table of the units lists it, but for a cost without any price. F2 is fixed in
+  R3: a table without rows shows `No data` and has no totals. The status stays `draft`
 
 ## Amendments
