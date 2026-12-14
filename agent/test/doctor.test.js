@@ -34,6 +34,19 @@ test("redactDsn returns a password-less DSN and a non-URL unchanged", () => {
   assert.equal(redactDsn("not-a-dsn"), "not-a-dsn");
 });
 
+test("redactDsn masks a password query parameter, the first and a later one, and keeps the others", () => {
+  assert.equal(redactDsn("postgres://user@host:5432/db?password=secret&sslmode=disable"),
+    "postgres://user@host:5432/db?password=***&sslmode=disable");
+  assert.equal(redactDsn("postgres:///db?host=/run/x&password=secret"), "postgres:///db?host=/run/x&password=***");
+});
+
+test("redactDsn masks a password query parameter with an @ in it, also beside a password before the @", () => {
+  assert.equal(redactDsn("postgres://user@host/db?password=se@cret&sslmode=disable"),
+    "postgres://user@host/db?password=***&sslmode=disable");
+  assert.equal(redactDsn("postgres://user:first@host/db?password=se@cret"),
+    "postgres://user:***@host/db?password=***");
+});
+
 test("the reasoning probe: reasoning tokens equal the output rate (guards Bug A)", () => {
   const r = new Pricing(table({ "anthropic/claude-sonnet-5": { input: 0, output: 25 } }), {}).price(
     event({ reasoning_tokens: 1_000_000 }),

@@ -63,44 +63,44 @@ The passwords in all tests are made up, the files are in temporary directories, 
 
 ### Tests
 
-- [ ] In `agent/test/helpers.js`, add `runAsync(...argv)` to `scratch()`, with the environment and the result of `run`
+- [x] In `agent/test/helpers.js`, add `runAsync(...argv)` to `scratch()`, with the environment and the result of `run`
       but by `spawn`, since `spawnSync` blocks a server in the same process. Both take the environment from one place,
       and `runAsync` leaves out `--no-warnings` and `NODE_NO_WARNINGS`, so that a deprecation of the driver shows on
       standard error (R8, R11)
-- [ ] In `agent/test/helpers.js`, add `fakePostgres()`: a `node:net` server on `127.0.0.1` and a free port that reads
+- [x] In `agent/test/helpers.js`, add `fakePostgres()`: a `node:net` server on `127.0.0.1` and a free port that reads
       the startup message, asks for the password in clear text (`R`, length 8, code 3), records the password of the
       `p` message and answers with an `ErrorResponse` of code `28P01`. It gives the port, the recorded passwords, the
       number of connections and `close()`. An `SSLRequest` does not come, as the DSN of the tests asks for none (R11)
-- [ ] In `agent/test/postgres-password.test.js`, cover `readPasswordFile`: a password without a line ending, with
+- [x] In `agent/test/postgres-password.test.js`, cover `readPasswordFile`: a password without a line ending, with
       `\n` and with `\r\n`; only one ending removed from `secret\n\n`; spaces at both ends and a lone `\r` at the end
       kept; `~/` expanded, with `HOME` set to a temporary directory for the test (R1, R3, R11)
-- [ ] In the same file, cover each error with its path and its reason: missing; a directory, as "cannot be read"; mode
+- [x] In the same file, cover each error with its path and its reason: missing; a directory, as "cannot be read"; mode
       `000`, as "cannot be read", skipped when the tests run as root; empty, and only a line ending, as "holds no
       password"; modes `640`, `604`, `620` and `610`, with the `chmod` command, also for a path with a space and a
       single quote. Modes `600` and `400` are accepted. No message holds the content of the file (R5, R7, R11)
-- [ ] In the same file, cover the connection string of `new PostgresSink(config)` by giving `sink.pool.options` to
+- [x] In the same file, cover the connection string of `new PostgresSink(config)` by giving `sink.pool.options` to
       `new pg.Client` and reading its `password`, `user`, `host`, `port` and `database`: a DSN without a password, one
       with another before the `@`, one with another in the query, one with a stray `%` in its old password, one with
       other query parameters, and one with an empty host. One password is ``p@ss:w/o?r#d%41&x=1+ 2'"\é``. A DSN that
       is no URL throws an error that does not hold the DSN (R2, R3, R7, R11)
-- [ ] In the same file, pin what stays: without `passwordFile`, and with it `null`, the pool gets `postgres.dsn`
+- [x] In the same file, pin what stays: without `passwordFile`, and with it `null`, the pool gets `postgres.dsn`
       unchanged, with a password in it and without. A wrong `passwordFile` makes the constructor throw (R4, R5, R11)
-- [ ] In `agent/test/doctor.test.js`, cover `redactDsn` with a `password` query parameter: as the first and as a later
+- [x] In `agent/test/doctor.test.js`, cover `redactDsn` with a `password` query parameter: as the first and as a later
       one, with an `@` in its value, and beside a password before the `@`. The other parameters stay (R7, R11)
-- [ ] In `agent/test/postgres-password-e2e.test.js`, run `sync` with an event to ship, `backfill`,
+- [x] In `agent/test/postgres-password-e2e.test.js`, run `sync` with an event to ship, `backfill`,
       `doctor --only "postgres connection"`, `reads --since` and `units --since` with both feature flags on, each
       against `fakePostgres()` with the password of URL characters in the file and another one in the DSN. The server
       records the password of the file each time, and standard output and error hold neither that password, nor its
       URL-encoded form, nor `DeprecationWarning`. The data directory is searched for both forms as well: the
       JSONL files and `state.sqlite` (R2, R7, R8, R11)
-- [ ] In the same file, run the same five commands with a password file of mode `644`: the server counts no
+- [x] In the same file, run the same five commands with a password file of mode `644`: the server counts no
       connection, and the output has the path and the `chmod` command. `doctor` fails "postgres connection" with it,
       and `sync` ends with status 3 and says the rows are queued (R5, R6, R11)
-- [ ] In the same file, with `inProcessArea()` and the sink's `upsert` methods and `close` mocked as in
+- [x] In the same file, with `inProcessArea()` and the sink's `upsert` methods and `close` mocked as in
       `units-sync.test.js`: a `sync` with the password file missing stores and archives the event, leaves it unsynced,
       reports the error as `shipError` and stamps no ship time. After the file is written with mode `600`, the next
       `sync` ships the event and the outbox has nothing unsynced (R6, R11)
-- [ ] In `agent/test/postgres-password.test.js`, hold `config.example.json`: its DSN parses as a URL without a password,
+- [x] In `agent/test/postgres-password.test.js`, hold `config.example.json`: its DSN parses as a URL without a password,
       and its `postgres.passwordFile` is `~/.config/harness-usage/postgres-password` (R9)
 
 ### Code
@@ -171,7 +171,7 @@ The passwords in all tests are made up, the files are in temporary directories, 
 
 ## Commit Points
 
-- [ ] The tests and their helpers, before the code. `postgres-password.test.js` imports the new module inside the tests
+- [x] The tests and their helpers, before the code. `postgres-password.test.js` imports the new module inside the tests
       that need it, so that those which pin requirement 4 run and pass there
 - [ ] The code: the module, the sink, the default and `redactDsn`, with `config.example.json`, whose test is among those
       of the first commit, so that the whole suite passes from here

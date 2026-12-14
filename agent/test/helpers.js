@@ -9,7 +9,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:net";
 import { DatabaseSync } from "node:sqlite";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -112,18 +113,35 @@ export function scratch() {
     return p;
   }
 
+  const environment = () => ({
+    ...process.env,
+    HOME: home,
+    HARNESS_USAGE_CONFIG: configPath,
+    HARNESS_USAGE_DATA_DIR: dataDir,
+  });
+
   function run(...argv) {
     const res = spawnSync(process.execPath, ["--no-warnings", CLI, ...argv], {
-      env: {
-        ...process.env,
-        HOME: home,
-        HARNESS_USAGE_CONFIG: configPath,
-        HARNESS_USAGE_DATA_DIR: dataDir,
-        NODE_NO_WARNINGS: "1",
-      },
+      env: { ...environment(), NODE_NO_WARNINGS: "1" },
       encoding: "utf8",
     });
     return { code: res.status, stdout: res.stdout || "", stderr: res.stderr || "" };
+  }
+
+  // As `run`, but without blocking, for a server in this process to answer. Warnings stay on, so that a deprecation
+  // of a dependency shows on standard error.
+  function runAsync(...argv) {
+    const env = environment();
+    delete env.NODE_NO_WARNINGS;
+    const child = spawn(process.execPath, [CLI, ...argv], { env });
+    const output = { stdout: "", stderr: "" };
+    for (const stream of ["stdout", "stderr"]) {
+      child[stream].setEncoding("utf8").on("data", (chunk) => { output[stream] += chunk; });
+    }
+    return new Promise((resolve, reject) => {
+      child.on("error", reject);
+      child.on("close", (code) => resolve({ code, ...output }));
+    });
   }
 
   function cleanup() {
@@ -143,7 +161,51 @@ export function scratch() {
     writeOverrides,
     writeTranscript,
     run,
+    runAsync,
     cleanup,
+  };
+}
+
+/**
+ * A server on 127.0.0.1 that speaks enough of the Postgres protocol to take a password: it asks for it in clear text,
+ * records it and refuses the login. The client must not ask for TLS.
+ */
+export async function fakePostgres() {
+  const passwords = [];
+  let connections = 0;
+  const askForPassword = Buffer.from([0x52, 0, 0, 0, 8, 0, 0, 0, 3]);
+  const fields = Buffer.from("SFATAL\0C28P01\0Mpassword authentication failed\0\0");
+  const refusal = Buffer.concat([Buffer.from("E"), Buffer.alloc(4), fields]);
+  refusal.writeInt32BE(fields.length + 4, 1);
+
+  const server = createServer((socket) => {
+    connections += 1;
+    let received = Buffer.alloc(0);
+    let asked = false;
+    socket.on("error", () => {});
+    socket.on("data", (chunk) => {
+      received = Buffer.concat([received, chunk]);
+      if (!asked) {
+        // The startup message has no type byte: its length comes first.
+        if (received.length < 4 || received.length < received.readInt32BE(0)) return;
+        received = received.subarray(received.readInt32BE(0));
+        asked = true;
+        socket.write(askForPassword);
+        return;
+      }
+      if (received.length < 5 || received.length < 1 + received.readInt32BE(1)) return;
+      // `p`, the length, the password and a null byte.
+      passwords.push(received.toString("utf8", 5, received.readInt32BE(1)));
+      socket.end(refusal);
+    });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+
+  return {
+    port: server.address().port,
+    passwords,
+    get connections() { return connections; },
+    close: () => new Promise((resolve) => server.close(resolve)),
   };
 }
 
