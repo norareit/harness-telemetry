@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: approved
+status: in-progress
 timestamp: 2026-12-14T12:45:08Z
 supersedes:
 ---
@@ -21,5 +21,11 @@ supersedes:
   stamping of `priced_at` are as the spec describes them
 - 2026-12-14T12:48:54Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-14T12:49:21Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, stopped the clock in the test with
+  the mock timers, for `Date` alone, in `fbf7540`. With a preloaded module that makes every reading of `Date` at least a
+  millisecond later than the one before, the test failed on `990d1bf`, without the fix, on `priced_at` alone, and passed
+  on `fbf7540`. The working tree before that commit, with the same change, passed the test run by itself 60 of 60 times.
+  On `fbf7540`, `npm test` in `agent/` passed 741 of 741, both without and with the module preloaded. No other test and
+  no code of the agent changed
 
 ## Amendments
