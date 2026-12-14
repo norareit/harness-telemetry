@@ -69,6 +69,9 @@ export function scratch() {
   const junieRoot = join(dir, "junie");
   const codexRoot = join(dir, "codex");
   const antigravity = join(dir, "antigravity");
+  // The HOME of the CLI, so that no test opens a file of the real one.
+  const home = join(dir, "user");
+  mkdirSync(home);
 
   const defaults = {
     device: "testdev",
@@ -110,6 +113,7 @@ export function scratch() {
     const res = spawnSync(process.execPath, ["--no-warnings", CLI, ...argv], {
       env: {
         ...process.env,
+        HOME: home,
         HARNESS_USAGE_CONFIG: configPath,
         HARNESS_USAGE_DATA_DIR: dataDir,
         NODE_NO_WARNINGS: "1",
@@ -125,6 +129,7 @@ export function scratch() {
 
   return {
     dir,
+    home,
     dataDir,
     configPath,
     ccRoot,

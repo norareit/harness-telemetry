@@ -23,7 +23,8 @@ import { compare, GROUP_KEYS } from "./counterfactual.js";
 import { planRevaluation, applyRevaluation } from "./valuation.js";
 import { pullBackups } from "./backup.js";
 import { PostgresSink } from "./sink-postgres.js";
-import { buildDocument, parseSince } from "./reads-contract.js";
+import { buildDocument } from "./reads-contract.js";
+import { parseSince } from "./contract-time.js";
 
 const [cmd, ...args] = process.argv.slice(2);
 // The arguments of `reads` are parsed after its flag is held (cmdReads), so a bad one cannot pre-empt the refusal.
@@ -359,32 +360,41 @@ async function cmdCompactArchive() {
   }
 }
 
-// The contract with AgentRite (README, "harness-usage reads"): the JSON document
-// goes to standard output and nothing else does. A reason goes to standard
-// error, with status 2 for a bad time and 1 when Postgres cannot answer or the
-// feature flag `reads` is disabled, which is held before `--since` is looked at.
+// The contract with AgentRite (README, "harness-usage reads").
 async function cmdReads() {
+  await printContract({
+    command: "reads",
+    flag: "reads",
+    documentSince: async (sink, since) => buildDocument({ since, ...(await sink.runsAndReadsSince(since)) }),
+  });
+}
+
+// A command whose JSON document goes to standard output, and nothing else does. A
+// reason goes to standard error, with status 2 for a bad time and 1 when Postgres
+// cannot answer or the command's feature flag is disabled, which is held before
+// `--since` is looked at.
+async function printContract({ command, flag, documentSince }) {
   const config = await loadConfig();
-  if (!featureEnabled(config, "reads")) {
-    console.error(`harness-usage reads: ${disabledReason("reads", config._path || CONFIG_PATH)}`);
+  if (!featureEnabled(config, flag)) {
+    console.error(`harness-usage ${command}: ${disabledReason(flag, config._path || CONFIG_PATH)}`);
     process.exit(1);
   }
   opts = parseArgs(args);
-  if (opts.since === null) bail("reads needs --since <time>");
+  if (opts.since === null) bail(`${command} needs --since <time>`);
   let since;
   try {
     since = parseSince(opts.since);
   } catch (err) {
-    console.error(`harness-usage reads: ${err.message}`);
+    console.error(`harness-usage ${command}: ${err.message}`);
     process.exit(2);
   }
   let document;
   let sink;
   try {
     sink = new PostgresSink(config);
-    document = buildDocument({ since, ...(await sink.runsAndReadsSince(since)) });
+    document = await documentSince(sink, since);
   } catch (err) {
-    console.error(`harness-usage reads: ${err.message}`);
+    console.error(`harness-usage ${command}: ${err.message}`);
     process.exit(1);
   } finally {
     if (sink) await sink.close();

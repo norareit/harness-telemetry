@@ -249,12 +249,12 @@ column `home`.
 
 ### Preparation, with no change of behavior
 
-- [ ] Move `parseSince` and `timeText` to `agent/src/contract-time.js`, import them where they are used and in
+- [x] Move `parseSince` and `timeText` to `agent/src/contract-time.js`, import them where they are used and in
   `reads-contract.test.js`, and turn the body of `cmdReads` into a function that takes the command's name, its flag, the
   query and the builder of the document. The tests of `reads` pass unchanged but for the import (R18)
-- [ ] In `agent/test/helpers.js`, have `scratch().run` set `HOME` to a directory of the sandbox and return that path as
+- [x] In `agent/test/helpers.js`, have `scratch().run` set `HOME` to a directory of the sandbox and return that path as
   `home`, so that no test opens a trace of the real home (R16)
-- [ ] Run `npm test` in `agent/`, and commit
+- [x] Run `npm test` in `agent/`, and commit
 
 ### Tests
 
@@ -374,8 +374,8 @@ test in process sets `HOME` to a scratch directory before it imports the agent.
 
 ## Commit Points
 
-- [ ] `feature-0022 Write the plan`: this plan and its log entry
-- [ ] `feature-0022 Share the time and the command of the JSON contracts`: the preparation
+- [x] `feature-0022 Write the plan`: this plan and its log entry
+- [x] `feature-0022 Share the time and the command of the JSON contracts`: the preparation
 - [ ] `feature-0022 Test the labels, the homes and the units`: the tests, failing
 - [ ] `feature-0022 Attribute usage to units and roles`: the code, the schema and the dashboard
 - [ ] `feature-0022 Document the units`: `README.md`
