@@ -75,6 +75,9 @@ The tests, all in `agent/test/dashboards.test.js` under the heading of `harness-
   where its numbers come from, that no panel sets `cellHeight`, and that the `gridPos` of the panels in the order 1, 2,
   3, 4 are as in the table above, each `y` being the end of the panel before (R2, R5, R6, R8)
 - [x] Run `npm test` in `agent/`: the new tests fail, each for what the dashboard still lacks, and all others pass (R8)
+- [x] After the review (S1, S2): the test of the query of panel 2 gets times with minutes and seconds, asserts the whole
+  `started` of every row, and pins the `ORDER BY` the query ends in, since SQLite emits the tied rows in that order
+  also without it (R1, R8, R9)
 
 The dashboard, `server/grafana/dashboards/harness-units.json`:
 

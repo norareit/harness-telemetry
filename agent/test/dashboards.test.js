@@ -202,24 +202,26 @@ test("harness-units: a cost without a price reads as no price, in every cost col
 
 // Order and totals (unit 0024)
 
-// The rows of the query of panel 2 for one unit, run on the schema's views. `events` are [role, harness, model, hour].
+const at = (time) => `2026-12-14T${time}.000Z`;
+
+// The rows of the query of panel 2 for one unit, run on the schema's views. `events` are
+// [role, harness, model, time of day].
 async function rowsPerRole(events) {
   const db = await sinkDatabase(":memory:");
   db.function("md5", (value) => createHash("md5").update(value).digest("hex"));
   const insert = (table, row) => db.prepare(
     `INSERT INTO ${table} (${Object.keys(row).join(", ")}) VALUES (${Object.keys(row).map(() => "?").join(", ")})`,
   ).run(...Object.values(row));
-  const at = (hour) => `2026-12-14T${hour}:00:00.000Z`;
   const sessions = new Set();
-  for (const [index, [role, harness, model, hour]] of events.entries()) {
+  for (const [index, [role, harness, model, time]] of events.entries()) {
     const session = { harness, device: "d", home: "/h", session_id: `${role} ${harness}`, project: "p" };
     insert("usage_event", {
-      ...session, message_id: String(index), ts: at(hour), model, cost_usd: 1, input_tokens: 1, output_tokens: 0,
+      ...session, message_id: String(index), ts: at(time), model, cost_usd: 1, input_tokens: 1, output_tokens: 0,
       reasoning_tokens: 0, cache_read_tokens: 0, cache_write_5m_tokens: 0, cache_write_1h_tokens: 0,
     });
     if (sessions.has(session.session_id)) continue;
     sessions.add(session.session_id);
-    insert("usage_label", { ...session, label_key: session.session_id, ts: at("23"), unit: "0001-a", role });
+    insert("usage_label", { ...session, label_key: session.session_id, ts: at("23:00:00"), unit: "0001-a", role });
   }
   const { unit_key } = db.prepare("SELECT unit_key FROM usage_attributed LIMIT 1").get();
   const sql = sqlOf(units(), 2)
@@ -233,24 +235,26 @@ async function rowsPerRole(events) {
 
 test("harness-units: the rows per role, harness and model are ordered by when they began, then by name", async () => {
   const rows = await rowsPerRole([
-    ["reviewer", "codex", "m2", "11"],
-    ["architect", "claude", "m1", "13"],
-    ["reviewer", "claude", "m1", "11"],
-    ["verifier", "claude", "m1", "12"],
-    ["planner", "claude", "m1", "11"],
-    ["verifier", "claude", "m1", "10"],
-    ["reviewer", "codex", "m1", "11"],
+    ["reviewer", "codex", "m2", "11:17:05"],
+    ["architect", "claude", "m1", "13:08:56"],
+    ["reviewer", "claude", "m1", "11:17:05"],
+    ["verifier", "claude", "m1", "12:03:09"],
+    ["planner", "claude", "m1", "11:17:05"],
+    ["verifier", "claude", "m1", "10:42:31"],
+    ["reviewer", "codex", "m1", "11:17:05"],
   ]);
   assert.deepEqual(Object.keys(rows[0]),
     ["role", "harness", "model", "started", "tokens", "cost", "events without price"]);
-  assert.deepEqual(rows.map((row) => [row.role, row.harness, row.model, row.started.slice(11, 13)]), [
-    ["verifier", "claude", "m1", "10"],
-    ["planner", "claude", "m1", "11"],
-    ["reviewer", "claude", "m1", "11"],
-    ["reviewer", "codex", "m1", "11"],
-    ["reviewer", "codex", "m2", "11"],
-    ["architect", "claude", "m1", "13"],
+  assert.deepEqual(rows.map((row) => [row.role, row.harness, row.model, row.started]), [
+    ["verifier", "claude", "m1", at("10:42:31")],
+    ["planner", "claude", "m1", at("11:17:05")],
+    ["reviewer", "claude", "m1", at("11:17:05")],
+    ["reviewer", "codex", "m1", at("11:17:05")],
+    ["reviewer", "codex", "m2", at("11:17:05")],
+    ["architect", "claude", "m1", at("13:08:56")],
   ]);
+  // SQLite emits the tied rows by name also without the later keys, so the rows above do not hold them.
+  assert.match(sqlOf(units(), 2), /\nORDER BY started, role, harness, model$/);
 });
 
 test("harness-units: the panel per role says its order, and started is formatted as in the sessions", () => {
