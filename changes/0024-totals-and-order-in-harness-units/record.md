@@ -28,5 +28,9 @@ supersedes:
   16ff69325b582db7307dac99501e9a080dc87341 as a delta from 3f5ef971963ee34fda0bfe5933bd88008dd76799. No findings. The
   review is in `.reviews/0024-totals-and-order-in-harness-units/spec-review-2026-12-14T132538Z-openai-gpt-6.2-sol.md`
 - 2026-12-14T13:26:33Z [human] approved the spec. The status is `approved`
+- 2026-12-14T13:29:14Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote the plan. The query of the order
+  ran in an in-memory Postgres and in the SQLite of the tests. The heights are computed from the source of `@grafana/ui`
+  11.4.0 and not seen: Grafana is not available in the sandbox, so the check of them there is the human's. The status
+  stays `approved`
 
 ## Amendments
