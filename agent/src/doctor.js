@@ -24,6 +24,7 @@ import { readTrace, tracesOf } from "./traces.js";
 import { LEFT_OUT } from "./trace-line.js";
 import { loadPricing, hasTokens } from "./pricing.js";
 import { PostgresSink } from "./sink-postgres.js";
+import { parseDsn } from "./postgres-password.js";
 import {
   reconcile, listModels, countHomeDatabaseEvents, describeDatabase, readCalls, schemaOf,
 } from "./sources/opencode.js";
@@ -1209,10 +1210,11 @@ export function overrideDrift(pricing) {
 // print the remainder of the secret verbatim. The host separator is the LAST
 // '@' in the string, so anchor on that.
 //
-// A `password` query parameter is masked as well, and first: an '@' in its value
-// would otherwise be taken for the host separator.
+// What the driver takes for the password is masked first, by its own reading of
+// the DSN: a query parameter can spell `password` encoded, and a password before
+// the '@' can look like one. The '@' rule then covers what the driver refuses.
 export function redactDsn(dsn) {
-  const masked = String(dsn).replace(/([?&]password=)[^&]*/g, "$1***");
+  const masked = maskAsDriverReads(String(dsn));
   const schemeEnd = masked.indexOf("://");
   const at = masked.lastIndexOf("@");
   if (schemeEnd === -1 || at === -1 || at < schemeEnd) return masked;
@@ -1222,4 +1224,25 @@ export function redactDsn(dsn) {
   if (colon === -1) return masked; // no password present
 
   return `${masked.slice(0, schemeEnd + 3)}${userinfo.slice(0, colon)}:***${masked.slice(at)}`;
+}
+
+// The DSN unchanged when it holds no password the driver would use.
+function maskAsDriverReads(dsn) {
+  const parsed = parseDsn(dsn);
+  // Refused by the driver, but still printed with its error.
+  if (!parsed) return dsn.replace(/([?&]password=)[^&]*/g, "$1***");
+  const { url, href } = parsed;
+  if (!url.password && !url.searchParams.has("password")) return dsn;
+
+  if (url.password) url.password = "***";
+  // Part by part, so that the other parameters stay as they are written.
+  url.search = url.search.slice(1).split("&").map(maskParameter).join("&");
+  // The driver ignores it, and it can be the rest of a password with a '#'.
+  url.hash = "";
+  return href();
+}
+
+function maskParameter(parameter) {
+  if (!new URLSearchParams(parameter).has("password")) return parameter;
+  return `${parameter.split("=")[0]}=***`;
 }

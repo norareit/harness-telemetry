@@ -39,6 +39,22 @@ function attempt(access, refuse) {
   }
 }
 
+// Stands for the empty host of `user@/database`, which `URL` refuses and the driver's parser accepts this way.
+const NO_HOST = "___NO_HOST___";
+
+/**
+ * `dsn` as the driver's parser reads it: a `URL`, and `href()` for the text of that URL once it is changed. Null when
+ * the driver would refuse it as a URL.
+ */
+export function parseDsn(dsn) {
+  for (const text of [dsn, dsn.replace("@/", `@${NO_HOST}/`)]) {
+    if (!URL.canParse(text)) continue;
+    const url = new URL(text);
+    return { url, href: () => url.href.replace(NO_HOST, "") };
+  }
+  return null;
+}
+
 /**
  * `dsn` with `password` in the place of any it has. The password goes into the query, which the driver's parser takes
  * over the one before the `@`, and which also works with an empty host, where `URL` ignores its own password setter.
@@ -46,14 +62,10 @@ function attempt(access, refuse) {
  * driver's `password` option is no way either, since it is ignored beside a connection string.
  */
 export function dsnWithPassword(dsn, password) {
-  let url;
-  try {
-    url = new URL(dsn);
-  } catch {
-    // Not the error of `URL`, which carries the DSN and so any password in it.
-    throw new Error("postgres.dsn is not a valid URL");
-  }
-  url.password = "";
-  url.searchParams.set("password", password);
-  return url.href;
+  const parsed = parseDsn(dsn);
+  // Not the error of `URL`, which carries the DSN and so any password in it.
+  if (!parsed) throw new Error("postgres.dsn is not a valid URL");
+  parsed.url.password = "";
+  parsed.url.searchParams.set("password", password);
+  return parsed.href();
 }
