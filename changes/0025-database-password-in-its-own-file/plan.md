@@ -114,12 +114,12 @@ The passwords in all tests are made up, the files are in temporary directories, 
 
 ### Documentation
 
-- [ ] In `agent/config.example.json`, set the DSN to `postgres://harness@100.x.y.z:5432/harness`, add
+- [x] In `agent/config.example.json`, set the DSN to `postgres://harness@100.x.y.z:5432/harness`, add
       `"passwordFile": "~/.config/harness-usage/postgres-password"`, and have the comment say that the file holds the
       `POSTGRES_PASSWORD` of `server/.env` and nothing else, and that only its owner may have permissions on it (R9)
-- [ ] In `server/.env.example`, change the comment on the credentials: the user and the database must match the DSN of
+- [x] In `server/.env.example`, change the comment on the credentials: the user and the database must match the DSN of
       the agent's `config.json`, and the password that of the file `postgres.passwordFile` names (R9)
-- [ ] In the README's "Install on a device", add the password file after the configuration, made with these three
+- [x] In the README's "Install on a device", add the password file after the configuration, made with these three
       commands, and have the sentence on the DSN below it say that the IP goes into the DSN and the password into the
       file (R9):
 
@@ -129,16 +129,16 @@ The passwords in all tests are made up, the files are in temporary directories, 
       $EDITOR ~/.config/harness-usage/postgres-password   # the POSTGRES_PASSWORD of server/.env, and nothing else
       ```
 
-- [ ] In the README's "Point an agent at it", show the `postgres` block with the DSN without a password and the
+- [x] In the README's "Point an agent at it", show the `postgres` block with the DSN without a password and the
       `passwordFile`, refer to the three commands, and say what the file may hold: the password as it is, not encoded
       for a URL, with one line ending at its end ignored, and no permissions for the group or others. Say that a
       password in the DSN keeps working without `passwordFile`, and that the file wins with both (R9)
-- [ ] After it, add the section "Moving the password out of the DSN", with these steps per device, in this order:
+- [x] After it, add the section "Moving the password out of the DSN", with these steps per device, in this order:
       update the installation first, since an older version ignores `passwordFile`; make the file with the password in
       use, which in a DSN may be URL-encoded and in the file is not; set `passwordFile` and take the password and the
       `:` before it out of the DSN; run `harness-usage doctor --only "postgres connection"`. Say that a `sync` that
       fails between these steps keeps its rows queued (R10)
-- [ ] After that, add the section "Changing the database password", with the rule first: `POSTGRES_PASSWORD` is read
+- [x] After that, add the section "Changing the database password", with the rule first: `POSTGRES_PASSWORD` is read
       only when the database is created, so a change of `server/.env` alone does not change the password of an existing
       database, and Grafana would then log in with a wrong one. Then the steps, in this order (R10):
     1. Every device runs a version with `passwordFile` and has its password in the file, by the section above
@@ -153,10 +153,10 @@ The passwords in all tests are made up, the files are in temporary directories, 
        connection"` and `harness-usage sync`, which ships what was queued. A device that is off is done when it is back
        on, and keeps its rows until then
     6. Open a dashboard, to see that Grafana logs in
-- [ ] In the README, add `postgres-password.js` to the diagram of "How the modules relate" under `sink-postgres.js`, and
+- [x] In the README, add `postgres-password.js` to the diagram of "How the modules relate" under `sink-postgres.js`, and
       to "postgres connection / postgres schema" under "`doctor` checks" that the connection check also fails, naming
       the file and the reason, when the password file cannot be used (R5, R6)
-- [ ] Run `npx agentrite wrap README.md` and check that the diff has only the lines of this unit, and that no code block
+- [x] Run `npx agentrite wrap README.md` and check that the diff has only the lines of this unit, and that no code block
       changed (R9, R10)
 
 ## Verification
@@ -175,4 +175,4 @@ The passwords in all tests are made up, the files are in temporary directories, 
       that need it, so that those which pin requirement 4 run and pass there
 - [x] The code: the module, the sink, the default and `redactDsn`, with `config.example.json`, whose test is among those
       of the first commit, so that the whole suite passes from here
-- [ ] The documentation: `server/.env.example` and the README
+- [x] The documentation: `server/.env.example` and the README

@@ -511,6 +511,7 @@ cli.js ──▶ sync.js ──┬──▶ sources/claude-code.js ─┐
                      ├──▶ archive.js        the JSONL file format + hash rule
                      ├──▶ local-store.js    state.sqlite (outbox, cursors) + owns an Archive
                      └──▶ sink-postgres.js  idempotent upsert
+                            └──▶ postgres-password.js  the password from its own file
 ```
 
 `harness-usage reads` and `units` query `sink-postgres.js` and build their documents in `reads-contract.js` and
@@ -588,6 +589,15 @@ cp ~/.local/lib/harness-telemetry/agent/config.example.json ~/.config/harness-us
 $EDITOR ~/.config/harness-usage/config.json   # set device name + Postgres DSN
 ```
 
+The password of the database goes into a file of its own, which `postgres.passwordFile` of the configuration names.
+Make it so that only its owner can read it, and type the password in an editor, not into a command line:
+
+```sh
+touch ~/.config/harness-usage/postgres-password
+chmod 600 ~/.config/harness-usage/postgres-password
+$EDITOR ~/.config/harness-usage/postgres-password   # the POSTGRES_PASSWORD of server/.env, and nothing else
+```
+
 The clone is the installation, and it stays on `master`. The development checkout is where work is done: switching
 it to a branch changes nothing that the timers run. `--branch master` is needed because a clone otherwise checks out
 the branch the development checkout is on (unit 0007).
@@ -595,7 +605,8 @@ the branch the development checkout is on (unit 0007).
 **Set `device` before the first sync.** It defaults to the hostname, but a config copied from another machine keeps that
 machine's name, and every row ships under it — `agent/scripts/retag-device.mjs` exists to clean that up.
 
-You also need to fill in the correct IP for the Postgres DSN and add the password there.
+You also need to fill in the correct IP for the Postgres DSN. The password goes into the password file, not into the
+DSN.
 
 `bin/harness-usage` is a POSIX-sh wrapper that resolves `node` at run time (PATH, then `nvm.sh`, then the newest
 `~/.nvm/.../node`), skipping any candidate whose `node:sqlite` is missing — that needs Node ≥22.13, and an older one
@@ -968,7 +979,8 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
   too
 * **postgres connection / postgres schema**: the DSN connects; `usage_event`, `usage_scenario`, `usage_read` and
   `usage_label` exist with no missing columns, and so do the views `usage_run`, `usage_attributed` and
-  `usage_attributed_price`
+  `usage_attributed_price`. The connection check also fails, naming the file and the reason, when the file of
+  `postgres.passwordFile` cannot be used
 * **last sync / last ship** — how long since the agent last ran extraction to the end, and last shipped with nothing
   left queued. Both fail past `sync.staleAfterMinutes` (default 60) with the `systemctl`/`journalctl` (or
   `launchctl`/log) hint; this is the check that catches a dead timer, since the outbox and Postgres freeze at the last
@@ -1171,10 +1183,54 @@ reads what it adds. Leave out `--delete`, so that a dashboard added on the serve
 In `~/.config/harness-usage/config.json`:
 
 ```json
-"postgres": { "dsn": "postgres://harness:THE_PASSWORD@100.x.y.z:5432/harness" }
+"postgres": {
+  "dsn": "postgres://harness@100.x.y.z:5432/harness",
+  "passwordFile": "~/.config/harness-usage/postgres-password"
+}
 ```
 
-then `harness-usage doctor` and `harness-usage backfill`.
+Make the password file with the three commands of [Install on a device](#install-on-a-device), then run
+`harness-usage doctor` and `harness-usage backfill`.
+
+The file holds the password of the database as it is, not encoded for a URL, and nothing else. One line ending at its
+end is ignored, and every other character counts. The group and others must have no permissions on it, or the agent
+does not connect. A leading `~/` in `passwordFile` is the home directory. A password in the DSN keeps working without
+`passwordFile`, and with both the file wins.
+
+### Moving the password out of the DSN
+
+For a device with the password in its DSN. On each device, in this order:
+
+1. Update the installation first, see [Updating the installation](#updating-the-installation). An older version
+   ignores `passwordFile`.
+2. Make the password file with the three commands of [Install on a device](#install-on-a-device), with the password in
+   use. In a DSN it may be URL-encoded, as `%40` for `@`. In the file it is not.
+3. In `config.json`, set `postgres.passwordFile` to `~/.config/harness-usage/postgres-password`, and take the
+   password and the `:` before it out of the DSN.
+4. Run `harness-usage doctor --only "postgres connection"`.
+
+A `sync` that fails between these steps keeps its rows queued, and a later one ships them.
+
+### Changing the database password
+
+`POSTGRES_PASSWORD` is read only when the database is created. A change of `server/.env` alone therefore does not
+change the password of an existing database, and Grafana would then log in with a wrong one.
+
+Take these steps in this order:
+
+1. Every device runs a version with `passwordFile` and has its password in the file, by
+   [the section above](#moving-the-password-out-of-the-dsn).
+2. In `server/` on the server, run `docker compose exec postgres psql -U harness -d harness` and in it
+   `\password harness`, which asks for the new password and shows it nowhere. From here until its own step, a device
+   cannot log in, and its `sync` keeps the rows queued.
+3. Set the same password as `POSTGRES_PASSWORD` in `server/.env`. One of letters and digits only needs no quotes
+   there.
+4. Run `docker compose up -d`, which makes the containers again with the new value. `docker compose restart` does not
+   read `.env` again. The data is in the volume and stays.
+5. On every device, put the new password in the password file with `$EDITOR`, then run
+   `harness-usage doctor --only "postgres connection"` and `harness-usage sync`, which ships what was queued. A device
+   that is off is done when it is back on, and keeps its rows until then.
+6. Open a dashboard, to see that Grafana logs in.
 
 ### Backups
 
