@@ -48,7 +48,7 @@
         "label": "Unit",
         "type": "query",
         "datasource": {"type": "postgres", "uid": "harness-pg"},
-        "query": "SELECT unit_key AS __value, concat_ws(' \u00b7 ', project, unit, variant) AS __text FROM usage_attributed WHERE unit_key IS NOT NULL AND project IN ($project) GROUP BY unit_key, project, unit, variant ORDER BY max(ts) DESC, unit_key",
+        "query": "SELECT md5(unit_key) AS __value, concat_ws(' \u00b7 ', project, unit, variant) AS __text FROM usage_attributed WHERE unit_key IS NOT NULL AND project IN ($project) GROUP BY unit_key, project, unit, variant ORDER BY max(ts) DESC, unit_key",
         "refresh": 1,
         "includeAll": false,
         "multi": false
@@ -66,6 +66,7 @@
       "fieldConfig": {
         "defaults": {},
         "overrides": [
+          {"matcher": {"id": "byName", "options": "unit"}, "properties": [{"id": "custom.width", "value": 520}]},
           {"matcher": {"id": "byName", "options": "tokens"}, "properties": [{"id": "unit", "value": "short"}]},
           {
             "matcher": {"id": "byName", "options": "cost"},
@@ -118,7 +119,7 @@
           "refId": "A",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  unit_role AS role,\n  harness,\n  COALESCE(model, '(unknown)') AS model,\n  sum(tokens) AS tokens,\n  sum(cost_usd) AS cost,\n  count(*) - count(cost_usd) AS \"events without price\"\nFROM usage_attributed_price\nWHERE price = ${cost:sqlstring} AND unit_key = ${unit:sqlstring} AND unit_role IN ($role)\nGROUP BY unit_role, harness, model\nORDER BY unit_role, harness, model"
+          "rawSql": "SELECT\n  unit_role AS role,\n  harness,\n  COALESCE(model, '(unknown)') AS model,\n  sum(tokens) AS tokens,\n  sum(cost_usd) AS cost,\n  count(*) - count(cost_usd) AS \"events without price\"\nFROM usage_attributed_price\nWHERE price = ${cost:sqlstring} AND md5(unit_key) = ${unit:sqlstring} AND unit_role IN ($role)\nGROUP BY unit_role, harness, model\nORDER BY unit_role, harness, model"
         }
       ]
     },
@@ -132,6 +133,7 @@
       "fieldConfig": {
         "defaults": {},
         "overrides": [
+          {"matcher": {"id": "byName", "options": "session"}, "properties": [{"id": "custom.width", "value": 320}]},
           {"matcher": {"id": "byName", "options": "tokens"}, "properties": [{"id": "unit", "value": "short"}]},
           {
             "matcher": {"id": "byName", "options": "cost"},
@@ -151,7 +153,7 @@
           "refId": "A",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  a.harness,\n  s.models,\n  a.session_id AS session,\n  s.started,\n  a.unit_role AS role,\n  sum(a.tokens) AS tokens,\n  sum(a.cost_usd) AS cost,\n  count(*) - count(a.cost_usd) AS \"events without price\"\nFROM usage_attributed_price a\nJOIN (\n  SELECT harness, session_id, string_agg(DISTINCT COALESCE(model, '(unknown)'), ', ') AS models, min(ts) AS started\n  FROM usage_attributed\n  WHERE unit_key = ${unit:sqlstring}\n  GROUP BY harness, session_id\n) s ON s.harness = a.harness AND s.session_id = a.session_id\nWHERE a.price = ${cost:sqlstring} AND a.unit_key = ${unit:sqlstring} AND a.unit_role IN ($role)\nGROUP BY a.harness, s.models, a.session_id, s.started, a.unit_role\nORDER BY s.started, a.session_id, a.unit_role"
+          "rawSql": "SELECT\n  a.harness,\n  s.models,\n  a.session_id AS session,\n  s.started,\n  a.unit_role AS role,\n  sum(a.tokens) AS tokens,\n  sum(a.cost_usd) AS cost,\n  count(*) - count(a.cost_usd) AS \"events without price\"\nFROM usage_attributed_price a\nJOIN (\n  SELECT harness, session_id, string_agg(DISTINCT COALESCE(model, '(unknown)'), ', ') AS models, min(ts) AS started\n  FROM usage_attributed\n  WHERE md5(unit_key) = ${unit:sqlstring}\n  GROUP BY harness, session_id\n) s ON s.harness = a.harness AND s.session_id = a.session_id\nWHERE a.price = ${cost:sqlstring} AND md5(a.unit_key) = ${unit:sqlstring} AND a.unit_role IN ($role)\nGROUP BY a.harness, s.models, a.session_id, s.started, a.unit_role\nORDER BY s.started, a.session_id, a.unit_role"
         }
       ]
     },
