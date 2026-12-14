@@ -60,6 +60,11 @@ test("redactDsn masks what the driver takes for the password, also in a form tha
   }
 });
 
+test("redactDsn keeps the text that stands for an empty host while a DSN is read", () => {
+  assert.equal(redactDsn("postgres://u:secret@host/db___NO_HOST___"), "postgres://u:***@host/db___NO_HOST___");
+  assert.equal(redactDsn("postgres://___NO_HOST___:secret@/db"), "postgres://___NO_HOST___:***@/db");
+});
+
 test("the reasoning probe: reasoning tokens equal the output rate (guards Bug A)", () => {
   const r = new Pricing(table({ "anthropic/claude-sonnet-5": { input: 0, output: 25 } }), {}).price(
     event({ reasoning_tokens: 1_000_000 }),

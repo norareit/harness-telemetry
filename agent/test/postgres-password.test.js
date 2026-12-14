@@ -137,6 +137,19 @@ test("the driver gets the password of the file also for a DSN with a user and an
   }
 });
 
+test("the text that stands for an empty host while a DSN is read survives wherever it is written", () => {
+  const marker = "___NO_HOST___";
+  for (const password of [marker, `before${marker}after`]) {
+    const file = passwordFile(password);
+    const dsn = `postgres://harness@server:5433/usage${marker}`;
+    assert.deepEqual(connectionOf({ dsn, passwordFile: file }),
+      { ...expected, password, database: `usage${marker}` });
+    const socket = `postgres://${marker}@/usage${marker}?host=/run/x&port=5433`;
+    assert.deepEqual(connectionOf({ dsn: socket, passwordFile: file }),
+      { user: marker, password, host: "/run/x", port: 5433, database: `usage${marker}` });
+  }
+});
+
 test("a DSN that is no URL is refused without showing it", () => {
   const postgres = { dsn: "not a url harness:old-secret@server", passwordFile: passwordFile("secret") };
   assert.throws(() => new PostgresSink({ postgres }), (err) => {
