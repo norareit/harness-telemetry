@@ -261,58 +261,58 @@ column `home`.
 New exports are imported only in the new test files, so that the existing tests of a file still run at this commit. A
 test in process sets `HOME` to a scratch directory before it imports the agent.
 
-- [ ] In `helpers.js`, add `traceLine(overrides)`, `writeTrace(home, lines)` and
+- [x] In `helpers.js`, add `traceLine(overrides)`, `writeTrace(home, lines)` and
   `attributionDatabase({ events, labels, scenarios })`. The last takes the two views from `01-schema.sql`, drops
   `OR REPLACE`, and runs them in an in-memory `node:sqlite` database over plain tables of the three kinds of rows, with
   `regexp_replace` and `jsonb_build_array` (writing `["a", "b", null]`) registered as functions (R16)
-- [ ] `event-homes.test.js`: each of the five sources stamps the own home and an extra home's, OpenCode's remainders
+- [x] `event-homes.test.js`: each of the five sources stamps the own home and an extra home's, OpenCode's remainders
   included; a sync with the flag disabled records the home; a stored home is kept when another home presents the same
   ids; events stored without a home get it at the first sync with the flag enabled, with every other field of the
   payload unchanged although the transcript now has other tokens, the OpenCode remainder among them; one whose
   transcript is gone stays without; the second sync does not make the pass again; a failed pass is made again;
   `restore-archive` brings the home back; a `reprice` of an event without a home appends no line (R5, R7, R17)
-- [ ] `trace-line.test.js`: a valid line of each of the five harnesses; each reason, with its order; text that is no
+- [x] `trace-line.test.js`: a valid line of each of the five harnesses; each reason, with its order; text that is no
   JSON, JSON that is no object, a time that does not exist, a NUL, the harness name `constructor`; an unknown field is
   ignored (R2, R3)
-- [ ] `traces.test.js`: the own trace and one per home; a home listed that is the user's own is read once; an absent
+- [x] `traces.test.js`: the own trace and one per home; a home listed that is the user's own is read once; an absent
   trace; the own project resolved to its repository root, and not with `detectRoot` false; an extra home's project
   whatever the line says; lines after a bad one are read; a last line without a line feed is left, and read once it has
   one; a symlink out of the home, a directory and a FIFO in place of the trace; each bound of an extra home, and that
   the own trace is not held to them (R1, R2, R3, R14)
-- [ ] `labels.test.js`: a line read twice gives one label, also after its repository was renamed and after the `project`
+- [x] `labels.test.js`: a line read twice gives one label, also after its repository was renamed and after the `project`
   of its home changed; two lines equal in every field of a label give one; the same line in two homes gives two; labels
   stay when the trace is removed; a new trace in its place is read from its start; `restore-archive` into an empty store
   and `compact-archive` (R4)
-- [ ] `attribution.test.js`, over events and labels that real syncs stored: a label at, after and before the event's
+- [x] `attribution.test.js`, over events and labels that real syncs stored: a label at, after and before the event's
   time; an event after the last label; two labels of one time, in either order of insertion; labels of two units, and of
   two projects, in one session; a line of an extra home that names a session of the user's own, with both filed under
   one project; another device; an event without a home; a label that arrives after the usage, with the stored events
   unchanged; a variant and the shared work as two units; a scenario with a price for some events, for none, and with
   `priced_by` `none`; the sum over all rows of one price equals the sum over all events (R5, R6, R7, R8, R12)
-- [ ] `units-sync.test.js`, with the sink faked as in `features-sync.test.js`: a sync with the flag disabled opens no
+- [x] `units-sync.test.js`, with the sink faked as in `features-sync.test.js`: a sync with the flag disabled opens no
   trace, stores no label and says so, and its events equal those of a sync with it enabled; enabling it, also after
   syncs with it disabled, stores the labels on disk and attributes the usage recorded in between; labels queued before
   it was disabled are shipped; labels alone are work to ship, and after events; a failed ship leaves them queued;
   `restore-archive` and `compact-archive` with the flag disabled; a trace that cannot be read does not end the sync (R3,
   R4, R7, R17)
-- [ ] `units-contract.test.js`: the document of the spec from rows, key by key; entries that add up to the unit at costs
+- [x] `units-contract.test.js`: the document of the spec from rows, key by key; entries that add up to the unit at costs
   such as 0.1 and 0.2; a scenario without any price as null with its count; no scenarios as `{}`; the order; the keys
   equal those of the example in the spec; `units` refuses as `reads` does with the flag disabled, whatever `--since`
   holds, with status 2 for a missing and a bad time, and status 1 with an unreachable Postgres. The query of
   `unitsSince`, run in `attributionDatabase`, gives whole units, and leaves out one without usage since the time (R18,
   R17)
-- [ ] `schema-parity.test.js`: `usage_label` equals `LABEL_FIELD_ORDER` with `label_key` and `synced_at`, in the schema
+- [x] `schema-parity.test.js`: `usage_label` equals `LABEL_FIELD_ORDER` with `label_key` and `synced_at`, in the schema
   and in migration 006; the two views are the same text in both; migration 006 adds `home` (R4, R5)
-- [ ] `dashboards.test.js`: `harness-units` has its uid, its four tables and its four variables with their defaults;
+- [x] `dashboards.test.js`: `harness-units` has its uid, its four tables and its four variables with their defaults;
   every target holds `price = ${cost:sqlstring}`; panels 1 to 3 hold `IN ($role)` and panel 4 does not; panels 2 and 3
   hold `${unit:sqlstring}` and no time filter; panel 1 has the time filter only in `HAVING`; the `allValue` of `role`;
   the mapping of null on every cost column (R8, R9, R10, R11, R12)
-- [ ] `features.test.js` and `features-cli.test.js`: the list holds `reads` and `units`, the example configuration has
+- [x] `features.test.js` and `features-cli.test.js`: the list holds `reads` and `units`, the example configuration has
   `units` as `false` and names it in `//features`, and `doctor` names a missing `units`. `doctor.test.js`: 30 checks,
   with `unit traces` after `reads recorded`; the check absent with the flag disabled; its counts; its failure for each
   case of R13, with the trace named; a pass with a line that is no JSON, with one without a role and without any trace;
   no value of a line in the detail (R13, R17)
-- [ ] Run `npm test`, confirm that only tests added or changed here fail, and commit
+- [x] Run `npm test`, confirm that only tests added or changed here fail, and commit
 
 ### Code
 
@@ -376,6 +376,6 @@ test in process sets `HOME` to a scratch directory before it imports the agent.
 
 - [x] `feature-0022 Write the plan`: this plan and its log entry
 - [x] `feature-0022 Share the time and the command of the JSON contracts`: the preparation
-- [ ] `feature-0022 Test the labels, the homes and the units`: the tests, failing
+- [x] `feature-0022 Test the labels, the homes and the units`: the tests, failing
 - [ ] `feature-0022 Attribute usage to units and roles`: the code, the schema and the dashboard
 - [ ] `feature-0022 Document the units`: `README.md`

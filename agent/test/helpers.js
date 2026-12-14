@@ -3,7 +3,9 @@
 // synthetic table object or pointed at a fixture through HARNESS_USAGE_CONFIG /
 // HARNESS_USAGE_DATA_DIR.
 
-import { appendFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import {
+  appendFileSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync, rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -87,7 +89,7 @@ export function scratch() {
     pricing: { modelsJson: FIXTURE_MODELS, catalogDb: null, overrides: null },
     scenarios: [],
     // The recording of reads is behind a flag with no built-in value (unit 0015); the tests of reads need it on.
-    features: { reads: true },
+    features: { reads: true, units: false },
   };
 
   function writeConfig(obj = {}) {
@@ -627,3 +629,161 @@ export const oc2ReadPart = (callId, over = {}, state = {}) => ({
   },
   ...over,
 });
+
+// --- the session trace and what is divided by it (unit 0022) ------------------
+
+export const TRACE_PATH = [".local", "state", "agentrite", ".session-trace", "trace.jsonl"];
+
+/** A line of the session trace as AgentRite writes it; override anything. */
+export const traceLine = (over = {}) => ({
+  version: 1,
+  time: "2026-12-02T10:00:00Z",
+  project: "/p",
+  unit: "0001-export",
+  variant: null,
+  role: "implementer",
+  author: "Claude Code, anthropic/claude-sonnet-5-5",
+  harness: "claude",
+  session: "sess1",
+  ...over,
+});
+
+/** The trace of `home` with these lines, an object or a string written as it is. Returns its path. */
+export function writeTrace(home, lines) {
+  const path = join(home, ...TRACE_PATH);
+  mkdirSync(dirname(path), { recursive: true });
+  const asText = (line) => (typeof line === "string" ? line : JSON.stringify(line));
+  writeFileSync(path, lines.map((line) => `${asText(line)}\n`).join(""));
+  return path;
+}
+
+/** An assistant record of Claude Code with usage and no tool call. */
+export const ccTurn = (id, over = {}) => ({
+  type: "assistant",
+  uuid: id,
+  requestId: id,
+  sessionId: "sess1",
+  timestamp: "2026-12-02T09:00:00Z",
+  cwd: "/p",
+  message: { model: "claude-sonnet-5", content: [], usage: { input_tokens: 100, output_tokens: 10 } },
+  ...over,
+});
+
+/** A Claude Code transcript of one session under `home`, the user's or an extra one. Returns its path. */
+export function ccSession(home, records, name = "sess1") {
+  const directory = join(home, ".claude", "projects", "proj");
+  mkdirSync(directory, { recursive: true });
+  const path = join(directory, `${name}.jsonl`);
+  writeFileSync(path, records.map((record) => `${JSON.stringify(record)}\n`).join(""));
+  return path;
+}
+
+/**
+ * A working area for a test that runs the agent in process: its own HOME, data directory and configuration, set in
+ * the environment, so it is made before the agent is imported. The harness files of the user lie in `home`, laid out
+ * as in any home, and `box` is a directory for an extra one, listed under `homes` with the project `container`.
+ */
+export function inProcessArea() {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "harness-usage-units-")));
+  const home = join(root, "user");
+  const box = join(root, "box");
+  const dataDir = join(root, "data");
+  const configPath = join(root, "config.json");
+  mkdirSync(home);
+  mkdirSync(box);
+  process.env.HOME = home;
+  process.env.HARNESS_USAGE_CONFIG = configPath;
+  process.env.HARNESS_USAGE_DATA_DIR = dataDir;
+
+  function writeConfig(over = {}) {
+    const at = (...parts) => ({ enabled: true, billing: "free", root: join(home, ...parts) });
+    const config = deepMerge({
+      device: "testdev",
+      postgres: { dsn: null },
+      sources: {
+        "claude-code": at(".claude", "projects"),
+        opencode: { enabled: true, billing: "free", db: join(home, ".local", "share", "opencode", "opencode.db") },
+        junie: at(".junie", "sessions"),
+        codex: at(".codex", "sessions"),
+        antigravity: at(".gemini", "antigravity-cli"),
+      },
+      homes: [{ home: box, project: "container" }],
+      pricing: { modelsJson: FIXTURE_MODELS, catalogDb: null, overrides: null },
+      scenarios: [],
+      features: { reads: true, units: true },
+    }, structuredClone(over));
+    writeFileSync(configPath, JSON.stringify(config));
+  }
+
+  const rows = (sql) => {
+    const db = new DatabaseSync(join(dataDir, "state.sqlite"), { readOnly: true });
+    try {
+      return db.prepare(sql).all();
+    } finally {
+      db.close();
+    }
+  };
+  const payloads = (table) =>
+    rows(`SELECT payload FROM ${table} ORDER BY ts, pk`).map((row) => JSON.parse(row.payload));
+  const archived = (name) => {
+    try {
+      return readdirSync(join(dataDir, name)).sort().flatMap((file) =>
+        readFileSync(join(dataDir, name, file), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)));
+    } catch (error) {
+      if (error.code === "ENOENT") return [];
+      throw error;
+    }
+  };
+
+  writeConfig();
+  return {
+    root,
+    home,
+    box,
+    dataDir,
+    configPath,
+    writeConfig,
+    rows,
+    events: () => payloads("outbox"),
+    labels: () => payloads("outbox_label"),
+    archived,
+    /** Removes everything stored and every file of both homes. */
+    wipe() {
+      for (const directory of [dataDir, home, box]) rmSync(directory, { recursive: true, force: true });
+      mkdirSync(home);
+      mkdirSync(box);
+      writeConfig();
+    },
+    cleanup: () => rmSync(root, { recursive: true, force: true }),
+  };
+}
+
+const VIEW = (name) => new RegExp(`CREATE OR REPLACE VIEW ${name} AS\\n[\\s\\S]*?;\\n`);
+export const SCHEMA_SQL = join(HERE, "..", "..", "server", "postgres", "init", "01-schema.sql");
+
+/**
+ * The two views that divide usage among labels, taken from the schema and run in an in-memory SQLite database over
+ * plain tables of the three kinds of rows. `columns` names each table's columns. SQLite has neither `regexp_replace`
+ * nor `jsonb_build_array`, so both are functions here.
+ */
+export function attributionDatabase({ columns, events = [], labels = [], scenarios = [] }) {
+  const db = new DatabaseSync(":memory:");
+  db.function("regexp_replace", (value, pattern, replacement) => value.replace(new RegExp(pattern), replacement));
+  db.function("jsonb_build_array", { varargs: true }, (...values) =>
+    `[${values.map((value) => JSON.stringify(value)).join(", ")}]`);
+  const tables = { usage_event: events, usage_label: labels, usage_scenario: scenarios };
+  for (const [table, list] of Object.entries(tables)) {
+    const names = columns[table];
+    db.exec(`CREATE TABLE ${table} (${names.join(", ")})`);
+    const insert = db.prepare(`INSERT INTO ${table} VALUES (${names.map(() => "?").join(", ")})`);
+    const value = (held) => (typeof held === "boolean" ? Number(held) : (held ?? null));
+    for (const row of list) insert.run(...names.map((name) => value(row[name])));
+  }
+  const schema = readFileSync(SCHEMA_SQL, "utf8");
+  for (const name of ["usage_attributed", "usage_attributed_price"]) {
+    const view = schema.match(VIEW(name))?.[0];
+    if (!view) throw new Error(`01-schema.sql has no view ${name}`);
+    db.exec(view.replace("OR REPLACE ", ""));
+  }
+  return db;
+}

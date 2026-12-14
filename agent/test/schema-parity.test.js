@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FIELD_ORDER, READ_FIELD_ORDER } from "../src/record.js";
+import { FIELD_ORDER, LABEL_FIELD_ORDER, READ_FIELD_ORDER } from "../src/record.js";
 import { SCENARIO_COLUMNS, UPDATE_READ_SET, UPDATE_SET } from "../src/sink-postgres.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -43,7 +43,7 @@ test("usage_scenario columns == SCENARIO_COLUMNS ∪ {synced_at}", () => {
 
 test("every column the migrations add exists in the fresh-install schema", () => {
   const present = new Set([...columnsOf(schema, "usage_event"), ...columnsOf(schema, "usage_scenario")]);
-  for (const file of ["001-add-rates.sql", "002-add-priced-at.sql", "003-add-run-and-role.sql"]) {
+  for (const file of ["001-add-rates.sql", "002-add-priced-at.sql", "003-add-run-and-role.sql", "006-add-unit-labels.sql"]) {
     const sql = readFileSync(join(PG, "migrations", file), "utf8");
     for (const m of sql.matchAll(/ADD COLUMN IF NOT EXISTS\s+(\w+)/g)) {
       assert.ok(present.has(m[1]), `${file} adds ${m[1]} but 01-schema.sql lacks it`);
@@ -75,4 +75,25 @@ test("usage_read columns == READ_FIELD_ORDER ∪ {synced_at}, in the schema and 
 test("UPDATE_READ_SET updates every non-key READ_FIELD_ORDER column", () => {
   const updated = [...UPDATE_READ_SET.matchAll(/(\w+)\s*=\s*EXCLUDED/g)].map((match) => match[1]);
   setEq(updated, READ_FIELD_ORDER.filter((column) => !["harness", "session_id", "call_id"].includes(column)));
+});
+
+const migration006 = () => readFileSync(join(PG, "migrations", "006-add-unit-labels.sql"), "utf8");
+
+test("usage_label columns == LABEL_FIELD_ORDER ∪ {label_key, synced_at}, in the schema and in migration 006", () => {
+  const expected = ["label_key", ...LABEL_FIELD_ORDER, "synced_at"];
+  setEq(columnsOf(schema, "usage_label"), expected);
+  setEq(columnsOf(migration006(), "usage_label"), expected);
+});
+
+test("the two views of attribution are the same text in the schema and in migration 006", () => {
+  for (const name of ["usage_attributed", "usage_attributed_price"]) {
+    const definition = new RegExp(`CREATE OR REPLACE VIEW ${name} AS\\n[\\s\\S]*?;\\n`);
+    const fresh = schema.match(definition)?.[0];
+    assert.ok(fresh, `01-schema.sql has no view ${name}`);
+    assert.equal(migration006().match(definition)?.[0], fresh, name);
+  }
+});
+
+test("migration 006 adds the home of an event", () => {
+  assert.match(migration006(), /ALTER TABLE usage_event ADD COLUMN IF NOT EXISTS home\s+text/);
 });

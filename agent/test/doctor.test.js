@@ -18,7 +18,7 @@ import { reconcileRollouts } from "../src/sources/codex.js";
 import {
   table, event, openCodeDb, ocData1, ocData2, junieSession, junieUsage, responseLine, FIXTURE_MODELS,
   codexRollout, codexSessionMeta, codexThreadSettings, codexTokenCount, codexTurnContext, codexUsage, codexUsageRecord,
-  codexNoUsage, agyGeneration, antigravityRoot,
+  codexNoUsage, agyGeneration, antigravityRoot, scratch, ccSession, ccTurn, traceLine, writeTrace, TRACE_PATH,
 } from "./helpers.js";
 
 // The registry's payoff: a single check runs against a hand-built context, with
@@ -178,8 +178,9 @@ test("dedupe regression: a changed cache-creation total with the same TTL counte
 
 // --- checks as a registry (plan 006 Move 3) --------------------------------
 
-test("CHECK_NAMES lists the 29 checks in order", () => {
-  assert.equal(CHECK_NAMES.length, 29);
+test("CHECK_NAMES lists the 30 checks in order", () => {
+  assert.equal(CHECK_NAMES.length, 30);
+  assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("reads recorded") + 1], "unit traces");
   assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("data dir") + 1], "installation");
   assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("opencode reconciliation") + 1], "junie sessions");
   assert.equal(CHECK_NAMES[CHECK_NAMES.indexOf("junie sessions") + 1], "codex sessions");
@@ -1215,3 +1216,79 @@ test("check 'extra homes': an Antigravity database outside its home or unreadabl
   assert.equal(unreadable.ok, false);
   assert.ok(unreadable.detail.includes(`cannot read ${damaged.path}`), unreadable.detail);
 });
+
+// --- unit traces (unit 0022) --------------------------------------------------
+
+// A sandbox whose user and one extra home may hold a trace, with `units` enabled.
+function tracedSandbox(context) {
+  const sandbox = scratch();
+  context.after(sandbox.cleanup);
+  const box = join(sandbox.dir, "box");
+  mkdirSync(box);
+  sandbox.writeConfig({ features: { units: true }, homes: [{ home: box, project: "container" }] });
+  return { sandbox, box };
+}
+
+const unitTraces = (sandbox) => sandbox.run("doctor", "--only", "unit traces");
+
+test("unit traces: absent with units disabled", (context) => {
+  const { sandbox } = tracedSandbox(context);
+  sandbox.writeConfig({ features: { units: false } });
+  assert.doesNotMatch(unitTraces(sandbox).stdout, /unit traces/);
+});
+
+test("unit traces: passes without any trace and says so", (context) => {
+  const { sandbox } = tracedSandbox(context);
+  const result = unitTraces(sandbox);
+  assert.equal(result.code, 0, result.stdout);
+  assert.match(result.stdout, /\[ok {2}\] unit traces\n\s+no trace/);
+});
+
+test("unit traces: counts per trace the labels, those without stored usage and the lines left out", (context) => {
+  const { sandbox, box } = tracedSandbox(context);
+  sandbox.writeConfig({ sources: { "claude-code": { root: join(sandbox.home, ".claude", "projects") } } });
+  ccSession(sandbox.home, [ccTurn("req-1")]);
+  writeTrace(sandbox.home, [
+    traceLine(), traceLine({ session: "unknown-session", unit: "0099-secret" }), traceLine({ role: null }), "{half",
+  ]);
+  writeTrace(box, [traceLine({ unit: "u".repeat(501) })]);
+  assert.equal(sandbox.run("sync", "--no-ship").code, 0);
+  const result = unitTraces(sandbox);
+  assert.equal(result.code, 0, result.stdout);
+  assert.match(result.stdout, /user: 2 labels, 1 without stored usage, left out: 1 not of the contract's form, 1 no role/);
+  assert.match(result.stdout, /box: 0 labels, 0 without stored usage, left out: 1 outside the bounds/);
+  assert.doesNotMatch(result.stdout, /0099-secret|unknown-session|uuuu/);
+});
+
+for (const [name, over] of [["another version", { version: 2 }], ["an unknown harness", { harness: "copilot" }]]) {
+  test(`unit traces: fails on a line of ${name}, naming the trace`, (context) => {
+    const { sandbox, box } = tracedSandbox(context);
+    const path = writeTrace(box, [traceLine(over)]);
+    const result = unitTraces(sandbox);
+    assert.equal(result.code, 1);
+    assert.match(result.stdout, /\[FAIL\] unit traces/);
+    assert.ok(result.stdout.includes(path), result.stdout);
+  });
+}
+
+test("unit traces: fails on a trace that is refused, naming it", (context) => {
+  const { sandbox, box } = tracedSandbox(context);
+  const outside = writeTrace(sandbox.home, [traceLine()]);
+  const path = join(box, ...TRACE_PATH);
+  mkdirSync(join(path, ".."), { recursive: true });
+  symlinkSync(outside, path);
+  const result = unitTraces(sandbox);
+  assert.equal(result.code, 1);
+  assert.ok(result.stdout.includes(path), result.stdout);
+});
+
+test("unit traces: fails on a trace that cannot be read, naming it",
+  { skip: process.getuid?.() === 0 && "root reads any file" }, (context) => {
+    const { sandbox } = tracedSandbox(context);
+    const path = writeTrace(sandbox.home, [traceLine()]);
+    chmodSync(path, 0o000);
+    const result = unitTraces(sandbox);
+    chmodSync(path, 0o600);
+    assert.equal(result.code, 1);
+    assert.ok(result.stdout.includes(path), result.stdout);
+  });

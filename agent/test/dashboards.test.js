@@ -123,3 +123,66 @@ test("the files table groups by path and shows no project", () => {
   }
   assert.ok(!/ AS project\b/.test(sql));
 });
+
+// harness-units (unit 0022)
+
+const units = () => load("harness-units.json");
+const sqlOf = (dashboard, id) => queries(panel(dashboard, id))[0];
+
+test("harness-units has its uid, its four tables and its four variables with their defaults", () => {
+  const dashboard = units();
+  assert.equal(dashboard.uid, "harness-units");
+  assert.equal(dashboard.title, "Harness Units");
+  assert.deepEqual(dashboard.time, { from: "now-90d", to: "now" });
+  assert.deepEqual(dashboard.panels.map((candidate) => [candidate.id, candidate.type]),
+    [[1, "table"], [2, "table"], [3, "table"], [4, "table"]]);
+  const list = Object.fromEntries(dashboard.templating.list.map((candidate) => [candidate.name, candidate]));
+  assert.deepEqual(Object.keys(list), ["project", "role", "cost", "unit"]);
+  for (const name of ["project", "role"]) {
+    assert.equal(list[name].multi, true, name);
+    assert.equal(list[name].includeAll, true, name);
+    assert.deepEqual(list[name].current, { text: "All", value: "$__all" }, name);
+  }
+  assert.equal(list.role.allValue, "SELECT DISTINCT role FROM usage_label");
+  assert.equal(list.cost.multi, false);
+  assert.deepEqual(list.cost.current, { text: "list price", value: "list price" });
+  assert.match(list.cost.query, /usage_scenario/);
+  assert.equal(list.unit.multi, false);
+  assert.equal(list.unit.includeAll, false);
+  assert.match(list.unit.query, /__value/);
+  for (const variable of Object.values(list)) assert.equal(variable.refresh, 1, variable.name);
+});
+
+test("harness-units: every table reads the selected price, and the roles and the unit narrow where they should", () => {
+  const dashboard = units();
+  for (const candidate of dashboard.panels) {
+    for (const sql of queries(candidate)) {
+      assert.ok(sql.includes("price = ${cost:sqlstring}"), `panel ${candidate.id} lacks the price`);
+      assert.equal(sql.includes("IN ($role)"), candidate.id !== 4, `panel ${candidate.id} and the roles`);
+    }
+  }
+  for (const id of [2, 3]) {
+    assert.ok(sqlOf(dashboard, id).includes("unit_key = ${unit:sqlstring}"), `panel ${id} lacks the unit`);
+    assert.ok(!sqlOf(dashboard, id).includes("$__timeFilter"), `panel ${id} filters on the range`);
+  }
+  const first = sqlOf(dashboard, 1);
+  assert.ok(first.includes("IN ($project)"));
+  assert.equal(first.match(/\$__timeFilter/g).length, 1);
+  assert.match(first, /HAVING bool_or\(\$__timeFilter\(ts\)\)/);
+  const last = sqlOf(dashboard, 4);
+  assert.ok(last.includes("$__timeFilter(ts)") && last.includes("IN ($project)"));
+});
+
+test("harness-units: a cost without a price reads as no price, in every cost column", () => {
+  for (const candidate of units().panels) {
+    const columns = [...sqlOf(units(), candidate.id).matchAll(/AS "?((?:\w+ )?cost)"?/g)].map((match) => match[1]);
+    assert.ok(columns.length > 0, `panel ${candidate.id} has no cost`);
+    for (const column of columns) {
+      const override = candidate.fieldConfig.overrides.find((entry) => entry.matcher.options === column);
+      const properties = Object.fromEntries(override.properties.map((property) => [property.id, property.value]));
+      assert.equal(properties.unit, "currencyUSD", `panel ${candidate.id} ${column}`);
+      assert.deepEqual(properties.mappings,
+        [{ type: "special", options: { match: "null", result: { text: "no price" } } }]);
+    }
+  }
+});

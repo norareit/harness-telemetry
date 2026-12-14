@@ -35,8 +35,8 @@ test("featureEnabled refuses a name that is not an expected flag, whatever the f
   assert.equal(featureEnabled({ features: { readz: true, reads: true } }, "readz"), false);
 });
 
-test("the one list holds reads", () => {
-  assert.deepEqual(FEATURE_FLAGS, ["reads"]);
+test("the one list holds reads and units", () => {
+  assert.deepEqual(FEATURE_FLAGS, ["reads", "units"]);
 });
 
 test("checkFeatureFlags passes with every flag a boolean and lists the values", () => {
@@ -98,10 +98,10 @@ test("disabledReason names the key and the file", () => {
   assert.match(reason, /disabled/);
 });
 
-test("the example configuration passes the check with reads true, and comments features beside it", () => {
+test("the example configuration passes the check with reads true and units false, and comments both", () => {
   const path = join(dirname(fileURLToPath(import.meta.url)), "..", "config.example.json");
   const example = JSON.parse(readFileSync(path, "utf8"));
   assert.equal(checkFeatureFlags({ features: example.features, expected: FEATURE_FLAGS, path: PATH }).ok, true);
-  assert.deepEqual(example.features, { reads: true });
-  assert.ok("//features" in example);
+  assert.deepEqual(example.features, { reads: true, units: false });
+  assert.match(example["//features"].join(" "), /units: true/);
 });

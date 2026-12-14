@@ -123,3 +123,14 @@ test("reads with the flag enabled stays strict: a malformed first --since is a u
   context.after(sandbox.cleanup);
   assert.equal(sandbox.run("reads", "--since", "-bad", "--since", "2026-11-01").code, 2);
 });
+
+test("doctor fails the feature flags check, naming features.units, when the file does not set it", (context) => {
+  const sandbox = scratch();
+  context.after(sandbox.cleanup);
+  const config = JSON.parse(readFileSync(sandbox.configPath, "utf8"));
+  delete config.features.units;
+  writeFileSync(sandbox.configPath, JSON.stringify(config));
+  const result = sandbox.run("doctor", "--only", "feature flags");
+  assert.equal(result.code, 1);
+  assert.match(result.stdout, /features\.units is missing/);
+});
