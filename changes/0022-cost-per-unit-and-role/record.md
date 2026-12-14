@@ -241,5 +241,9 @@ timestamp: 2026-12-13T22:04:45Z
 - 2026-12-14T11:50:16Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed them in `cc96c2a`: the test
   of the query of `unitsSince` takes the shared adapter of `helpers.js`, and the tasks of `plan.md` name the test of a
   former device name. No code of the agent changed. On `cc96c2a` `npm test` in `agent/` passes 740
+- 2026-12-14T11:51:11Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `e8bb135` for merging as a
+  delta review from `09f6f4b`. Returned no findings. The findings file is
+  `.reviews/0022-cost-per-unit-and-role/review-2026-12-14T115055Z-openai-gpt-6.2-sol.md`. Did not verify Grafana
+  rendering or the reconciliation against a copy of the installation data.
 
 ## Amendments
