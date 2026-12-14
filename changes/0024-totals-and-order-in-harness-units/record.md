@@ -94,5 +94,14 @@ supersedes:
   source reviews `review-2026-12-14T134433Z-openai-gpt-6.3-astra.md`, `review-2026-12-14T134441Z-openai-gpt-6.2-sol.md`,
   `review-2026-12-14T134449Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T134510Z-openai-gpt-6.2-sol.md`. None was left
   out
+- 2026-12-14T13:49:20Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, made the check in Grafana that the
+  sandbox could not, on the host, on `a61684d`, in a throwaway Grafana 11.4.0 with a copy of the data of 2026-12-14, and
+  ticked it in the plan. Panels 2 and 3 show 14 rows and the total without scrolling, panel 1 shows 8 rows and panel 4
+  shows 7. With 21 and 28 rows in panels 2 and 3 the totals stay in view at the end of the scroll. They have the format
+  of their columns, `sessions` and `started` have none, and those of the selected unit equal its row in panel 1. A
+  scenario without any price shows `no price` in the rows and `$0` in the total, one that lacks some prices shows their
+  number, and a table without rows shows `No data`. No query failed. The unit has 13 and 12 rows in the real data, and
+  the copy was changed to reach the other numbers and the missing prices. The live installation was not touched and the
+  copies are removed
 
 ## Amendments

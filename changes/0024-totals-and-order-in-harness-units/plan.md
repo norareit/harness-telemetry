@@ -102,7 +102,7 @@ The documentation:
 - [x] The query of panel 2 runs on `server/postgres/init/01-schema.sql` in a throwaway Postgres, `postgres:17-alpine`,
   or
   where Docker is not available `@electric-sql/pglite` installed outside the repository, and gives the order of R1
-- [ ] In a throwaway Grafana, `grafana/grafana:11.4.0`, provisioned from `server/grafana/`, never the live installation:
+- [x] In a throwaway Grafana, `grafana/grafana:11.4.0`, provisioned from `server/grafana/`, never the live installation:
   panels 2 and 3 show 14 rows and the total without scrolling, panel 1 shows 8 and panel 4 shows 6; the totals stay in
   view while a longer table scrolls, and have the format of their columns; `sessions` and `started` have none; a table
   without rows shows `No data`; a scenario without any price shows `no price` in the rows and `$0` in the total. Where
