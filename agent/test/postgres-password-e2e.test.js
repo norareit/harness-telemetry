@@ -31,8 +31,9 @@ async function device(context, mode) {
   const file = join(area.dir, "postgres-password");
   writeFileSync(file, `${PASSWORD}\n`);
   chmodSync(file, mode);
+  const dsn = `postgres://harness:${OLD_PASSWORD}@127.0.0.1:${server.port}/harness?sslmode=disable`;
   area.writeConfig({
-    postgres: { dsn: `postgres://harness:${OLD_PASSWORD}@127.0.0.1:${server.port}/harness?sslmode=disable`, passwordFile: file },
+    postgres: { dsn, passwordFile: file },
     features: { reads: true, units: true },
   });
   area.writeTranscript([ccTurn("req-1")]);
