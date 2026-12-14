@@ -2,7 +2,7 @@
 
 import { test, after, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, rmSync, unlinkSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -232,6 +232,12 @@ test("a home newly recorded is archived, also over the hash of an earlier releas
   const db = new DatabaseSync(join(area.dataDir, "state.sqlite"));
   db.exec("UPDATE archived SET hash = 'a-hash-of-the-whole-payload'");
   db.close();
+  // As that release wrote them: a line with the home would bring it back whatever the sync appends.
+  const events = join(area.dataDir, "events");
+  for (const name of readdirSync(events)) {
+    const lines = readFileSync(join(events, name), "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    writeFileSync(join(events, name), lines.map(({ home, ...rest }) => `${JSON.stringify(rest)}\n`).join(""));
+  }
   await sync();
   for (const suffix of ["", "-wal", "-shm"]) rmSync(join(area.dataDir, `state.sqlite${suffix}`), { force: true });
   const store = new LocalStore();

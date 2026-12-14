@@ -28,7 +28,7 @@ test("a sync ships usage and labels, and units prints each unit with what it use
 
   const synced = run("sync");
   assert.match(synced, /labels stored new=3 unchanged=0/);
-  assert.match(synced, /3 events \+ 3 scenario rows \+ 0 reads \+ 3 labels \+ 0 homes upserted/);
+  assert.match(synced, /3 events \+ 3 scenario rows \+ 0 reads \+ 3 labels upserted/);
 
   const document = JSON.parse(run("units", "--since", "2026-12-01"));
   assert.deepEqual(document.units.map((unit) => [unit.project, unit.unit, unit.tokens]),
