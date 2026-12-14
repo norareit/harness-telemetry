@@ -29,7 +29,7 @@ import {
 } from "./sources/opencode.js";
 import { DatabaseSync } from "node:sqlite";
 import { scanRecord } from "./sources/claude-code-reads.js";
-import { readKey } from "./record.js";
+import { readKey, labelKey } from "./record.js";
 import { parseRecord, providerOf, listTranscripts, countHomeEvents } from "./sources/claude-code.js";
 import {
   listSessions,
@@ -339,14 +339,16 @@ async function reportTrace(trace, options, withUsage) {
   const { state, labels, leftOut } = read;
   if (state === "absent") return null;
   if (state === "refused") return { ok: false, line: notInHome(trace.path) };
-  const unmatched = labels.filter(({ home, harness, session_id }) =>
+  // A line written twice, or two that differ in nothing a label holds, are one label.
+  const distinct = [...new Map(labels.map((label) => [labelKey(label), label])).values()];
+  const unmatched = distinct.filter(({ home, harness, session_id }) =>
     !withUsage.has(JSON.stringify([home, harness, session_id]))).length;
   const reasons = Object.entries(leftOut).map(([reason, count]) => `${count} ${reason}`).join(", ");
   const unknown = Boolean(leftOut[LEFT_OUT.version] || leftOut[LEFT_OUT.harness]);
   return {
     ok: !unknown,
     line:
-      `${tildify(trace.home)}: ${labels.length} labels, ${unmatched} without stored usage` +
+      `${tildify(trace.home)}: ${distinct.length} labels, ${unmatched} without stored usage` +
       (reasons ? `, left out: ${reasons}` : "") +
       (unknown ? ` in ${trace.path}` : ""),
   };

@@ -530,9 +530,7 @@ test("a backfill updates the events stored before under their keys, and adds non
     model: "gemini-4-hydrogen", agent: null, project: "/work", git_branch: null, is_sidechain: false,
     run: session_id, role: null, input_tokens: 3511, output_tokens: 200, reasoning_tokens: 700,
     cache_read_tokens: 83321, cache_write_5m_tokens: 0, cache_write_1h_tokens: 0, billing: "free",
-    priced_by: "override", priced_at: "2026-12-01T00:00:00.000Z", cost_usd: 0,
-    // With a home, as unit 0022 records it: without one the backfill would change all three by adding it.
-    home: work.home, ...over,
+    priced_by: "override", priced_at: "2026-12-01T00:00:00.000Z", cost_usd: 0, ...over,
   });
   // A valuation no table here would give, to see that it is kept.
   const valuation = {

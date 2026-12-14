@@ -19,6 +19,9 @@ const HARNESSES = {
   junie: "junie",
 };
 
+// The fields the contract names, in its order.
+const FIELDS = ["version", "time", "project", "unit", "variant", "role", "author", "harness", "session"];
+
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 // Postgres refuses a NUL, and a lone surrogate would arrive there as another text.
@@ -33,8 +36,16 @@ function isTime(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString() === value.replace("Z", ".000Z");
 }
 
+const isDirectoryName = (value) => isFilled(value) && !value.includes("/") && value !== "." && value !== "..";
+
+function inContractOrder(line) {
+  const places = Object.keys(line).map((key) => FIELDS.indexOf(key)).filter((place) => place !== -1);
+  return places.every((place, index) => index === 0 || places[index - 1] < place);
+}
+
 const hasForm = (line) =>
-  isTime(line.time) && isText(line.project) && isAbsolute(line.project) && isFilled(line.unit) &&
+  inContractOrder(line) &&
+  isTime(line.time) && isText(line.project) && isAbsolute(line.project) && isDirectoryName(line.unit) &&
   isFilled(line.session) && isFilled(line.author) && isFilledOrNull(line.variant) && isFilledOrNull(line.role);
 
 function parseObject(text) {

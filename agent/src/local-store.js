@@ -203,6 +203,37 @@ export class LocalStore {
   }
 
   /**
+   * Record the home of a stored event (unit 0022), given as that event with it. A shipped event is not queued again as
+   * a whole, only its home: Postgres may hold newer values of it than this store. The line is appended whatever hash
+   * the archive holds, one of an earlier release too, so that restore-archive brings the home back.
+   */
+  recordHome(event) {
+    const ev = makeEvent(event);
+    const key = eventKey(ev);
+    const { synced } = this.db.prepare("SELECT synced FROM outbox WHERE pk = ?").get(key);
+    this.db.prepare("UPDATE outbox SET payload = ? WHERE pk = ?")
+      .run(JSON.stringify(this.archive.orderFields(ev)), key);
+    if (synced) this.db.prepare("INSERT INTO outbox_home (pk) VALUES (?) ON CONFLICT(pk) DO NOTHING").run(key);
+    this.archive.append(ev);
+    this.#stampArchived("archived", key, this.archive.sourceHash(ev));
+  }
+
+  /** The homes to ship on their own, each with the key of its event. */
+  unsyncedHomes() {
+    const sql = `SELECT o.pk, o.harness, json_extract(o.payload,'$.session_id') AS session_id,
+        json_extract(o.payload,'$.message_id') AS message_id, json_extract(o.payload,'$.home') AS home
+      FROM outbox_home h JOIN outbox o ON o.pk = h.pk`;
+    return this.db.prepare(sql).all();
+  }
+
+  markHomesSynced(pks) {
+    const stmt = this.db.prepare("DELETE FROM outbox_home WHERE pk = ?");
+    this.transaction(() => {
+      for (const pk of pks) stmt.run(pk);
+    });
+  }
+
+  /**
    * Append the record to its archive when its SOURCE data is new or changed,
    * and stamp its hash in `table` (`archived`, one table per record kind).
    */
@@ -223,14 +254,16 @@ export class LocalStore {
     }
 
     if (shouldAppend) archive.append(record);
-    if (!prevArchived || prevArchived.hash !== srcHash) {
-      this.db
-        .prepare(
-          `INSERT INTO ${table} (pk, hash) VALUES (?, ?)
-           ON CONFLICT(pk) DO UPDATE SET hash = excluded.hash`,
-        )
-        .run(key, srcHash);
-    }
+    if (!prevArchived || prevArchived.hash !== srcHash) this.#stampArchived(table, key, srcHash);
+  }
+
+  #stampArchived(table, key, hash) {
+    this.db
+      .prepare(
+        `INSERT INTO ${table} (pk, hash) VALUES (?, ?)
+         ON CONFLICT(pk) DO UPDATE SET hash = excluded.hash`,
+      )
+      .run(key, hash);
   }
 
   // --- reads (feature 0012) ---------------------------------------------------
@@ -282,37 +315,38 @@ export class LocalStore {
   // --- labels (unit 0022) -----------------------------------------------------
 
   /**
-   * Store one label and append it to its day's file under labels/, unless it is stored already, by either of its
-   * keys. A stored label never changes. Returns 'new' or 'unchanged'.
+   * Store one label, unless its line was taken before or a label with its key is stored. A stored label never changes.
+   * A line not taken before is appended to its day's file under labels/, also where it gives no label of its own: the
+   * archive then keeps it from giving one later. Returns 'new' or 'unchanged'.
    */
   recordLabel(partial) {
     const label = makeLabel(partial);
-    if (!this.#insertLabel(label)) return "unchanged";
+    if (!this.#takeLine(label)) return "unchanged";
     this.labelsArchive.append(label);
-    return "new";
+    return this.#insertLabel(label) ? "new" : "unchanged";
+  }
+
+  // Whether the line of this label was not taken before.
+  #takeLine(label) {
+    const sql = "INSERT INTO outbox_label_line (line_key) VALUES (?) ON CONFLICT(line_key) DO NOTHING";
+    return this.db.prepare(sql).run(labelLineKey(label)).changes === 1;
   }
 
   // Whether the label was inserted into the outbox.
   #insertLabel(label) {
-    const key = labelKey(label);
-    const lineKey = labelLineKey(label);
-    if (this.db.prepare("SELECT 1 AS x FROM outbox_label WHERE pk = ? OR line_key = ?").get(key, lineKey)) {
-      return false;
-    }
-    this.db
+    return this.db
       .prepare(
-        `INSERT INTO outbox_label (pk, line_key, harness, device, day, ts, payload, synced, first_seen)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 0, strftime('%s','now'))`,
+        `INSERT INTO outbox_label (pk, harness, device, day, ts, payload, synced, first_seen)
+         VALUES (?, ?, ?, ?, ?, ?, 0, strftime('%s','now')) ON CONFLICT(pk) DO NOTHING`,
       )
-      .run(key, lineKey, label.harness, label.device, labelDay(label), label.ts,
-        JSON.stringify(this.labelsArchive.orderFields(label)));
-    return true;
+      .run(labelKey(label), label.harness, label.device, labelDay(label), label.ts,
+        JSON.stringify(this.labelsArchive.orderFields(label))).changes === 1;
   }
 
-  unsyncedLabels(limit = 100000) {
+  unsyncedLabels() {
     return this.db
-      .prepare("SELECT pk, payload FROM outbox_label WHERE synced = 0 ORDER BY ts LIMIT ?")
-      .all(limit)
+      .prepare("SELECT pk, payload FROM outbox_label WHERE synced = 0 ORDER BY ts")
+      .all()
       .map((row) => ({ pk: row.pk, label: JSON.parse(row.payload) }));
   }
 
@@ -557,9 +591,13 @@ export class LocalStore {
     const { lastByKey, unreadable, files } = this.labelsArchive.readAll();
     let restored = 0;
     this.transaction(() => {
-      for (const label of lastByKey.values()) if (this.#insertLabel(label)) restored++;
+      for (const label of lastByKey.values()) {
+        this.#takeLine(label);
+        if (this.#insertLabel(label)) restored++;
+      }
     });
-    return { files, labels: lastByKey.size, restored, present: lastByKey.size - restored, unreadable };
+    const labels = new Set([...lastByKey.values()].map(labelKey)).size;
+    return { files, labels, restored, present: labels - restored, unreadable };
   }
 
   // The reads of reads/, restored like the events: an existing row is never
@@ -714,7 +752,6 @@ function migrate(db) {
     -- Labels (unit 0022). A stored one never changes, so they need no table of archive hashes.
     CREATE TABLE IF NOT EXISTS outbox_label (
       pk         TEXT PRIMARY KEY,
-      line_key   TEXT NOT NULL,
       harness    TEXT NOT NULL,
       device     TEXT NOT NULL,
       day        TEXT NOT NULL,
@@ -724,7 +761,14 @@ function migrate(db) {
       first_seen INTEGER NOT NULL,
       synced_at  INTEGER
     );
-    CREATE INDEX IF NOT EXISTS outbox_label_line ON outbox_label (line_key);
+    -- The trace lines taken, several of which may give the label of one key.
+    CREATE TABLE IF NOT EXISTS outbox_label_line (
+      line_key TEXT PRIMARY KEY
+    );
+    -- Shipped events whose home was recorded afterwards, to be shipped alone (unit 0022).
+    CREATE TABLE IF NOT EXISTS outbox_home (
+      pk TEXT PRIMARY KEY
+    );
     CREATE INDEX IF NOT EXISTS outbox_label_unsynced ON outbox_label (synced, ts);
   `);
 }

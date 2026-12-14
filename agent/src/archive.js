@@ -1,4 +1,4 @@
-// The JSONL archive — events/, reads/ and labels/, each YYYY-MM-DD.jsonl with one canonical record per line,
+// The JSONL archive: events/, reads/ and labels/, each YYYY-MM-DD.jsonl with one canonical record per line,
 // jq-friendly. Given that Claude Code prunes its own transcripts after ~30 days,
 // this is the only durable history past that window, so it is written on every
 // sync regardless of whether Postgres is reachable.

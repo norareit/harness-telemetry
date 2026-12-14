@@ -67,7 +67,16 @@
         "defaults": {},
         "overrides": [
           {"matcher": {"id": "byName", "options": "tokens"}, "properties": [{"id": "unit", "value": "short"}]},
-          {"matcher": {"id": "byName", "options": "cost"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "mappings", "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]}]}
+          {
+            "matcher": {"id": "byName", "options": "cost"},
+            "properties": [
+              {"id": "unit", "value": "currencyUSD"},
+              {
+                "id": "mappings",
+                "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]
+              }
+            ]
+          }
         ]
       },
       "options": {},
@@ -91,7 +100,16 @@
         "defaults": {},
         "overrides": [
           {"matcher": {"id": "byName", "options": "tokens"}, "properties": [{"id": "unit", "value": "short"}]},
-          {"matcher": {"id": "byName", "options": "cost"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "mappings", "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]}]}
+          {
+            "matcher": {"id": "byName", "options": "cost"},
+            "properties": [
+              {"id": "unit", "value": "currencyUSD"},
+              {
+                "id": "mappings",
+                "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]
+              }
+            ]
+          }
         ]
       },
       "options": {},
@@ -115,7 +133,16 @@
         "defaults": {},
         "overrides": [
           {"matcher": {"id": "byName", "options": "tokens"}, "properties": [{"id": "unit", "value": "short"}]},
-          {"matcher": {"id": "byName", "options": "cost"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "mappings", "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]}]}
+          {
+            "matcher": {"id": "byName", "options": "cost"},
+            "properties": [
+              {"id": "unit", "value": "currencyUSD"},
+              {
+                "id": "mappings",
+                "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]
+              }
+            ]
+          }
         ]
       },
       "options": {},
@@ -139,9 +166,32 @@
         "defaults": {},
         "overrides": [
           {"matcher": {"id": "byName", "options": "unit tokens"}, "properties": [{"id": "unit", "value": "short"}]},
-          {"matcher": {"id": "byName", "options": "unattributed tokens"}, "properties": [{"id": "unit", "value": "short"}]},
-          {"matcher": {"id": "byName", "options": "unit cost"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "mappings", "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]}]},
-          {"matcher": {"id": "byName", "options": "unattributed cost"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "mappings", "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]}]}
+          {
+            "matcher": {"id": "byName", "options": "unattributed tokens"},
+            "properties": [
+              {"id": "unit", "value": "short"}
+            ]
+          },
+          {
+            "matcher": {"id": "byName", "options": "unit cost"},
+            "properties": [
+              {"id": "unit", "value": "currencyUSD"},
+              {
+                "id": "mappings",
+                "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]
+              }
+            ]
+          },
+          {
+            "matcher": {"id": "byName", "options": "unattributed cost"},
+            "properties": [
+              {"id": "unit", "value": "currencyUSD"},
+              {
+                "id": "mappings",
+                "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]
+              }
+            ]
+          }
         ]
       },
       "options": {},

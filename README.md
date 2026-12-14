@@ -302,8 +302,10 @@ with 1, whatever `--since` holds and also without it, and it does not connect to
 With [AgentRite](https://github.com/norareit/agentrite), software is built in **units**, each with several agents in
 several roles, on several harnesses. The agent divides the stored usage among them, so that the `harness-units`
 dashboard and `harness-usage units` can say what each unit cost, per role, harness, model and session, in tokens and in
-dollars. All of it, but for the recording of the home of an event, needs `features.units` set to `true`, see
-[Feature flags](#feature-flags).
+dollars. With `features.units` set to `true`, a sync reads the traces and stores their labels, and the command and the
+check of `doctor` are there, see [Feature flags](#feature-flags). The home of an event is recorded and the schema and
+the
+dashboard are there whatever the flag says, and labels already queued are still shipped.
 
 It holds for sessions for which `agentrite log`, from AgentRite 9.5.0 on, wrote a line to the trace, on a device that
 runs this version, in your own home or in a home listed under [`homes`](#extra-homes).
@@ -321,7 +323,8 @@ of the home it runs in, `.local/state/agentrite/.session-trace/trace.jsonl`:
 (shown over two lines; in the file it is one). Each sync reads the trace of your home and of every home that `homes`
 resolves to, from its start. A home without a trace is no error. A line of `version` 1 with a role, a unit and a session
 of Claude Code (`claude`), OpenCode, Codex, Antigravity CLI (`agy`) or Junie gives one **label**. A line without a role,
-of another version, with another harness or not of this form gives none, and stops neither the sync nor the lines after
+of another version, with another harness or not of this form (the fields the contract names in the order above, and a
+unit that is one directory name) gives none, and stops neither the sync nor the lines after
 it. A field not named here is ignored, and a last line without a line feed waits for a later sync.
 
 A label holds the harness, the session, the time, the project, the unit, the variant, the role, and the device and home
@@ -356,6 +359,11 @@ sessions, also where `sources` points elsewhere, and that of the extra home othe
 `features.units` says. Events stored before this version get theirs at the first sync with the flag enabled, which reads
 every source once more and changes nothing else, as far as the harness still holds the session. An event whose home is
 not known is unattributed.
+
+A stored event keeps its home, and one stored without a home gets it from that first sync alone, which reads your own
+home before the extra ones. Where only a copy in an extra home still holds its session by then, it gets that home. For
+an
+event shipped before, only the home is sent to Postgres, so that values corrected there stay.
 
 ### `harness-usage units`
 
@@ -1111,7 +1119,7 @@ docker compose logs -f grafana
   `usage_run`) goes on the server before the `harness-runs` dashboard is loaded. Migration `006-add-unit-labels.sql`
   (the home of an event, the table `usage_label` and the views of [Units](#units)) goes on the server before a device
   runs this version, whether it enables `units` or not, and before the `harness-units` dashboard is loaded.
-* `grafana/grafana:11.4.0` — datasource and three dashboards, `harness-usage`, `harness-runs` and `harness-units`, are
+* `grafana/grafana:11.4.0`: datasource and three dashboards, `harness-usage`, `harness-runs` and `harness-units`, are
   provisioned from
   `grafana/provisioning/` and `grafana/dashboards/`, so it comes up populated. The top row's **Minutes since last ship,
   per device** stat (green/orange/red on 30/180 min)

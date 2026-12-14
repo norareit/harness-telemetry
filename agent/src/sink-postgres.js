@@ -233,6 +233,25 @@ export class PostgresSink {
   }
 
   /**
+   * Set the home of stored events (unit 0022), only where a row has none and without touching its other columns.
+   * These rows must be sent after the events still queued, one of which a home may belong to.
+   */
+  async upsertHomes(rows, { batchSize = 500 } = {}) {
+    for (const [home, ofHome] of Map.groupBy(rows, (row) => row.home)) {
+      for (let start = 0; start < ofHome.length; start += batchSize) {
+        const chunk = ofHome.slice(start, start + batchSize);
+        const keys = chunk.map((_, row) => `($${row * 3 + 2}, $${row * 3 + 3}, $${row * 3 + 4})`);
+        await this.pool.query(
+          `UPDATE usage_event SET home = $1
+           WHERE home IS NULL AND (harness, session_id, message_id) IN (VALUES ${keys.join(", ")})`,
+          [home, ...chunk.flatMap((row) => [row.harness, row.session_id, row.message_id])],
+        );
+      }
+    }
+    return rows.length;
+  }
+
+  /**
    * Upsert counterfactual scenario rows. Same idempotency contract as
    * `upsert`: PK is (harness, session_id, message_id, scenario), so replays
    * converge instead of duplicating.

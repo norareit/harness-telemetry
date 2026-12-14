@@ -228,16 +228,18 @@ async function cmdSync({ full }) {
   if (r.prunedScenarios?.length) {
     console.log(`  pruned de-configured scenarios: ${r.prunedScenarios.join(", ")}`);
   }
+  const homes = (count) => (count ? ` + ${count} homes` : "");
   if (r.shipError) {
     console.log(
       `  ship: FAILED (${r.shipError}); ${r.unsynced} events + ` +
-        `${r.unsyncedScenarios} scenario rows + ${r.unsyncedReads} reads + ${r.unsyncedLabels} labels queued locally`,
+        `${r.unsyncedScenarios} scenario rows + ${r.unsyncedReads} reads + ${r.unsyncedLabels} labels` +
+        `${homes(r.unsyncedHomes)} queued locally`,
     );
     process.exitCode = 3;
-  } else if (r.shipped || r.shippedScenarios || r.shippedReads || r.shippedLabels) {
+  } else if (r.shipped || r.shippedScenarios || r.shippedReads || r.shippedLabels || r.shippedHomes) {
     console.log(
       `  ship: ${r.shipped} events + ${r.shippedScenarios} scenario rows + ${r.shippedReads} reads + ` +
-        `${r.shippedLabels} labels upserted; backlog clear`,
+        `${r.shippedLabels} labels${homes(r.shippedHomes)} upserted; backlog clear`,
     );
   } else {
     console.log(`  ship: nothing to send`);

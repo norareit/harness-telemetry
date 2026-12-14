@@ -17,20 +17,25 @@ and `harness-usage units` read the same view, so they cannot disagree.
   the input in place of the project and sets both, which covers Junie, Codex and Antigravity. An event without a stamp
   stays without a home and is unattributed, never taken for the user's own. `home` comes from the configuration and
   never from what a file says
-* `ingestEvent` keeps the stored home and takes the one just read only where the stored event has none:
-  `stored?.home ?? raw.home`. Otherwise a sandbox that repeats the ids of a user's event would move that event into its
-  own home, where its labels apply
+* `ingestEvent` keeps the home of a stored event, also where it has none, as it keeps the project:
+  `stored ? stored.home : raw.home`. Otherwise a sandbox that repeats the ids of a user's event would move that event
+  into its own home, where its labels apply. Only the pass below, which reads the user's own home first, gives a stored
+  event a home
 * `sourceOf` in `archive.js` leaves out a field the kind names in `addedLater` while it is null, and `EVENT_KIND` names
   `home` there. Without it the hash of every event that stays without a home would change, and a `reprice` would append
   a line for it, which the README rules out
 
 **The events stored before this unit.** The first sync with `units` enabled makes one more pass over the sources, in a
 new module `event-homes.js`, after the ordinary extraction. It calls `extractAll` with `full: true` and a stand-in for
-the store that returns no cursor, no kv value and no stored event and keeps nothing written to it. `storedEvent` must
-return null there: OpenCode leaves out a remainder that equals the stored one. For each event whose stored one has no
-home, the pass stores the **stored** event with only `home` added. Reads, and events that are not stored, are ignored. A
-kv key `units:homes-recorded` is set when the pass has run to the end, and the pass is skipped, with the key set, when
-no stored event lacks a home.
+the store that returns no cursor and no kv value and keeps nothing written to it. For a stored event its `storedEvent`
+returns one that no computed remainder equals, and null otherwise: OpenCode leaves out a remainder that equals the
+stored one, and one without tokens of which none is stored. For each event whose stored one has no home,
+`LocalStore.recordHome` stores the **stored** event with only `home` added and appends its archive line, whatever hash
+the archive holds. Where the event was shipped, it stays shipped and its key is queued in `outbox_home`, and the sink
+sets `home` alone, where the row has none (`upsertHomes`), after the events, so that nothing corrected in Postgres is
+overwritten. Reads, and events that are not stored, are ignored. A kv key `units:homes-recorded` is set when the pass
+has
+run to the end, and the pass is skipped, with the key set, when no stored event lacks a home.
 
 Rejected: resetting the cursors, as the first sync of unit 0012 and the enabling of `reads` do. That is a backfill,
 which corrects token counts and prices again, and R7 allows neither.
@@ -42,7 +47,8 @@ which corrects token counts and prices again, and R7 allows neither.
   checks in this order: a JSON object that has a `version`, the version, the harness, the form of the other fields, the
   role. So an unknown harness is reported also on a line without a role. The form: `harness` a string; `time` as
   `YYYY-MM-DDTHH:MM:SSZ`, a time that exists; `project` an absolute path; `unit`, `session` and `author` strings that
-  are not empty; `variant` and `role` null or a string that is not empty; no string with a NUL or a lone surrogate,
+  are not empty, `unit` one directory name; `variant` and `role` null or a string that is not empty; the fields the
+  contract names in its order; no string with a NUL or a lone surrogate,
   which Postgres would refuse. A field not named is ignored. The harness maps `claude` to `claude-code`, `agy` to
   `antigravity`, and `opencode`, `codex` and `junie` to themselves, by own properties only
 * `traces.js`: `tracesOf(config)` gives the user's own trace first and then one per directory of
@@ -70,13 +76,14 @@ as the line has it.
 
 * `labelKey` is the SHA-256 in hex of the JSON array of `device`, `home`, `harness`, `session_id`, `ts`, `project`,
   `unit`, `variant` and `role`. A hash, since a key over those texts could pass the limit of a Postgres index
-* A second key, `lineKey`, is the JSON array of the same fields with `logged_project` in place of `project`.
-  `recordLabel` stores a label only when neither key is stored. So a line read again after its repository was renamed,
-  or after the `project` of a `homes` entry changed, gives no second label: a label keeps the project it was first
-  stored with, as an event does
-* A stored label never changes. So `state.sqlite` gets one table, `outbox_label`, with the columns of `outbox_read` and
-  an indexed `line_key`, and needs no table of archive hashes. A new label is appended to `labels/YYYY-MM-DD.jsonl`, by
-  the day of its time, in the transaction that stores it
+* A second key, `lineKey`, is the JSON array of the same fields with `logged_project` in place of `project`. Every line
+  key taken is kept, in the table `outbox_label_line`, also that of a line whose `labelKey` is stored already.
+  `recordLabel` takes a line only once, and stores its label only when the `labelKey` is not stored. So a line read
+  again after its repository was renamed, or after the `project` of a `homes` entry changed, gives no second label: a
+  label keeps the project it was first stored with, as an event does
+* A stored label never changes. So `state.sqlite` gets `outbox_label`, with the columns of `outbox_read`, and needs no
+  table of archive hashes. Each line taken is appended to `labels/YYYY-MM-DD.jsonl`, by the day of its time, and the
+  archive is keyed by `lineKey`, so that a restore brings every line key back
 * `restore-archive` inserts the labels that are missing, and `compact-archive` folds `labels/` too. Both print a line
   for labels as they do for reads
 * Postgres gets `usage_label`, with `label_key` as its primary key, the fields above, and `synced_at`. The sink inserts
@@ -214,7 +221,8 @@ The cost is `sum(cost_usd)`. The cost columns have the unit `currencyUSD` and a 
 ### `doctor` (R13)
 
 A check `unit traces` after `reads recorded`, absent with the flag disabled. It reads each trace with `readTrace`, as
-the sync does. Per trace that is there it gives the home, the number of labels, how many name a session without stored
+the sync does. Per trace that is there it gives the home, the number of distinct labels, how many name a session without
+stored
 usage from that home, and the lines left out per reason. It fails, naming the trace, for one that is refused or cannot
 be read, and for one with a line of `another version` or an `unknown harness`. Lines left out for the other reasons do
 not fail it. Without any trace it passes and says so. Nothing a line holds is printed. `LocalStore.sessionsWithUsage()`
@@ -243,7 +251,8 @@ column `home`.
   `units-sync.test.js`, `units-contract.test.js`: new
 - `agent/test/schema-parity.test.js`, `dashboards.test.js`, `features.test.js`, `features-cli.test.js`,
   `doctor.test.js`, `reads-contract.test.js`: extended
-- `agent/test/antigravity.test.js`: the stored events of one backfill test hold a home
+- `agent/test/sink-units.test.js`, `units-e2e.test.js`, `fixtures/sqlite-postgres.js`: new, for the review of
+  `8c703d6`
 - `README.md`
 
 ## Tasks

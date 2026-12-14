@@ -34,19 +34,21 @@ export const READS_MISSED_KEY = "features:reads:missed";
 // watermark. doctor reads it back and diffs against now().
 const nowEpoch = () => Math.floor(Date.now() / 1000);
 
-// The labels of every trace (unit 0022). One that is refused or cannot be read is passed over, and doctor's "unit
-// traces" check names it.
-async function labelsOfTraces(config) {
+// Store the labels of every trace (unit 0022), each trace in a transaction of its own, and count them into `counts`.
+// A trace that is refused or cannot be read is passed over, and doctor's "unit traces" check names it.
+async function storeLabels({ store, config, counts }) {
   const options = { device: config.device, detectRoot: config.project?.detectRoot !== false };
-  const labels = [];
   for (const trace of tracesOf(config)) {
+    let labels;
     try {
-      labels.push(...(await readTrace(trace, options)).labels);
+      ({ labels } = await readTrace(trace, options));
     } catch {
-      // Left for the next sync.
+      continue; // Left for the next sync.
     }
+    store.transaction(() => {
+      for (const label of labels) counts[store.recordLabel(label)]++;
+    });
   }
-  return labels;
 }
 
 /**
@@ -75,6 +77,8 @@ export async function runSync({ full = false, noShip = false } = {}) {
     labels: { new: 0, unchanged: 0 }, // unit 0022
     shippedLabels: 0,
     unsyncedLabels: 0,
+    shippedHomes: 0,
+    unsyncedHomes: 0,
     frozen: 0, // re-extracted events whose stored valuation was reused
     scenariosInvalidated: 0, // events whose tokens changed, dropping stale scenarios
     unpriced: new Set(),
@@ -161,10 +165,7 @@ export async function runSync({ full = false, noShip = false } = {}) {
       if (store.getKV(HOMES_KEY) === null) {
         await store.transactionAsync(() => recordEventHomes({ store, config }));
       }
-      const labels = await labelsOfTraces(config);
-      store.transaction(() => {
-        for (const label of labels) report.labels[store.recordLabel(label)]++;
-      });
+      await storeLabels({ store, config, counts: report.labels });
     }
 
     // Liveness stamp (plans/007). The agent ran to the end of extraction —
@@ -231,12 +232,14 @@ export async function runSync({ full = false, noShip = false } = {}) {
     const pendingScenarios = store.unsyncedScenarios();
     const pendingReads = store.unsyncedReads();
     const pendingLabels = store.unsyncedLabels();
+    const pendingHomes = store.unsyncedHomes();
     report.unsynced = pending.length;
     report.unsyncedScenarios = pendingScenarios.length;
     report.unsyncedReads = pendingReads.length;
     report.unsyncedLabels = pendingLabels.length;
+    report.unsyncedHomes = pendingHomes.length;
 
-    const haveWork = pending.length || pendingScenarios.length || pendingReads.length || pendingLabels.length;
+    const haveWork = [pending, pendingScenarios, pendingReads, pendingLabels, pendingHomes].some((list) => list.length);
     if (!noShip && haveWork && config.postgres.dsn) {
       let sink;
       try {
@@ -247,6 +250,13 @@ export async function runSync({ full = false, noShip = false } = {}) {
           store.markSynced(pending.map((p) => p.pk));
           report.shipped = pending.length;
           report.unsynced = 0;
+        }
+        // After the events, whose rows they complete.
+        if (pendingHomes.length) {
+          await sink.upsertHomes(pendingHomes.map(({ pk, ...row }) => row));
+          store.markHomesSynced(pendingHomes.map((entry) => entry.pk));
+          report.shippedHomes = pendingHomes.length;
+          report.unsyncedHomes = 0;
         }
         if (pendingScenarios.length) {
           await sink.upsertScenarios(pendingScenarios.map((p) => p.row));

@@ -295,7 +295,7 @@ export const LABEL_KIND = {
   fieldOrder: LABEL_FIELD_ORDER,
   derived: new Set(),
   make: makeLabel,
-  key: labelKey,
+  key: labelLineKey,
   day: labelDay,
 };
 

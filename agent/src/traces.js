@@ -1,7 +1,7 @@
 // The session traces the agent reads (unit 0022): that of the user's own home and that of every extra home, and the
 // labels each gives. A trace of an extra home is untrusted, under the rules for such a home's files (homes.js).
 
-import nodeFs, { lstatSync, statSync } from "node:fs";
+import nodeFs, { closeSync, lstatSync, openSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { expandHomes, fileInHome, realOrSame, wellFormedUnitLabel } from "./homes.js";
@@ -24,10 +24,10 @@ export function tracesOf(config) {
   return [{ home: own, path: join(homedir(), ...TRACE), project: null, own: true }, ...extra];
 }
 
-// Whether there is something at the path. Any failure but its absence is one to read it.
-function isThere(path, stat) {
+// Whether there is something at the path, a link to nothing too. Any failure but its absence is one to read it.
+function isThere(path) {
   try {
-    stat(path);
+    lstatSync(path);
     return true;
   } catch (error) {
     if (error.code === "ENOENT" || error.code === "ENOTDIR") return false;
@@ -37,10 +37,9 @@ function isThere(path, stat) {
 
 // `absent`, `refused` or `read`, by what is at the trace's path before it is opened.
 function stateOf(trace) {
-  if (!isThere(trace.path, lstatSync)) return "absent";
+  if (!isThere(trace.path)) return "absent";
   if (!trace.own) return fileInHome(trace.home, trace.path) ? "read" : "refused";
-  // The user's own may be a link, to nothing too.
-  if (!isThere(trace.path, statSync)) return "absent";
+  // The user's own may be a link. One to nothing is there and cannot be read, so its stat throws.
   // A FIFO would block the sync when opened.
   if (!statSync(trace.path).isFile()) throw new Error(`not a regular file: ${trace.path}`);
   return "read";
@@ -71,6 +70,8 @@ export async function readTrace(trace, { device, detectRoot }) {
   const state = stateOf(trace);
   const result = { state, labels: [], leftOut: {} };
   if (state !== "read") return result;
+  // An empty file is not opened by the line reader, and one that cannot be read must throw too.
+  closeSync(openSync(trace.path, "r"));
   const leave = (reason) => (result.leftOut[reason] = (result.leftOut[reason] ?? 0) + 1);
   for await (const { line: text, complete } of readAppendedLines({ store: NO_CURSORS, path: trace.path, full: true })) {
     if (!complete) continue;

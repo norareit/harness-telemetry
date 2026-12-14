@@ -43,7 +43,10 @@ test("usage_scenario columns == SCENARIO_COLUMNS ∪ {synced_at}", () => {
 
 test("every column the migrations add exists in the fresh-install schema", () => {
   const present = new Set([...columnsOf(schema, "usage_event"), ...columnsOf(schema, "usage_scenario")]);
-  for (const file of ["001-add-rates.sql", "002-add-priced-at.sql", "003-add-run-and-role.sql", "006-add-unit-labels.sql"]) {
+  const migrations = [
+    "001-add-rates.sql", "002-add-priced-at.sql", "003-add-run-and-role.sql", "006-add-unit-labels.sql",
+  ];
+  for (const file of migrations) {
     const sql = readFileSync(join(PG, "migrations", file), "utf8");
     for (const m of sql.matchAll(/ADD COLUMN IF NOT EXISTS\s+(\w+)/g)) {
       assert.ok(present.has(m[1]), `${file} adds ${m[1]} but 01-schema.sql lacks it`);
