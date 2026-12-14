@@ -162,7 +162,7 @@ test("harness-units: every table reads the selected price, and the roles and the
     }
   }
   for (const id of [2, 3]) {
-    assert.ok(sqlOf(dashboard, id).includes("unit_key = ${unit:sqlstring}"), `panel ${id} lacks the unit`);
+    assert.ok(sqlOf(dashboard, id).includes("= ${unit:sqlstring}"), `panel ${id} lacks the unit`);
     assert.ok(!sqlOf(dashboard, id).includes("$__timeFilter"), `panel ${id} filters on the range`);
   }
   const first = sqlOf(dashboard, 1);
@@ -171,6 +171,18 @@ test("harness-units: every table reads the selected price, and the roles and the
   assert.match(first, /HAVING bool_or\(\$__timeFilter\(ts\)\)/);
   const last = sqlOf(dashboard, 4);
   assert.ok(last.includes("$__timeFilter(ts)") && last.includes("IN ($project)"));
+});
+
+// Grafana's `sqlstring` puts a backslash before a double quote, and `unit_key` is JSON, so the key itself never matched.
+test("harness-units: a unit is selected by a value that Grafana does not change", () => {
+  const dashboard = units();
+  const { query } = dashboard.templating.list.find((candidate) => candidate.name === "unit");
+  assert.match(query, /^SELECT md5\(unit_key\) AS __value,/);
+  for (const id of [2, 3]) {
+    const compared = [...sqlOf(dashboard, id).matchAll(/(\S+) = \$\{unit:sqlstring\}/g)].map((match) => match[1]);
+    assert.ok(compared.length > 0, `panel ${id} lacks the unit`);
+    for (const value of compared) assert.match(value, /^md5\((a\.)?unit_key\)$/, `panel ${id}`);
+  }
 });
 
 test("harness-units: a cost without a price reads as no price, in every cost column", () => {

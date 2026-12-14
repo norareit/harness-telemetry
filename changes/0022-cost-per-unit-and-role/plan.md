@@ -186,8 +186,10 @@ provisioning. Variables, all queries on `harness-pg` with `refresh: 1`:
 
 `role` has the `allValue` `SELECT DISTINCT role FROM usage_label`, which Grafana inserts as it is into
 `unit_role IN ($role)`. Without it, All over no labels gives `IN ()`, an error on every device without AgentRite. The
-`__value` of `unit` is `unit_key`, and its `__text` is project, unit and variant joined by ` · `. The key is the value,
-since names from a sandbox could make two joined texts equal.
+`__value` of `unit` is `md5(unit_key)`, and its `__text` is project, unit and variant joined by ` · `. The value is of
+the
+key, since names from a sandbox could make two joined texts equal, and it is a hash, since `sqlstring` puts a backslash
+before the double quotes of the key, which then equals no row.
 
 Four tables, each reading `usage_attributed_price` with `price = ${cost:sqlstring}`:
 
@@ -195,8 +197,8 @@ Four tables, each reading `usage_attributed_price` with `price = ${cost:sqlstrin
    project, unit, `COALESCE(variant, '(none)')`, `count(DISTINCT (harness, session_id))`, tokens, cost and events
    without price. The range is only in `HAVING bool_or($__timeFilter(ts))`, so the figures are of the whole unit. The
    unit used last comes first
-2. **Selected unit, per role, harness and model** (R10): `unit_key = ${unit:sqlstring}` and `unit_role IN ($role)`, no
-   range
+2. **Selected unit, per role, harness and model** (R10): `md5(unit_key) = ${unit:sqlstring}` and `unit_role IN ($role)`,
+   no range
 3. **Selected unit, per session and role** (R10): the same filters, with harness, models, session id, the time of the
    first usage, role, tokens, cost and events without price. The models and the time are of the session's usage for the
    unit in every role, so they come from a subquery per `(harness, session_id)` before the filter on the role. The
@@ -205,7 +207,8 @@ Four tables, each reading `usage_attributed_price` with `price = ${cost:sqlstrin
    cost and events without price of each part by `FILTER (WHERE unit_key IS NOT NULL)` and `IS NULL`. It has no `$role`.
    A part without any event has tokens 0 and cost 0, by a `CASE` on its count, so that it does not read as unpriced
 
-The cost is `sum(cost_usd)`. The cost columns have the unit `currencyUSD` and a value mapping of null to `no price`.
+The columns of the unit in the first table and of the session in the third are wide enough for their values. The cost is
+`sum(cost_usd)`. The cost columns have the unit `currencyUSD` and a value mapping of null to `no price`.
 
 ### `harness-usage units` (R18)
 
@@ -329,6 +332,9 @@ test in process sets `HOME` to a scratch directory before it imports the agent.
   every target holds `price = ${cost:sqlstring}`; panels 1 to 3 hold `IN ($role)` and panel 4 does not; panels 2 and 3
   hold `${unit:sqlstring}` and no time filter; panel 1 has the time filter only in `HAVING`; the `allValue` of `role`;
   the mapping of null on every cost column (R8, R9, R10, R11, R12)
+- [x] For the check in Grafana: `dashboards.test.js` holds the value of `unit` and what panels 2 and 3 compare with it
+  to
+  `md5(unit_key)` (R10)
 - [x] `features.test.js` and `features-cli.test.js`: the list holds `reads` and `units`, the example configuration has
   `units` as `false` and names it in `//features`, and `doctor` names a missing `units`. `doctor.test.js`: 30 checks,
   with `unit traces` after `reads recorded`; the check absent with the flag disabled; its counts; its failure for each
