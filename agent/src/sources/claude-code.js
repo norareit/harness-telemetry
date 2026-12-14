@@ -42,7 +42,8 @@ export async function* extractClaudeCode({ store, config, full = false }) {
     const home = homeOf(input);
     for (const path of await listInput(input, listTranscripts)) {
       if (input.home) {
-        yield* readHomeTranscript({ store, path, full, project: input.project, home: input.home, mark: home, detectRoot });
+        const { project } = input;
+        yield* readHomeTranscript({ store, path, full, project, home: input.home, mark: home, detectRoot });
         continue;
       }
       for await (const item of readFileIncremental({ store, path, full, subagent: await subagentOf(path) })) {
