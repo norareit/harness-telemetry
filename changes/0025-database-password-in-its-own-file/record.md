@@ -33,5 +33,13 @@ supersedes:
   installed driver 8.23.0 and a fake local server. No live configuration, password file or `server/.env` was opened
 - 2026-12-14T20:40:32Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-14T20:42:36Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the unit as planned: tests
+  in `250e0e1`, code in `077f467`, documentation in `7352c31`. With the tests and without the code, on the tree
+  committed as `250e0e1`, `npm test` in `agent/` reported 763 tests, 746 passing and 17 failing, all of them new.
+  `077f467` also corrects two assertions of `postgres-password-e2e.test.js` that were wrong: the form of the FAIL line
+  of `doctor`, and `lastShipOkAt` as `null` and not `undefined`. On `7352c31` all 763 tests pass, none skipped,
+  `agent/package.json` and `agent/package-lock.json` do not differ from `origin/master`, and `check-changes` passes. The
+  `docker compose` commands of the README were checked by reading against `server/docker-compose.yml` and were not run.
+  No live configuration, password file or `server/.env` was opened, and nothing was put to use
 
 ## Amendments

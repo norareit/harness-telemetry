@@ -161,12 +161,12 @@ The passwords in all tests are made up, the files are in temporary directories, 
 
 ## Verification
 
-- [ ] `npm test` in `agent/`: at the commit of the tests only the new and changed ones fail, and those that pin
+- [x] `npm test` in `agent/`: at the commit of the tests only the new and changed ones fail, and those that pin
       requirement 4 pass. At the end all pass
-- [ ] `git diff` of the unit's branch against the default branch has no change in `agent/package.json` and
+- [x] `git diff` of the unit's branch against the default branch has no change in `agent/package.json` and
       `agent/package-lock.json`
-- [ ] `npm run check-changes` in the root, after the last commit
-- [ ] The documented commands that need Docker are checked by reading, since the sandbox has none. The human runs them
+- [x] `npm run check-changes` in the root, after the last commit
+- [x] The documented commands that need Docker are checked by reading, since the sandbox has none. The human runs them
       when the unit is put to use, which is after its review and no condition for `implemented`
 
 ## Commit Points
