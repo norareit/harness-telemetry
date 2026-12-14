@@ -1226,10 +1226,9 @@ Take these steps in this order:
 2. In `server/` on the server, run `docker compose exec postgres psql -U harness -d harness` and in it
    `\password harness`. Choose a password of letters and digits only: Grafana would expand a `$` in it, and its
    dashboards could then not log in. The command asks for the new password and shows it nowhere. From here until its own
-   step, a device
-   cannot log in, and its `sync` keeps the rows queued.
-3. Set the same password as `POSTGRES_PASSWORD` in `server/.env`. One of letters and digits only needs no quotes
-   there.
+   step, a device cannot
+   log in, and its `sync` keeps the rows queued.
+3. Set the same password as `POSTGRES_PASSWORD` in `server/.env`. It needs no quotes there.
 4. Run `docker compose up -d`, which makes the containers again with the new value. `docker compose restart` does not
    read `.env` again. The data is in the volume and stays.
 5. On every device, put the new password in the password file with `$EDITOR`, then run
