@@ -18,7 +18,7 @@
 
 import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { fileInHome, homeEvents, inputsFor, listInput, wellFormed } from "../homes.js";
+import { fileInHome, homeEvents, homeOf, inputsFor, listInput, wellFormed } from "../homes.js";
 import { projectRootOf } from "../project.js";
 import { NO_CURSORS, readAppendedLines } from "./appended-lines.js";
 import { fileIdentity, firstPerFile, keepUnlinked } from "./file-identity.js";
@@ -248,11 +248,13 @@ async function* sessionEvents({ store, full, session, index, input, detectRoot }
   if (meta.createdAt === null) return;
   const events = newEvents({ store, full, session, meta });
   if (input.home) {
-    yield* homeEvents(events, input.project);
+    yield* homeEvents(events, input);
     return;
   }
+  const home = homeOf(input);
   for await (const event of events) {
     if (detectRoot) event.project = projectRootOf(event.project);
+    event.home = home;
     yield event;
   }
 }

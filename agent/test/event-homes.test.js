@@ -20,6 +20,7 @@ const { recordEventHomes, HOMES_KEY } = await import("../src/event-homes.js");
 const { loadConfig } = await import("../src/config.js");
 const { loadConfiguredPricing } = await import("../src/pricing.js");
 const { planRevaluation, applyRevaluation } = await import("../src/valuation.js");
+const { eventKey } = await import("../src/record.js");
 
 const sync = (options) => runSync({ noShip: true, ...options });
 const flag = (units) => area.writeConfig({ features: { reads: true, units } });
@@ -65,8 +66,8 @@ function forgetHomes() {
   const store = new LocalStore();
   try {
     for (const event of store.allEvents()) {
-      const key = `${event.harness}${event.session_id}${event.message_id}`;
-      store.db.prepare("UPDATE archived SET hash = ? WHERE pk = ?").run(store.archive.sourceHash(event), key);
+      const hash = store.archive.sourceHash(event);
+      assert.equal(store.db.prepare("UPDATE archived SET hash = ? WHERE pk = ?").run(hash, eventKey(event)).changes, 1);
     }
   } finally {
     store.close();

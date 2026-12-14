@@ -3,7 +3,7 @@
 // boolean is disabled, and `doctor` says so.
 
 /** The flags the agent expects. A later flag is one entry here, and no other change. */
-export const FEATURE_FLAGS = ["reads"];
+export const FEATURE_FLAGS = ["reads", "units"];
 
 const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 

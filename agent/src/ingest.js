@@ -21,5 +21,8 @@ import { valueAtIngest } from "./valuation.js";
 export function ingestEvent({ raw, stored, pricing, billing, device }) {
   const { priced, frozen } = valueAtIngest({ stored, pricing, raw, billing });
   const project = stored ? stored.project : raw.project;
-  return { event: makeEvent({ ...raw, device, project, ...priced }), frozen };
+  // The stored home stays too: a sandbox that repeats the ids of another home's event would otherwise move it into
+  // its own, where the labels of its trace apply to it. An event without one takes the one just read.
+  const home = stored?.home ?? raw.home;
+  return { event: makeEvent({ ...raw, device, project, home, ...priced }), frozen };
 }

@@ -60,5 +60,8 @@ timestamp: 2026-12-13T22:04:45Z
   plan names what falls to the human where the implementer has neither. The status stays `approved`
 - 2026-12-14T11:03:46Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-14T11:12:50Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, changed an existing test the plan
+  does not name, `a backfill updates the events stored before under their keys` in `antigravity.test.js`: its stored
+  events now hold a home, since a re-read of an event without one adds it and counts as a change (requirement 5)
 
 ## Amendments

@@ -17,6 +17,8 @@ import { extractAll } from "./extraction.js";
 import { ingestEvent } from "./ingest.js";
 import { eventKey } from "./record.js";
 import { featureEnabled } from "./features.js";
+import { HOMES_KEY, recordEventHomes } from "./event-homes.js";
+import { readTrace, tracesOf } from "./traces.js";
 
 // The first sync after feature 0012 reads every transcript again, once, so that
 // the events already stored get a run and a role and the reads of the
@@ -32,6 +34,21 @@ export const READS_MISSED_KEY = "features:reads:missed";
 // watermark. doctor reads it back and diffs against now().
 const nowEpoch = () => Math.floor(Date.now() / 1000);
 
+// The labels of every trace (unit 0022). One that is refused or cannot be read is passed over, and doctor's "unit
+// traces" check names it.
+async function labelsOfTraces(config) {
+  const options = { device: config.device, detectRoot: config.project?.detectRoot !== false };
+  const labels = [];
+  for (const trace of tracesOf(config)) {
+    try {
+      labels.push(...(await readTrace(trace, options)).labels);
+    } catch {
+      // Left for the next sync.
+    }
+  }
+  return labels;
+}
+
 /**
  * @param {object} opts
  * @param {boolean} opts.full   ignore cursors, re-scan everything (backfill)
@@ -43,6 +60,7 @@ export async function runSync({ full = false, noShip = false } = {}) {
   const store = new LocalStore();
   const startedAt = nowEpoch();
   const readsEnabled = featureEnabled(config, "reads");
+  const unitsEnabled = featureEnabled(config, "units");
 
   const report = {
     device: config.device,
@@ -54,6 +72,9 @@ export async function runSync({ full = false, noShip = false } = {}) {
     reads: { new: 0, changed: 0, unchanged: 0 }, // feature 0012
     shippedReads: 0,
     unsyncedReads: 0,
+    labels: { new: 0, unchanged: 0 }, // unit 0022
+    shippedLabels: 0,
+    unsyncedLabels: 0,
     frozen: 0, // re-extracted events whose stored valuation was reused
     scenariosInvalidated: 0, // events whose tokens changed, dropping stale scenarios
     unpriced: new Set(),
@@ -67,6 +88,7 @@ export async function runSync({ full = false, noShip = false } = {}) {
     prunedScenarios: [],
   };
   if (!readsEnabled) report.readsDisabled = true;
+  if (!unitsEnabled) report.unitsDisabled = true;
 
   // A backfill, and the one-time re-read of the migration, ignore the cursors.
   const migrating = store.getKV(MIGRATION_KEY) === null;
@@ -135,6 +157,16 @@ export async function runSync({ full = false, noShip = false } = {}) {
     if (migrating) store.setKV(MIGRATION_KEY, nowEpoch());
     if (readsMissed) store.deleteKV(READS_MISSED_KEY);
 
+    if (unitsEnabled) {
+      if (store.getKV(HOMES_KEY) === null) {
+        await store.transactionAsync(() => recordEventHomes({ store, config }));
+      }
+      const labels = await labelsOfTraces(config);
+      store.transaction(() => {
+        for (const label of labels) report.labels[store.recordLabel(label)]++;
+      });
+    }
+
     // Liveness stamp (plans/007). The agent ran to the end of extraction —
     // written on `--no-ship` runs too, because extraction is the half that
     // always runs. This is what makes a silently-dead timer visible: the outbox
@@ -198,11 +230,13 @@ export async function runSync({ full = false, noShip = false } = {}) {
     const pending = store.unsynced();
     const pendingScenarios = store.unsyncedScenarios();
     const pendingReads = store.unsyncedReads();
+    const pendingLabels = store.unsyncedLabels();
     report.unsynced = pending.length;
     report.unsyncedScenarios = pendingScenarios.length;
     report.unsyncedReads = pendingReads.length;
+    report.unsyncedLabels = pendingLabels.length;
 
-    const haveWork = pending.length || pendingScenarios.length || pendingReads.length;
+    const haveWork = pending.length || pendingScenarios.length || pendingReads.length || pendingLabels.length;
     if (!noShip && haveWork && config.postgres.dsn) {
       let sink;
       try {
@@ -227,6 +261,12 @@ export async function runSync({ full = false, noShip = false } = {}) {
           store.markReadsSynced(pendingReads.map((entry) => entry.pk));
           report.shippedReads = pendingReads.length;
           report.unsyncedReads = 0;
+        }
+        if (pendingLabels.length) {
+          await sink.upsertLabels(pendingLabels.map((entry) => entry.label));
+          store.markLabelsSynced(pendingLabels.map((entry) => entry.pk));
+          report.shippedLabels = pendingLabels.length;
+          report.unsyncedLabels = 0;
         }
       } catch (err) {
         report.shipError = err.message;

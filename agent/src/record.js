@@ -9,6 +9,8 @@
 // For Codex it is the API's response_id. For Antigravity session_id is the
 // conversation id and message_id the generation's response_id.
 
+import { createHash } from "node:crypto";
+
 const FIELD_ORDER = [
   "harness",
   "device",
@@ -23,6 +25,7 @@ const FIELD_ORDER = [
   "is_sidechain",
   "run", // the main session or subagent the event belongs to (feature 0012), or null
   "role", // the agent the run was started as, where the harness records one, or null
+  "home", // the real path of the home the event was read from (unit 0022), or null where not known
   "input_tokens",
   "output_tokens", // EXCLUDES reasoning/thinking tokens for every harness (normalized at extraction)
   "reasoning_tokens",
@@ -109,6 +112,7 @@ export function makeEvent(partial) {
   e.is_sidechain = Boolean(e.is_sidechain);
   e.run = e.run ? String(e.run) : null;
   e.role = e.role ? String(e.role) : null;
+  e.home = e.home ? String(e.home) : null;
 
   for (const k of INT_FIELDS) e[k] = tokenCount(e[k]);
 
@@ -229,9 +233,70 @@ export const READ_KIND = {
 export const EVENT_KIND = {
   fieldOrder: FIELD_ORDER,
   derived: DERIVED_FIELDS,
+  // Fields a later version added. While null they are left out of the source hash, so that an event without one is
+  // not appended to the archive again.
+  addedLater: new Set(["home"]),
   make: makeEvent,
   key: eventKey,
   day: eventDay,
+};
+
+// A label (unit 0022): one line of AgentRite's session trace, which says for which unit and in which role a session
+// of a home worked up to a time. Stored once and never changed. `logged_project` is the project as the line has it,
+// `project` the one the usage it applies to is filed under.
+export const LABEL_FIELD_ORDER = [
+  "harness",
+  "device",
+  "home",
+  "session_id",
+  "ts", // ISO 8601 string, UTC
+  "project",
+  "unit",
+  "variant",
+  "role",
+  "logged_project",
+];
+
+/** A fully-populated label from a partial one, types coerced. */
+export function makeLabel(partial) {
+  const label = {};
+  for (const field of LABEL_FIELD_ORDER) label[field] = partial[field] ?? null;
+  for (const field of ["harness", "device", "home", "session_id", "unit", "role"]) label[field] = String(label[field]);
+  label.ts = toIso(label.ts);
+  return label;
+}
+
+// A hash, since a key over these texts could pass the limit of a Postgres index.
+const hashOf = (label, projectField) => {
+  const fields = ["device", "home", "harness", "session_id", "ts", projectField, "unit", "variant", "role"];
+  return createHash("sha256").update(JSON.stringify(fields.map((field) => label[field]))).digest("hex");
+};
+
+/** The primary key of a label, in the store and in Postgres. */
+export function labelKey(label) {
+  return hashOf(label, "project");
+}
+
+/**
+ * The same over the project as the line has it, by which a line read again is known after the project it is filed
+ * under changed, as when a repository was renamed.
+ */
+export function labelLineKey(label) {
+  return hashOf(label, "logged_project");
+}
+
+/** YYYY-MM-DD (UTC) of the label's time, its archive shard. */
+export function labelDay(label) {
+  return label.ts.slice(0, 10);
+}
+
+/** What an archive needs to know of labels. No field of a label is derived. */
+export const LABEL_KIND = {
+  fieldOrder: LABEL_FIELD_ORDER,
+  derived: new Set(),
+  make: makeLabel,
+  key: labelKey,
+  day: labelDay,
 };
 
 export { FIELD_ORDER };

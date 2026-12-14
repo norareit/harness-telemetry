@@ -20,7 +20,7 @@
 
 import { readdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
-import { homeEvents, inputsFor, listInput, wellFormed } from "../homes.js";
+import { homeEvents, homeOf, inputsFor, listInput, wellFormed } from "../homes.js";
 import { hasTokens } from "../pricing.js";
 import { projectRootOf } from "../project.js";
 import { NO_CURSORS, readAppendedLines } from "./appended-lines.js";
@@ -260,11 +260,13 @@ export async function* extractCodex({ store, config, full = false }) {
   for (const { rollout, input } of await rolloutsToRead(config)) {
     const events = newEvents({ store, full, path: rollout.realPath });
     if (input.home) {
-      yield* homeEvents(events, input.project);
+      yield* homeEvents(events, input);
       continue;
     }
+    const home = homeOf(input);
     for await (const event of events) {
       if (detectRoot) event.project = projectRootOf(event.project);
+      event.home = home;
       yield event;
     }
   }

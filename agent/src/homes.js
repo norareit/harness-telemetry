@@ -14,6 +14,7 @@
 // home only when its REAL path lies inside that home, and it is a regular file.
 
 import nodeFs from "node:fs";
+import { homedir } from "node:os";
 import { basename, join, resolve, sep } from "node:path";
 import { expandHome } from "./config.js";
 
@@ -77,6 +78,14 @@ function homesInConfigOrder(entries, fs) {
 
 function byPath(list, key) {
   return [...list].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+}
+
+/**
+ * The home an input of `inputsFor` is read from (unit 0022): its real path, and for the device's own input that of
+ * the user's home, also where `sources` points elsewhere. It comes from the configuration, never from a file.
+ */
+export function homeOf(input, { fs = nodeFs } = {}) {
+  return realOrSame(fs, input.home ?? homedir());
 }
 
 /**
@@ -174,16 +183,18 @@ export async function listInput(input, list, pathOf = (path) => path) {
 }
 
 /**
- * A home's events, filed under its project. Its content is untrusted: an event
+ * A home's events, filed under its project and marked with the home. Its content is untrusted: an event
  * that is not well formed is dropped, and a file that cannot be read is given
  * up on without ending the sync, its cursor not stored. doctor's "extra homes"
  * check reports such a file.
  */
-export async function* homeEvents(events, project) {
+export async function* homeEvents(events, input) {
+  const home = homeOf(input);
   try {
     for await (const event of events) {
       if (!wellFormed(event)) continue;
-      event.project = project;
+      event.project = input.project;
+      event.home = home;
       yield event;
     }
   } catch {
@@ -271,6 +282,19 @@ export function wellFormedRead(read) {
   if (typeof read.whole !== "boolean") return false;
   if (typeof read.ts !== "string" && typeof read.ts !== "number") return false;
   const ts = new Date(read.ts).getTime();
+  return ts >= MIN_TS && ts < MAX_TS;
+}
+
+/**
+ * The bounds of a label from an extra home's trace (unit 0022). Its project comes from the configuration, so the
+ * bound of a path is on the one the line names.
+ */
+export function wellFormedUnitLabel(label) {
+  if (!text(label.session_id, MAX_INDEXED_BYTES)) return false;
+  if (![label.unit, label.role].every(wellFormedLabel)) return false;
+  if (label.variant != null && !wellFormedLabel(label.variant)) return false;
+  if (!text(label.logged_project, MAX_PATH_BYTES)) return false;
+  const ts = new Date(label.ts).getTime();
   return ts >= MIN_TS && ts < MAX_TS;
 }
 

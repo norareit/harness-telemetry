@@ -84,10 +84,14 @@
     "Feature flags. Every flag `doctor` names must be set to true or false,",
     "and a name under `features` that is not a flag fails `doctor`.",
     "reads: true records what Claude Code and OpenCode read, and turns on",
-    "`harness-usage reads` and the 'reads recorded' check."
+    "`harness-usage reads` and the 'reads recorded' check.",
+    "units: true reads the session trace AgentRite writes in each home, to divide",
+    "usage by unit and role, and turns on `harness-usage units` and the 'unit",
+    "traces' check. Leave it false without AgentRite."
   ],
   "features": {
-    "reads": true
+    "reads": true,
+    "units": false
   },
 
   "//scenarios": [

@@ -38,7 +38,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import {
-  databaseInHome, homeEvents, homeInputPath, inputsFor, listInput, wellFormed, wellFormedLabel,
+  databaseInHome, homeEvents, homeInputPath, homeOf, inputsFor, listInput, wellFormed, wellFormedLabel,
 } from "../homes.js";
 import { projectRootOf } from "../project.js";
 import { fileIdentity, firstPerFile, keepUnlinked } from "./file-identity.js";
@@ -350,10 +350,12 @@ export async function* extractAntigravity({ store, config, full = false }) {
     const read = decoded(() => readConversation(realPath, { conversationId, project: summary?.project }));
     if (!read) continue;
     if (input.home) {
-      yield* homeEvents(read.events, input.project);
+      yield* homeEvents(read.events, input);
     } else {
+      const home = homeOf(input);
       for (const event of read.events) {
         if (detectRoot) event.project = projectRootOf(event.project);
+        event.home = home;
         yield event;
       }
     }

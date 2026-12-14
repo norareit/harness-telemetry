@@ -1,4 +1,4 @@
-// The JSONL archive — events/YYYY-MM-DD.jsonl, one canonical event per line,
+// The JSONL archive — events/, reads/ and labels/, each YYYY-MM-DD.jsonl with one canonical record per line,
 // jq-friendly. Given that Claude Code prunes its own transcripts after ~30 days,
 // this is the only durable history past that window, so it is written on every
 // sync regardless of whether Postgres is reachable.
@@ -43,7 +43,10 @@ export function orderFields(kind, record) {
  */
 function sourceOf(kind, record) {
   const out = {};
-  for (const field of kind.fieldOrder) if (!kind.derived.has(field)) out[field] = record[field];
+  for (const field of kind.fieldOrder) {
+    if (kind.derived.has(field) || (kind.addedLater?.has(field) && record[field] == null)) continue;
+    out[field] = record[field];
+  }
   return JSON.stringify(out);
 }
 

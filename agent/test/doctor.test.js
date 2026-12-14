@@ -1225,8 +1225,9 @@ function tracedSandbox(context) {
   context.after(sandbox.cleanup);
   const box = join(sandbox.dir, "box");
   mkdirSync(box);
-  sandbox.writeConfig({ features: { units: true }, homes: [{ home: box, project: "container" }] });
-  return { sandbox, box };
+  const config = { features: { units: true }, homes: [{ home: box, project: "container" }] };
+  sandbox.writeConfig(config);
+  return { sandbox, box, config };
 }
 
 const unitTraces = (sandbox) => sandbox.run("doctor", "--only", "unit traces");
@@ -1245,8 +1246,9 @@ test("unit traces: passes without any trace and says so", (context) => {
 });
 
 test("unit traces: counts per trace the labels, those without stored usage and the lines left out", (context) => {
-  const { sandbox, box } = tracedSandbox(context);
-  sandbox.writeConfig({ sources: { "claude-code": { root: join(sandbox.home, ".claude", "projects") } } });
+  const { sandbox, box, config } = tracedSandbox(context);
+  const root = join(sandbox.home, ".claude", "projects");
+  sandbox.writeConfig({ ...config, sources: { "claude-code": { root } } });
   ccSession(sandbox.home, [ccTurn("req-1")]);
   writeTrace(sandbox.home, [
     traceLine(), traceLine({ session: "unknown-session", unit: "0099-secret" }), traceLine({ role: null }), "{half",
@@ -1255,7 +1257,7 @@ test("unit traces: counts per trace the labels, those without stored usage and t
   assert.equal(sandbox.run("sync", "--no-ship").code, 0);
   const result = unitTraces(sandbox);
   assert.equal(result.code, 0, result.stdout);
-  assert.match(result.stdout, /user: 2 labels, 1 without stored usage, left out: 1 not of the contract's form, 1 no role/);
+  assert.match(result.stdout, /~: 2 labels, 1 without stored usage, left out: 1 no role, 1 not of the contract's form/);
   assert.match(result.stdout, /box: 0 labels, 0 without stored usage, left out: 1 outside the bounds/);
   assert.doesNotMatch(result.stdout, /0099-secret|unknown-session|uuuu/);
 });

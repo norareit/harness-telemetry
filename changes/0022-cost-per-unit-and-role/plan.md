@@ -316,23 +316,23 @@ test in process sets `HOME` to a scratch directory before it imports the agent.
 
 ### Code
 
-- [ ] Write migration 006 in the form of 003 to 005: the context, that it goes on the server before a device runs this
+- [x] Write migration 006 in the form of 003 to 005: the context, that it goes on the server before a device runs this
   version, that it is safe to run again, the command, `BEGIN`, the changes, `COMMIT` and a verify query. Give
   `01-schema.sql` the same, and extend `missingTables` and `schemaGaps` (R4, R5, R6, R13)
-- [ ] Add `home` to the event, `addedLater` to the source hash, `homeOf`, the stamp in the five sources, and the rule in
+- [x] Add `home` to the event, `addedLater` to the source hash, `homeOf`, the stamp in the five sources, and the rule in
   `ingestEvent` with the reason beside it (R5)
-- [ ] Write `trace-line.js`, `traces.js` and `wellFormedUnitLabel` (R1, R2, R3, R14)
-- [ ] Add the label to `record.js`, and to `local-store.js` its table, archive, `recordLabel`, shipping state, restore
+- [x] Write `trace-line.js`, `traces.js` and `wellFormedUnitLabel` (R1, R2, R3, R14)
+- [x] Add the label to `record.js`, and to `local-store.js` its table, archive, `recordLabel`, shipping state, restore
   and compaction, with the lines `restore-archive` and `compact-archive` print (R4)
-- [ ] Add `units` to `FEATURE_FLAGS`, to `config.example.json` as `false` with a comment on what it turns on, and to the
+- [x] Add `units` to `FEATURE_FLAGS`, to `config.example.json` as `false` with a comment on what it turns on, and to the
   defaults of `scratch()` as `false` (R17)
-- [ ] Write `event-homes.js`, and wire the pass, the traces, the shipping of labels and the output into `runSync`,
+- [x] Write `event-homes.js`, and wire the pass, the traces, the shipping of labels and the output into `runSync`,
   `PostgresSink.upsertLabels` and `cmdSync` (R4, R5, R7, R17)
-- [ ] Add the check `unit traces` and `sessionsWithUsage` (R13)
-- [ ] Write `units-contract.js` and `unitsSince`, and add the command and its usage text, with `(needs features.units)`
+- [x] Add the check `unit traces` and `sessionsWithUsage` (R13)
+- [x] Write `units-contract.js` and `unitsSince`, and add the command and its usage text, with `(needs features.units)`
   (R18)
-- [ ] Write `harness-units.json` (R8, R9, R10, R11, R12)
-- [ ] Run `npm test` until it passes, and commit
+- [x] Write `harness-units.json` (R8, R9, R10, R11, R12)
+- [x] Run `npm test` until it passes, and commit
 
 ### Documentation
 
@@ -377,5 +377,5 @@ test in process sets `HOME` to a scratch directory before it imports the agent.
 - [x] `feature-0022 Write the plan`: this plan and its log entry
 - [x] `feature-0022 Share the time and the command of the JSON contracts`: the preparation
 - [x] `feature-0022 Test the labels, the homes and the units`: the tests, failing
-- [ ] `feature-0022 Attribute usage to units and roles`: the code, the schema and the dashboard
+- [x] `feature-0022 Attribute usage to units and roles`: the code, the schema and the dashboard
 - [ ] `feature-0022 Document the units`: `README.md`

@@ -6,6 +6,7 @@
 //   backfill --dry-run   report what a backfill would change, write nothing
 //   show       print the local summary (totals, per-model, unsynced backlog)
 //   compare    counterfactual repricing against other models
+//   units      print the usage of AgentRite's units, as JSON
 //   doctor     preflight + regression checks
 //   pull-backup  fetch the server's database dumps (plans/019)
 //
@@ -25,10 +26,12 @@ import { pullBackups } from "./backup.js";
 import { PostgresSink } from "./sink-postgres.js";
 import { buildDocument } from "./reads-contract.js";
 import { parseSince } from "./contract-time.js";
+import { buildUnitsDocument } from "./units-contract.js";
 
 const [cmd, ...args] = process.argv.slice(2);
-// The arguments of `reads` are parsed after its flag is held (cmdReads), so a bad one cannot pre-empt the refusal.
-let opts = cmd === "reads" ? null : parseArgs(args);
+// The arguments of `reads` and `units` are parsed after their flag is held (printContract), so a bad one cannot
+// pre-empt the refusal.
+let opts = cmd === "reads" || cmd === "units" ? null : parseArgs(args);
 
 try {
   switch (cmd) {
@@ -62,6 +65,9 @@ try {
       break;
     case "reads":
       await cmdReads();
+      break;
+    case "units":
+      await cmdUnits();
       break;
     case "-h":
     case "--help":
@@ -192,6 +198,11 @@ async function cmdSync({ full }) {
       ? `  reads not recorded: the feature flag "reads" is disabled`
       : `  reads recorded new=${r.reads.new} changed=${r.reads.changed} unchanged=${r.reads.unchanged}`,
   );
+  console.log(
+    r.unitsDisabled
+      ? `  labels not stored: the feature flag "units" is disabled`
+      : `  labels stored new=${r.labels.new} unchanged=${r.labels.unchanged}`,
+  );
   // Worth surfacing: on a backfill this should account for essentially the whole
   // history. If it ever reads 0 there, the plans/004 freeze is not holding and
   // the run just re-valued everything at today's rates.
@@ -220,13 +231,13 @@ async function cmdSync({ full }) {
   if (r.shipError) {
     console.log(
       `  ship: FAILED (${r.shipError}); ${r.unsynced} events + ` +
-        `${r.unsyncedScenarios} scenario rows + ${r.unsyncedReads} reads queued locally`,
+        `${r.unsyncedScenarios} scenario rows + ${r.unsyncedReads} reads + ${r.unsyncedLabels} labels queued locally`,
     );
     process.exitCode = 3;
-  } else if (r.shipped || r.shippedScenarios || r.shippedReads) {
+  } else if (r.shipped || r.shippedScenarios || r.shippedReads || r.shippedLabels) {
     console.log(
-      `  ship: ${r.shipped} events + ${r.shippedScenarios} scenario rows + ${r.shippedReads} reads upserted; ` +
-        `backlog clear`,
+      `  ship: ${r.shipped} events + ${r.shippedScenarios} scenario rows + ${r.shippedReads} reads + ` +
+        `${r.shippedLabels} labels upserted; backlog clear`,
     );
   } else {
     console.log(`  ship: nothing to send`);
@@ -325,7 +336,15 @@ async function cmdRestoreArchive() {
     if (reads.unreadable) {
       console.log(`  ${reads.unreadable} unparseable lines of reads skipped`);
     }
-    if (r.restored || reads.restored) {
+    const labels = r.labels;
+    console.log(
+      `  labels: ${labels.labels} across ${labels.files} files; restored ${labels.restored}, ` +
+        `left ${labels.present} existing rows untouched`,
+    );
+    if (labels.unreadable) {
+      console.log(`  ${labels.unreadable} unparseable lines of labels skipped`);
+    }
+    if (r.restored || reads.restored || labels.restored) {
       console.log(
         `  queued for shipping — run 'harness-usage sync' to send them, then\n` +
           `  'harness-usage backfill' to pick up anything newer from the harnesses`,
@@ -355,6 +374,13 @@ async function cmdCompactArchive() {
         : `compacted ${reads.files} files of reads: ${reads.linesBefore} -> ${reads.linesAfter} lines ` +
             `(${reads.removed} superseded duplicates removed, last-wins per read)`,
     );
+    const labels = r.labels;
+    console.log(
+      labels.removed === 0
+        ? `labels already compact: ${labels.linesAfter} lines across ${labels.files} files`
+        : `compacted ${labels.files} files of labels: ${labels.linesBefore} -> ${labels.linesAfter} lines ` +
+            `(${labels.removed} superseded duplicates removed, last-wins per label)`,
+    );
   } finally {
     store.close();
   }
@@ -366,6 +392,15 @@ async function cmdReads() {
     command: "reads",
     flag: "reads",
     documentSince: async (sink, since) => buildDocument({ since, ...(await sink.runsAndReadsSince(since)) }),
+  });
+}
+
+// The units with usage since a time (README, "harness-usage units").
+async function cmdUnits() {
+  await printContract({
+    command: "units",
+    flag: "units",
+    documentSince: async (sink, since) => buildUnitsDocument({ since, rows: await sink.unitsSince(since) }),
   });
 }
 
@@ -587,12 +622,15 @@ function usage() {
   backfill          re-scan everything (ignores cursors), drain the outbox
   show              print the local summary
   compare           reprice stored usage against other models
-  compact-archive   rewrite events/*.jsonl and reads/*.jsonl keeping the last line per record
+  compact-archive   rewrite events/, reads/ and labels/*.jsonl keeping the last line per record
   restore-archive   reload the JSONL archive into the outbox (lost state.sqlite)
   reprice           deliberately re-value stored events (costs are frozen at ingest)
   doctor            preflight + regression checks
   pull-backup       fetch the server's database dumps (backup.source)
   reads             print, from Postgres, the runs since a time and what they read, as JSON (needs features.reads)
+
+  units             print, from Postgres, the units with usage since a time and what each used, as JSON
+                    (needs features.units)
 
   --no-ship         sync/backfill: write the local archive only, skip Postgres
 
@@ -614,6 +652,9 @@ function usage() {
 
   reads flags:
   --since <time>    required: an ISO 8601 date or date-time; runs that started at or after it
+
+  units flags:
+  --since <time>    required: an ISO 8601 date or date-time; units with usage at or after it
 
   doctor flags:
   --only <name>     run only the named check(s); repeatable

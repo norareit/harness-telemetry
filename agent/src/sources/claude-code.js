@@ -23,7 +23,7 @@
 
 import { lstat, readdir, readFile, realpath } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { fileInHome, inputsFor, listInput, wellFormed, wellFormedRead } from "../homes.js";
+import { fileInHome, homeOf, inputsFor, listInput, wellFormed, wellFormedRead } from "../homes.js";
 import { projectRootOf } from "../project.js";
 import { relativePath, rootOf } from "../reads-path.js";
 import { scanRecord } from "./claude-code-reads.js";
@@ -39,9 +39,11 @@ export async function* extractClaudeCode({ store, config, full = false }) {
   const detectRoot = config.project?.detectRoot !== false;
   // plans/018: the device's own projects root, then one per extra home.
   for (const input of inputsFor(HARNESS, config)) {
+    const home = homeOf(input);
     for (const path of await listInput(input, listTranscripts)) {
       if (input.home) {
-        yield* readHomeTranscript({ store, path, full, project: input.project, home: input.home, detectRoot });
+        const { project } = input;
+        yield* readHomeTranscript({ store, path, full, project, home: input.home, mark: home, detectRoot });
         continue;
       }
       for await (const item of readFileIncremental({ store, path, full, subagent: await subagentOf(path) })) {
@@ -51,6 +53,7 @@ export async function* extractClaudeCode({ store, config, full = false }) {
           continue;
         }
         if (detectRoot) item.project = projectRootOf(item.project);
+        item.home = home;
         yield item;
       }
     }
@@ -65,12 +68,14 @@ export async function* extractClaudeCode({ store, config, full = false }) {
 // cursor is only stored after a complete read, so such a file is retried. The
 // shape check comes before the dedupe, so a malformed record of a request
 // cannot displace its well-formed one (bug 0004).
-async function* readHomeTranscript({ store, path, full, project, home, detectRoot }) {
+// `home` is the directory as configured, which its files are held to, `mark` the one an event is marked with.
+async function* readHomeTranscript({ store, path, full, project, home, mark, detectRoot }) {
   try {
     const subagent = await subagentOf(path, (file) => fileInHome(home, file));
     for await (const item of readFileIncremental({ store, path, full, accept: wellFormed, subagent })) {
       if (item.kind !== "read") {
         item.project = project;
+        item.home = mark;
         yield item;
         continue;
       }

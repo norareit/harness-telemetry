@@ -20,6 +20,8 @@ import { loadConfig, expandHome, CONFIG_PATH, DATA_DIR } from "./config.js";
 import { LocalStore } from "./local-store.js";
 import { FEATURE_FLAGS, checkFeatureFlags, featureEnabled } from "./features.js";
 import { READS_MISSED_KEY } from "./sync.js";
+import { readTrace, tracesOf } from "./traces.js";
+import { LEFT_OUT } from "./trace-line.js";
 import { loadPricing, hasTokens } from "./pricing.js";
 import { PostgresSink } from "./sink-postgres.js";
 import {
@@ -75,6 +77,7 @@ export const CHECKS = [
   { name: "codex sessions", run: checkCodexSessions },
   { name: "antigravity conversations", run: checkAntigravityConversations },
   { name: "reads recorded", run: checkReadsRecorded },
+  { name: "unit traces", run: checkUnitTraces },
   { name: "extra homes", run: checkExtraHomes },
   { name: "unlisted homes", run: checkUnlistedHomes },
   { name: "price table", run: checkPriceTable },
@@ -305,6 +308,48 @@ async function checkReadsRecorded(ctx) {
 
   const counts = `${tally.recorded} recorded, ${tally["left out"]} left out, ${tally.later} after the last sync began`;
   return problem ? { ok: false, detail: `${problem} (${counts})` } : { ok: true, detail: counts };
+}
+
+// Unit 0022: the session traces, read as the sync reads them. It fails for a trace that is there and not read, and
+// for a line of a form this version does not know, which a newer AgentRite would write. A line that is no JSON does
+// not fail it, as a write that is cut short leaves one. Nothing a line holds is printed.
+async function checkUnitTraces(ctx) {
+  if (!featureEnabled(ctx.config, "units")) return null;
+  const options = { device: ctx.config.device, detectRoot: ctx.config.project?.detectRoot !== false };
+  const withUsage = ctx.store.sessionsWithUsage();
+  const lines = [];
+  let ok = true;
+  for (const trace of tracesOf(ctx.config)) {
+    const report = await reportTrace(trace, options, withUsage);
+    if (!report) continue;
+    ok &&= report.ok;
+    lines.push(report.line);
+  }
+  return { ok, detail: lines.join("; ") || "no trace in the user's home or an extra one" };
+}
+
+// `{ ok, line }` of one trace, or null where there is none.
+async function reportTrace(trace, options, withUsage) {
+  let read;
+  try {
+    read = await readTrace(trace, options);
+  } catch (err) {
+    return { ok: false, line: `cannot read ${trace.path}: ${err.code ?? err.message}` };
+  }
+  const { state, labels, leftOut } = read;
+  if (state === "absent") return null;
+  if (state === "refused") return { ok: false, line: notInHome(trace.path) };
+  const unmatched = labels.filter(({ home, harness, session_id }) =>
+    !withUsage.has(JSON.stringify([home, harness, session_id]))).length;
+  const reasons = Object.entries(leftOut).map(([reason, count]) => `${count} ${reason}`).join(", ");
+  const unknown = Boolean(leftOut[LEFT_OUT.version] || leftOut[LEFT_OUT.harness]);
+  return {
+    ok: !unknown,
+    line:
+      `${tildify(trace.home)}: ${labels.length} labels, ${unmatched} without stored usage` +
+      (reasons ? `, left out: ${reasons}` : "") +
+      (unknown ? ` in ${trace.path}` : ""),
+  };
 }
 
 async function holdTranscript(path, hold) {

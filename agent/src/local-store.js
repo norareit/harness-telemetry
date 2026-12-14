@@ -14,7 +14,10 @@
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { DATA_DIR } from "./config.js";
-import { makeEvent, eventKey, eventDay, makeRead, readKey, readDay, EVENT_KIND, READ_KIND } from "./record.js";
+import {
+  makeEvent, eventKey, eventDay, makeRead, readKey, readDay, makeLabel, labelKey, labelLineKey, labelDay,
+  EVENT_KIND, READ_KIND, LABEL_KIND,
+} from "./record.js";
 import { Archive, HASH_VERSION } from "./archive.js";
 
 export class LocalStore {
@@ -23,6 +26,7 @@ export class LocalStore {
     this.eventsDir = join(dataDir, "events");
     this.archive = new Archive({ dir: this.eventsDir, kind: EVENT_KIND });
     this.readsArchive = new Archive({ dir: join(dataDir, "reads"), kind: READ_KIND });
+    this.labelsArchive = new Archive({ dir: join(dataDir, "labels"), kind: LABEL_KIND });
     this.db = new DatabaseSync(join(dataDir, "state.sqlite"));
     this.db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
     migrate(this.db);
@@ -275,6 +279,63 @@ export class LocalStore {
     });
   }
 
+  // --- labels (unit 0022) -----------------------------------------------------
+
+  /**
+   * Store one label and append it to its day's file under labels/, unless it is stored already, by either of its
+   * keys. A stored label never changes. Returns 'new' or 'unchanged'.
+   */
+  recordLabel(partial) {
+    const label = makeLabel(partial);
+    if (!this.#insertLabel(label)) return "unchanged";
+    this.labelsArchive.append(label);
+    return "new";
+  }
+
+  // Whether the label was inserted into the outbox.
+  #insertLabel(label) {
+    const key = labelKey(label);
+    const lineKey = labelLineKey(label);
+    if (this.db.prepare("SELECT 1 AS x FROM outbox_label WHERE pk = ? OR line_key = ?").get(key, lineKey)) {
+      return false;
+    }
+    this.db
+      .prepare(
+        `INSERT INTO outbox_label (pk, line_key, harness, device, day, ts, payload, synced, first_seen)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, strftime('%s','now'))`,
+      )
+      .run(key, lineKey, label.harness, label.device, labelDay(label), label.ts,
+        JSON.stringify(this.labelsArchive.orderFields(label)));
+    return true;
+  }
+
+  unsyncedLabels(limit = 100000) {
+    return this.db
+      .prepare("SELECT pk, payload FROM outbox_label WHERE synced = 0 ORDER BY ts LIMIT ?")
+      .all(limit)
+      .map((row) => ({ pk: row.pk, label: JSON.parse(row.payload) }));
+  }
+
+  markLabelsSynced(pks) {
+    const stmt = this.db.prepare("UPDATE outbox_label SET synced = 1, synced_at = strftime('%s','now') WHERE pk = ?");
+    this.transaction(() => {
+      for (const pk of pks) stmt.run(pk);
+    });
+  }
+
+  /** Whether a stored event has no home, as those stored before unit 0022. */
+  hasEventWithoutHome() {
+    const sql = "SELECT 1 AS x FROM outbox WHERE json_extract(payload,'$.home') IS NULL LIMIT 1";
+    return this.db.prepare(sql).get() !== undefined;
+  }
+
+  /** The sessions with a stored event, each as the JSON array of its home, harness and session id. */
+  sessionsWithUsage() {
+    const sql = `SELECT DISTINCT json_extract(payload,'$.home') AS home, harness,
+        json_extract(payload,'$.session_id') AS session_id FROM outbox`;
+    return new Set(this.db.prepare(sql).all().map((row) => JSON.stringify([row.home, row.harness, row.session_id])));
+  }
+
   unsynced(limit = 100000) {
     return this.db
       .prepare("SELECT pk, payload FROM outbox WHERE synced = 0 ORDER BY ts LIMIT ?")
@@ -426,11 +487,12 @@ export class LocalStore {
   }
 
   /**
-   * Rewrite the JSONL archives keeping only the last line per event and per
-   * read. The event counts are at the top level, the reads' under `reads`.
+   * Rewrite the JSONL archives keeping only the last line per event, read and
+   * label. The event counts are at the top level, the others under `reads` and
+   * `labels`.
    */
   compactArchive() {
-    return { ...this.archive.compact(), reads: this.readsArchive.compact() };
+    return { ...this.archive.compact(), reads: this.readsArchive.compact(), labels: this.labelsArchive.compact() };
   }
 
   /**
@@ -486,7 +548,18 @@ export class LocalStore {
       }
     });
 
-    return { files, events: lastByKey.size, restored, present, unreadable, reads: this.#importReads() };
+    const others = { reads: this.#importReads(), labels: this.#importLabels() };
+    return { files, events: lastByKey.size, restored, present, unreadable, ...others };
+  }
+
+  // The labels of labels/, restored like the events.
+  #importLabels() {
+    const { lastByKey, unreadable, files } = this.labelsArchive.readAll();
+    let restored = 0;
+    this.transaction(() => {
+      for (const label of lastByKey.values()) if (this.#insertLabel(label)) restored++;
+    });
+    return { files, labels: lastByKey.size, restored, present: lastByKey.size - restored, unreadable };
   }
 
   // The reads of reads/, restored like the events: an existing row is never
@@ -638,5 +711,20 @@ function migrate(db) {
       pk   TEXT PRIMARY KEY,
       hash TEXT NOT NULL
     );
+    -- Labels (unit 0022). A stored one never changes, so they need no table of archive hashes.
+    CREATE TABLE IF NOT EXISTS outbox_label (
+      pk         TEXT PRIMARY KEY,
+      line_key   TEXT NOT NULL,
+      harness    TEXT NOT NULL,
+      device     TEXT NOT NULL,
+      day        TEXT NOT NULL,
+      ts         TEXT NOT NULL,
+      payload    TEXT NOT NULL,
+      synced     INTEGER NOT NULL DEFAULT 0,
+      first_seen INTEGER NOT NULL,
+      synced_at  INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS outbox_label_line ON outbox_label (line_key);
+    CREATE INDEX IF NOT EXISTS outbox_label_unsynced ON outbox_label (synced, ts);
   `);
 }

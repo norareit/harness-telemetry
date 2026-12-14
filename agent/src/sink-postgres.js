@@ -8,7 +8,7 @@
 // `pg` is pure JS — no native build on any platform.
 
 import pg from "pg";
-import { FIELD_ORDER, READ_FIELD_ORDER } from "./record.js";
+import { FIELD_ORDER, LABEL_FIELD_ORDER, READ_FIELD_ORDER, labelKey } from "./record.js";
 
 const { Pool } = pg;
 
@@ -29,6 +29,8 @@ export const UPDATE_READ_SET = READ_COLUMNS.filter((column) => !["harness", "ses
   .map((column) => `${column} = EXCLUDED.${column}`)
   .concat("synced_at = now()")
   .join(", ");
+
+const LABEL_COLUMNS = ["label_key", ...LABEL_FIELD_ORDER];
 
 export class PostgresSink {
   constructor(config) {
@@ -62,7 +64,10 @@ export class PostgresSink {
    * partway through with a missing relation.
    */
   async missingTables() {
-    const expected = ["usage_event", "usage_scenario", "usage_read", "usage_run"];
+    const expected = [
+      "usage_event", "usage_scenario", "usage_read", "usage_run",
+      "usage_label", "usage_attributed", "usage_attributed_price",
+    ];
     const { rows } = await this.pool.query(
       `SELECT table_name FROM information_schema.tables
        WHERE table_schema = 'public' AND table_name = ANY($1)`,
@@ -84,6 +89,7 @@ export class PostgresSink {
       usage_event: COLUMNS,
       usage_scenario: SCENARIO_COLUMNS,
       usage_read: READ_COLUMNS,
+      usage_label: LABEL_COLUMNS,
     };
     const missingColumns = [];
     for (const [table, cols] of Object.entries(expected)) {
@@ -179,6 +185,51 @@ export class PostgresSink {
       client.release();
     }
     return reads.length;
+  }
+
+  /**
+   * The rows `harness-usage units` prints (unit 0022): for every unit with usage at or after `since`, the sums of all
+   * its usage per role, harness, session, model and price. One query, so that the figures are of one moment.
+   */
+  async unitsSince(since) {
+    const { rows } = await this.pool.query(
+      `SELECT project, unit, variant, unit_role AS role, harness, session_id, model, price,
+         sum(tokens) AS tokens, sum(cost_usd) AS cost_usd,
+         count(*) - count(cost_usd) AS events_without_price, min(ts) AS started
+       FROM usage_attributed_price
+       WHERE unit_key IN (SELECT unit_key FROM usage_attributed WHERE unit_key IS NOT NULL AND ts >= $1)
+       GROUP BY unit_key, project, unit, variant, unit_role, harness, session_id, model, price`,
+      [since],
+    );
+    return rows;
+  }
+
+  /** Insert labels (unit 0022), by their key. A stored label never changes. */
+  async upsertLabels(labels, { batchSize = 500 } = {}) {
+    if (!labels.length) return 0;
+    const client = await this.pool.connect();
+    try {
+      for (let start = 0; start < labels.length; start += batchSize) {
+        const chunk = labels.slice(start, start + batchSize);
+        const values = [];
+        const params = [];
+        chunk.forEach((label, row) => {
+          const base = row * LABEL_COLUMNS.length;
+          values.push(`(${LABEL_COLUMNS.map((_, column) => `$${base + column + 1}`).join(", ")})`);
+          const keyed = { ...label, label_key: labelKey(label) };
+          for (const column of LABEL_COLUMNS) params.push(keyed[column] ?? null);
+        });
+        await client.query(
+          `INSERT INTO usage_label (${LABEL_COLUMNS.join(", ")})
+           VALUES ${values.join(", ")}
+           ON CONFLICT (label_key) DO NOTHING`,
+          params,
+        );
+      }
+    } finally {
+      client.release();
+    }
+    return labels.length;
   }
 
   /**

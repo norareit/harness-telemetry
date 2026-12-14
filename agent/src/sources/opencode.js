@@ -46,7 +46,7 @@
 
 import { DatabaseSync } from "node:sqlite";
 import { expandHome } from "../config.js";
-import { databaseInHome, inputsFor, wellFormed, wellFormedRead } from "../homes.js";
+import { databaseInHome, homeOf, inputsFor, wellFormed, wellFormedRead } from "../homes.js";
 import { projectRootOf } from "../project.js";
 import { eventKey, tokenCount } from "../record.js";
 import { relativePath, rootOf } from "../reads-path.js";
@@ -453,6 +453,7 @@ async function* extractDatabase({ store, config, full, input }) {
     const detectRoot = config.project?.detectRoot !== false;
     const branchless = isBranchless(schema);
     const roles = rolesOf(db, schema);
+    const home = homeOf(input);
     for (const part of partsOf(schema)) {
       const since = full ? 0 : Number(store.getKV(WATERMARK_KEY[part]) || 0);
       let maxWatermark = since;
@@ -462,6 +463,7 @@ async function* extractDatabase({ store, config, full, input }) {
         if (ev) {
           if (branchless) keepStoredBranch(store, ev);
           if (detectRoot) ev.project = projectRootOf(ev.project);
+          ev.home = home;
           yield ev;
         }
       }
@@ -472,6 +474,7 @@ async function* extractDatabase({ store, config, full, input }) {
     for (const ev of remainderEvents(db, schema, roles)) {
       if (!toRecord(ev, store.storedEvent(eventKey(ev)))) continue;
       if (detectRoot) ev.project = projectRootOf(ev.project);
+      ev.home = home;
       yield ev;
     }
 
@@ -515,14 +518,16 @@ async function* extractHomeDatabase({ store, full, input, detectRoot }) {
   } catch {
     return;
   }
+  const home = homeOf(input);
   for (const ev of read.events) {
     ev.project = input.project;
+    ev.home = home;
     if (read.branchless) keepStoredBranch(store, ev);
     yield ev;
   }
   for (const ev of read.remainders) {
     if (!toRecord(ev, store.storedEvent(eventKey(ev)))) continue;
-    yield { ...ev, project: input.project };
+    yield { ...ev, project: input.project, home };
   }
   for (const item of read.reads) yield { ...item, project: input.project };
   for (const part of ["v1", "v2"]) {

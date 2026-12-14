@@ -1,0 +1,158 @@
+{
+  "uid": "harness-units",
+  "title": "Harness Units",
+  "tags": ["harness", "agentrite"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "editable": true,
+  "refresh": "5m",
+  "time": { "from": "now-90d", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "project",
+        "label": "Project",
+        "type": "query",
+        "datasource": {"type": "postgres", "uid": "harness-pg"},
+        "query": "SELECT DISTINCT regexp_replace(COALESCE(project, '(unknown)'), '^.*/', '') FROM usage_event ORDER BY 1",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": {"text": "All", "value": "$__all"}
+      },
+      {
+        "name": "role",
+        "label": "Role",
+        "type": "query",
+        "datasource": {"type": "postgres", "uid": "harness-pg"},
+        "query": "SELECT DISTINCT role FROM usage_label ORDER BY 1",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": "SELECT DISTINCT role FROM usage_label",
+        "current": {"text": "All", "value": "$__all"}
+      },
+      {
+        "name": "cost",
+        "label": "Cost",
+        "type": "query",
+        "datasource": {"type": "postgres", "uid": "harness-pg"},
+        "query": "SELECT name FROM (SELECT 'list price' AS name, 0 AS position UNION ALL SELECT DISTINCT scenario, 1 FROM usage_scenario) prices ORDER BY position, name",
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {"text": "list price", "value": "list price"}
+      },
+      {
+        "name": "unit",
+        "label": "Unit",
+        "type": "query",
+        "datasource": {"type": "postgres", "uid": "harness-pg"},
+        "query": "SELECT unit_key AS __value, concat_ws(' \u00b7 ', project, unit, variant) AS __text FROM usage_attributed WHERE unit_key IS NOT NULL AND project IN ($project) GROUP BY unit_key, project, unit, variant ORDER BY max(ts) DESC, unit_key",
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Units",
+      "description": "The units with usage of the selected roles in the time range, the one used last first. The figures are of all their usage of the selected roles, also where part of it lies outside the range. Each variant of a unit is a unit of its own, and what variants share is in the row without one. Where a scenario has no price for some events, their number is beside the cost, and where it has none at all the cost reads no price.",
+      "type": "table",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "harness-pg" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "tokens"}, "properties": [{"id": "unit", "value": "short"}]},
+          {"matcher": {"id": "byName", "options": "cost"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "mappings", "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]}]}
+        ]
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  project,\n  unit,\n  COALESCE(variant, '(none)') AS variant,\n  count(DISTINCT (harness, session_id)) AS sessions,\n  sum(tokens) AS tokens,\n  sum(cost_usd) AS cost,\n  count(*) - count(cost_usd) AS \"events without price\"\nFROM usage_attributed_price\nWHERE price = ${cost:sqlstring} AND unit_key IS NOT NULL AND project IN ($project) AND unit_role IN ($role)\nGROUP BY unit_key, project, unit, variant\nHAVING bool_or($__timeFilter(ts))\nORDER BY max(ts) DESC, unit_key"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Selected unit: per role, harness and model",
+      "description": "The usage of the selected unit and roles, whatever the time range. It adds up to the unit's row above.",
+      "type": "table",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 10 },
+      "datasource": { "type": "postgres", "uid": "harness-pg" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "tokens"}, "properties": [{"id": "unit", "value": "short"}]},
+          {"matcher": {"id": "byName", "options": "cost"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "mappings", "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]}]}
+        ]
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  unit_role AS role,\n  harness,\n  COALESCE(model, '(unknown)') AS model,\n  sum(tokens) AS tokens,\n  sum(cost_usd) AS cost,\n  count(*) - count(cost_usd) AS \"events without price\"\nFROM usage_attributed_price\nWHERE price = ${cost:sqlstring} AND unit_key = ${unit:sqlstring} AND unit_role IN ($role)\nGROUP BY unit_role, harness, model\nORDER BY unit_role, harness, model"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Selected unit: per session and role",
+      "description": "The usage of the selected unit and roles, whatever the time range. It adds up to the unit's row above. The models and the start of a session are those of its usage for the unit in every role, also where the selector of the role leaves some out.",
+      "type": "table",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 18 },
+      "datasource": { "type": "postgres", "uid": "harness-pg" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "tokens"}, "properties": [{"id": "unit", "value": "short"}]},
+          {"matcher": {"id": "byName", "options": "cost"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "mappings", "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]}]}
+        ]
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  a.harness,\n  s.models,\n  a.session_id AS session,\n  s.started,\n  a.unit_role AS role,\n  sum(a.tokens) AS tokens,\n  sum(a.cost_usd) AS cost,\n  count(*) - count(a.cost_usd) AS \"events without price\"\nFROM usage_attributed_price a\nJOIN (\n  SELECT harness, session_id, string_agg(DISTINCT COALESCE(model, '(unknown)'), ', ') AS models, min(ts) AS started\n  FROM usage_attributed\n  WHERE unit_key = ${unit:sqlstring}\n  GROUP BY harness, session_id\n) s ON s.harness = a.harness AND s.session_id = a.session_id\nWHERE a.price = ${cost:sqlstring} AND a.unit_key = ${unit:sqlstring} AND a.unit_role IN ($role)\nGROUP BY a.harness, s.models, a.session_id, s.started, a.unit_role\nORDER BY s.started, a.session_id, a.unit_role"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Usage in a unit and unattributed, per project",
+      "description": "The usage in the time range that belongs to a unit and the usage that belongs to none. The selector of the role does not change it.",
+      "type": "table",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 28 },
+      "datasource": { "type": "postgres", "uid": "harness-pg" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "unit tokens"}, "properties": [{"id": "unit", "value": "short"}]},
+          {"matcher": {"id": "byName", "options": "unattributed tokens"}, "properties": [{"id": "unit", "value": "short"}]},
+          {"matcher": {"id": "byName", "options": "unit cost"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "mappings", "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]}]},
+          {"matcher": {"id": "byName", "options": "unattributed cost"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "mappings", "value": [{"type": "special", "options": {"match": "null", "result": {"text": "no price"}}}]}]}
+        ]
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  project,\n  CASE WHEN count(*) FILTER (WHERE unit_key IS NOT NULL) = 0 THEN 0 ELSE sum(tokens) FILTER (WHERE unit_key IS NOT NULL) END AS \"unit tokens\",\n  CASE WHEN count(*) FILTER (WHERE unit_key IS NOT NULL) = 0 THEN 0 ELSE sum(cost_usd) FILTER (WHERE unit_key IS NOT NULL) END AS \"unit cost\",\n  count(*) FILTER (WHERE unit_key IS NOT NULL AND cost_usd IS NULL) AS \"unit events without price\",\n  CASE WHEN count(*) FILTER (WHERE unit_key IS NULL) = 0 THEN 0 ELSE sum(tokens) FILTER (WHERE unit_key IS NULL) END AS \"unattributed tokens\",\n  CASE WHEN count(*) FILTER (WHERE unit_key IS NULL) = 0 THEN 0 ELSE sum(cost_usd) FILTER (WHERE unit_key IS NULL) END AS \"unattributed cost\",\n  count(*) FILTER (WHERE unit_key IS NULL AND cost_usd IS NULL) AS \"unattributed events without price\"\nFROM usage_attributed_price\nWHERE price = ${cost:sqlstring} AND project IN ($project) AND $__timeFilter(ts)\nGROUP BY project\nORDER BY project"
+        }
+      ]
+    }
+  ]
+}
