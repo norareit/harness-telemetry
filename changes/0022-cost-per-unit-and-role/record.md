@@ -157,5 +157,24 @@ timestamp: 2026-12-13T22:04:45Z
   `review-2026-12-14T113335Z-openai-gpt-6.3-astra.md`, `review-2026-12-14T113404Z-openai-gpt-6.2-sol.md`,
   `review-2026-12-14T113410Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T113557Z-openai-gpt-6.2-sol.md`. No source
   review was left out
+- 2026-12-14T11:39:15Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `S1`, `S2`, `S12`, `S13`
+  and `P3` of the review of `761e1ec` by the definition of the orchestrator, not as a decision of the human, and
+  proposes to decline `S10`
+- 2026-12-14T11:39:15Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed them in `4daffcb`. `S1`: an
+  event without a home is held in the outbox without the field, so that one read again before the pass is no change.
+  `S2`: restore inserts no label for a line taken already. `S12`: the home-only update matches the device too. `S13`:
+  the line the pass appends is the archived one with the home. `P3`: `plan.md` has tasks for the added tests, and is
+  brought in line with the other fixes, as is `README.md`. The regression tests are `fce91f6`, on which `npm test` in
+  `agent/` failed 7 of 739, each for `S1`, `S2`, `S12`, `S13` or the changed way a home is recorded. On `4daffcb` it
+  passes 739. In `pglite` the home-only update set homes only on rows without one, and the earlier end-to-end script ran
+  through
+- 2026-12-14T11:39:15Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, proposed to decline `S10`: nothing
+  the store holds tells which home an event stored before this unit was read from. A match of harness, session and
+  message is all there is, also for the events of a sandbox home, which requirement 5 has get their home as far as the
+  harness still holds the session. Giving extra homes no home in the pass would leave all older sandbox usage
+  unattributed, and narrowing by the stored project changes nothing, since a label applies only within one project. The
+  case needs the user's own transcript gone, a listed copy of it filed under the same project and a trace in that copy
+  that names the session. The pass reads the user's own home first, ingest gives a stored event no home, and `README.md`
+  states what is left
 
 ## Amendments
