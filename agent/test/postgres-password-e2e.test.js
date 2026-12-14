@@ -32,7 +32,7 @@ async function device(context, mode) {
   writeFileSync(file, `${PASSWORD}\n`);
   chmodSync(file, mode);
   area.writeConfig({
-    postgres: { dsn: `postgres://harness:${OLD_PASSWORD}@127.0.0.1:${server.port}/harness`, passwordFile: file },
+    postgres: { dsn: `postgres://harness:${OLD_PASSWORD}@127.0.0.1:${server.port}/harness?sslmode=disable`, passwordFile: file },
     features: { reads: true, units: true },
   });
   area.writeTranscript([ccTurn("req-1")]);
@@ -84,6 +84,23 @@ test("with a password file others can read no command connects, and each names t
     assert.equal(results.sync.code, 3);
     assert.match(results.sync.stdout, /ship: FAILED .*1 events .*queued locally/);
   });
+
+test("doctor shows no password that the DSN and the file share, however the DSN spells it", async (context) => {
+  const { area, server, file } = await device(context, 0o600);
+  const password = "made-up-shared-password";
+  writeFileSync(file, password);
+  const at = `127.0.0.1:${server.port}/harness?sslmode=disable`;
+  for (const dsn of [
+    `postgres://harness@${at}&%70assword=${password}`,
+    `postgres://harness:${password}&password=more@${at}`,
+  ]) {
+    area.writeConfig({ postgres: { dsn, passwordFile: file } });
+    const { stdout, stderr } = await area.runAsync("doctor", "--only", "postgres connection");
+    assert.match(stdout, /\[FAIL\] postgres connection/);
+    assert.ok(!`${stdout}${stderr}`.includes(password), stdout);
+  }
+  assert.deepEqual(server.passwords, [password, password]);
+});
 
 test("a sync with the password file missing keeps the rows queued, and the next one after it is there ships them",
   async (context) => {

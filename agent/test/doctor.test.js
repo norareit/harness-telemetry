@@ -47,6 +47,19 @@ test("redactDsn masks a password query parameter with an @ in it, also beside a 
     "postgres://user:***@host/db?password=***");
 });
 
+test("redactDsn masks what the driver takes for the password, also in a form that does not look like one", () => {
+  for (const [dsn, masked] of [
+    ["postgres://u@host/db?%70assword=secret", "postgres://u@host/db?%70assword=***"],
+    ["postgres://u@host/db?p%61ssword=secret&sslmode=disable",
+      "postgres://u@host/db?p%61ssword=***&sslmode=disable"],
+    ["postgres://u:secret&password=more@host/db", "postgres://u:***@host/db"],
+    ["postgres://u@/db?host=/run/x&%70assword=secret", "postgres://u@/db?host=/run/x&%70assword=***"],
+    ["postgres://u@host/db?password=se#cret", "postgres://u@host/db?password=***"],
+  ]) {
+    assert.equal(redactDsn(dsn), masked, dsn);
+  }
+});
+
 test("the reasoning probe: reasoning tokens equal the output rate (guards Bug A)", () => {
   const r = new Pricing(table({ "anthropic/claude-sonnet-5": { input: 0, output: 25 } }), {}).price(
     event({ reasoning_tokens: 1_000_000 }),
