@@ -77,5 +77,10 @@ supersedes:
   dependency files do not differ from `origin/master`. That Grafana expands a `$` in the password was taken from the
   review and not tried. The README's Docker commands were not run, nothing was verified on macOS, and no live
   configuration, password file or `server/.env` was opened
+- 2026-12-14T20:50:46Z [Junie CLI, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at
+  `2c40e6cd88d2502b5babc35f8e22dbac0a5d5b16` for merging as a delta review from
+  `a61bd987559467f36114b06e664cbdaa68160ebf`. Returned `S3`, `S5` and `C4`. The findings are in
+  `.reviews/0025-database-password-in-its-own-file/review-2026-12-14T205025Z-openai-gpt-6.2-sol.md`. All 766 agent tests
+  passed. Did not run the Compose procedure or verify macOS.
 
 ## Amendments
