@@ -42,5 +42,9 @@ supersedes:
   Docker is not available in the sandbox. It stays unticked in the plan and is the human's, in a throwaway Grafana
   11.4.0 and not the live installation. The heights rest on the computation of the plan, and panel 1 fits its 8 rows
   exactly
+- 2026-12-14T13:33:35Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `5ecdfc9` for merging as a
+  full review. Returned `S1`. The findings are in
+  `.reviews/0024-totals-and-order-in-harness-units/review-2026-12-14T133315Z-openai-gpt-6.3-astra.md`. Could not verify
+  the prototype or the rendered dashboard in Grafana 11.4.0
 
 ## Amendments
