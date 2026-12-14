@@ -288,5 +288,11 @@ timestamp: 2026-12-13T22:04:45Z
   from `e8bb135`. Returned `C6`. Blocking findings: `C6`. The findings are in
   `.reviews/0022-cost-per-unit-and-role/review-2026-12-14T121442Z-openai-gpt-6.2-sol.md`. Did not independently verify
   Grafana rendering or the reconciliation against a copy of the installation data, including unit 0171.
+- 2026-12-14T12:20:18Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, accepted `C6` of the review of
+  `ecb487f` and fixed it in `17e0f4d`, a change of a test and of its tasks in `plan.md` alone: one test now holds the
+  one comparison with the selected unit in panel 2 and both in panel 3, and the other test no longer looks at them. With
+  the filter taken out of the subquery of panel 3, with the one on its usage taken out, and with the dashboard of
+  `d857570`, that one test of 13 in `dashboards.test.js` failed each time. On `17e0f4d` `npm test` in `agent/` passes
+  741
 
 ## Amendments
