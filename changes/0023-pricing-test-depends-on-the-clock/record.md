@@ -39,5 +39,9 @@ supersedes:
 - 2026-12-14T12:50:58Z [Junie, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `119e3e2` for merging as a full
   review. Returned `C1`. The findings are in
   `.reviews/0023-pricing-test-depends-on-the-clock/review-2026-12-14T125043Z-openai-gpt-6.2-sol.md`.
+- 2026-12-14T12:51:32Z [Codex, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `119e3e2` for merging as a full
+  review. Returned `C1`. The findings are in
+  `.reviews/0023-pricing-test-depends-on-the-clock/review-2026-12-14T125131Z-openai-gpt-6.2-sol.md`. Verified the
+  regression with an advancing clock in committed snapshots. The original desktop-client failure count is historical.
 
 ## Amendments
