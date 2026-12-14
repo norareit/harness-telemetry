@@ -2,6 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
 import { PostgresSink } from "../src/sink-postgres.js";
 import { LABEL_FIELD_ORDER, labelKey } from "../src/record.js";
 
@@ -38,10 +39,10 @@ test("labels are inserted in batches under their keys, and a stored one is left 
 
 test("homes are set in batches, per home, and only where a row has none", async () => {
   const { sink, queries } = await recordingSink();
-  const row = (message_id, home) => ({ harness: "codex", session_id: "s", message_id, home });
+  const row = (message_id, home) => ({ harness: "codex", device: "d", session_id: "s", message_id, home });
   await sink.upsertHomes([row("1", "/a"), row("2", "/b"), row("3", "/a"), row("4", "/a")], { batchSize: 2 });
   assert.deepEqual(queries.map((entry) => entry.params), [
-    ["/a", "codex", "s", "1", "codex", "s", "3"], ["/a", "codex", "s", "4"], ["/b", "codex", "s", "2"],
+    ["/a", "codex", "s", "1", "d", "codex", "s", "3", "d"], ["/a", "codex", "s", "4", "d"], ["/b", "codex", "s", "2", "d"],
   ]);
   for (const { sql } of queries) {
     assert.ok(sql.startsWith("UPDATE usage_event SET home = $1 WHERE home IS NULL AND"), sql);
@@ -63,4 +64,26 @@ test("the schema check expects the label table with its columns, the two views a
   const of = (table) => missingColumns.filter((entry) => entry.table === table).map((entry) => entry.column);
   assert.deepEqual(of("usage_label"), ["label_key", ...LABEL_FIELD_ORDER]);
   assert.ok(of("usage_event").includes("home"));
+});
+
+test("a home is set on the row of its own device alone, whichever device ships first", async () => {
+  for (const [first, second] of [["a", "b"], ["b", "a"]]) {
+    const db = new DatabaseSync(":memory:");
+    db.exec("CREATE TABLE usage_event (harness, device, session_id, message_id, home)");
+    db.exec("INSERT INTO usage_event VALUES ('codex', 'b', 's', '1', NULL)");
+    const { sink } = await recordingSink();
+    sink.pool.query = async (sql, params) => {
+      const ordered = [];
+      const text = sql.replace(/\$(\d+)/g, (_, number) => {
+        ordered.push(params[number - 1]);
+        return "?";
+      });
+      return { rows: db.prepare(text).all(...ordered) };
+    };
+    for (const device of [first, second]) {
+      await sink.upsertHomes([{ harness: "codex", device, session_id: "s", message_id: "1", home: `/${device}` }]);
+    }
+    assert.equal(db.prepare("SELECT home FROM usage_event").get().home, "/b");
+    db.close();
+  }
 });

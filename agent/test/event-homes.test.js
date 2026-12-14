@@ -153,7 +153,7 @@ test("a pass that fails does not set its key, so that the next sync makes it aga
   const config = await loadConfig();
   const store = new LocalStore();
   try {
-    const failing = mock.method(store, "recordHome", () => {
+    const failing = mock.method(store, "recordHomes", () => {
       throw new Error("disk full");
     });
     await assert.rejects(recordEventHomes({ store, config }), /disk full/);
@@ -218,7 +218,7 @@ test("the home of a stored event is shipped alone, so that nothing Postgres hold
     assert.equal(report.shipError, null);
     assert.deepEqual(Object.keys(sent), ["upsertHomes"]);
     assert.deepEqual(sent.upsertHomes,
-      [{ harness: "claude-code", session_id: "sess1", message_id: "req-1", home: area.home }]);
+      [{ harness: "claude-code", device: "testdev", session_id: "sess1", message_id: "req-1", home: area.home }]);
     assert.equal(report.shippedHomes, 1);
     delete sent.upsertHomes;
     await runSync();
@@ -278,4 +278,42 @@ test("an event of the user's own is not given to a home that holds a copy of its
   ccSession(area.box, [ccTurn("req-1")]);
   await sync();
   assert.deepEqual(area.events().map((event) => event.home), [area.home]);
+});
+
+test("a shipped message that is read again before the pass is not sent as a whole", async (context) => {
+  mkdirSync(dirname(ocPath(area.home)), { recursive: true });
+  openCodeDb(ocPath(area.home), {
+    v2: true,
+    sessionsV2: [{ id: "ses_b", directory: "/p", tokens_input: 100, tokens_output: 10, tokens_reasoning: 5,
+      tokens_cache_read: 1000, tokens_cache_write: 50 }],
+    messagesV2: [{ id: "msg_b", session_id: "ses_b", time_created: 1, time_updated: 1, data: ocData2() }],
+  });
+  await sync();
+  forgetHomes();
+  const db = new DatabaseSync(join(area.dataDir, "state.sqlite"));
+  db.exec("UPDATE outbox SET synced = 1");
+  db.close();
+  const sent = {};
+  for (const name of ["upsert", "upsertScenarios", "upsertReads", "upsertLabels", "upsertHomes", "close"]) {
+    context.mock.method(PostgresSink.prototype, name, async (rows) => {
+      if (rows) sent[name] = rows;
+    });
+  }
+  area.writeConfig({ postgres: { dsn: "postgres://u:p@127.0.0.1:1/db" } });
+  const report = await runSync();
+  assert.equal(report.recorded.unchanged, 1);
+  assert.deepEqual(Object.keys(sent), ["upsertHomes"]);
+});
+
+test("recording a home leaves the other values of the archived line as they are", async () => {
+  ccSession(area.home, [ccTurn("req-1")]);
+  await sync();
+  forgetHomes();
+  const [archived] = area.archived("events");
+  // As after a reprice, which changes the store and appends nothing.
+  const db = new DatabaseSync(join(area.dataDir, "state.sqlite"));
+  db.exec("UPDATE outbox SET payload = json_set(payload, '$.cost_usd', 7.5)");
+  db.close();
+  await sync();
+  assert.deepEqual(area.archived("events").at(-1), { ...archived, home: area.home });
 });

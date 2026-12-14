@@ -2,7 +2,7 @@
 
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { appendFileSync, mkdirSync, renameSync, rmSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { inProcessArea, traceLine, writeTrace } from "./helpers.js";
 
@@ -164,4 +164,23 @@ test("every label queued for shipping is handed out, also past 100,000", () => {
   } finally {
     store.close();
   }
+});
+
+test("an archive saved before a home's project changed restores no second label for a line", async () => {
+  writeTrace(area.box, [traceLine()]);
+  await sync();
+  const shard = join(area.dataDir, "labels", "2026-12-02.jsonl");
+  const saved = readFileSync(shard, "utf8");
+  for (const suffix of ["", "-wal", "-shm"]) rmSync(join(area.dataDir, `state.sqlite${suffix}`), { force: true });
+  rmSync(shard);
+  area.writeConfig({ homes: [{ home: area.box, project: "renamed" }] });
+  await sync();
+  writeFileSync(shard, saved);
+  const store = new LocalStore();
+  try {
+    assert.equal(store.importArchive().labels.restored, 0);
+  } finally {
+    store.close();
+  }
+  assert.deepEqual(area.labels().map((label) => label.project), ["renamed"]);
 });
