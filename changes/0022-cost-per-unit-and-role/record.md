@@ -258,5 +258,11 @@ timestamp: 2026-12-13T22:04:45Z
   delta review from `09f6f4b`. Returned no findings. The review is in
   `.reviews/0022-cost-per-unit-and-role/review-2026-12-14T115139Z-openai-gpt-6.2-sol.md`. Did not verify Grafana
   rendering or the check against a copy of the installation data.
+- 2026-12-14T11:52:09Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `e8bb135` into one. Returned no findings. Blocking findings: none. The merged review is
+  `.reviews/0022-cost-per-unit-and-role/merged-2026-12-14T115209Z-anthropic-claude-sonnet-5-5.md`, of the source reviews
+  `review-2026-12-14T115055Z-openai-gpt-6.2-sol.md`, `review-2026-12-14T115056Z-openai-gpt-6.2-sol.md`,
+  `review-2026-12-14T115101Z-openai-gpt-6.3-astra.md` and `review-2026-12-14T115139Z-openai-gpt-6.2-sol.md`. No source
+  review was left out
 
 ## Amendments
