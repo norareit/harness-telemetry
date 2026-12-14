@@ -6,7 +6,8 @@ import { expandHome } from "./config.js";
 
 /**
  * The password in the file at `path`: its content without one line ending at its end. Synchronous, for the
- * constructor of the sink. Throws an error that names the file and why it cannot be used, and holds none of its content.
+ * constructor of the sink. Throws an error that names the file and why it cannot be used, and holds none of its
+ * content.
  */
 export function readPasswordFile(path) {
   const file = expandHome(path);

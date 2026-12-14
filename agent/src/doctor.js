@@ -1212,14 +1212,14 @@ export function overrideDrift(pricing) {
 // A `password` query parameter is masked as well, and first: an '@' in its value
 // would otherwise be taken for the host separator.
 export function redactDsn(dsn) {
-  const s = String(dsn).replace(/([?&]password=)[^&]*/g, "$1***");
-  const schemeEnd = s.indexOf("://");
-  const at = s.lastIndexOf("@");
-  if (schemeEnd === -1 || at === -1 || at < schemeEnd) return s;
+  const masked = String(dsn).replace(/([?&]password=)[^&]*/g, "$1***");
+  const schemeEnd = masked.indexOf("://");
+  const at = masked.lastIndexOf("@");
+  if (schemeEnd === -1 || at === -1 || at < schemeEnd) return masked;
 
-  const userinfo = s.slice(schemeEnd + 3, at);
+  const userinfo = masked.slice(schemeEnd + 3, at);
   const colon = userinfo.indexOf(":");
-  if (colon === -1) return s; // no password present
+  if (colon === -1) return masked; // no password present
 
-  return `${s.slice(0, schemeEnd + 3)}${userinfo.slice(0, colon)}:***${s.slice(at)}`;
+  return `${masked.slice(0, schemeEnd + 3)}${userinfo.slice(0, colon)}:***${masked.slice(at)}`;
 }

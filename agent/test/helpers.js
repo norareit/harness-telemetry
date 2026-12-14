@@ -167,37 +167,47 @@ export function scratch() {
 }
 
 /**
- * A server on 127.0.0.1 that speaks enough of the Postgres protocol to take a password: it asks for it in clear text,
- * records it and refuses the login. The client must not ask for TLS.
+ * Takes one login on `socket`: asks for the password in clear text, hands it to `record` and refuses the login. The
+ * client must not ask for TLS.
  */
-export async function fakePostgres() {
-  const passwords = [];
-  let connections = 0;
+function refuseLogin(socket, record) {
   const askForPassword = Buffer.from([0x52, 0, 0, 0, 8, 0, 0, 0, 3]);
   const fields = Buffer.from("SFATAL\0C28P01\0Mpassword authentication failed\0\0");
   const refusal = Buffer.concat([Buffer.from("E"), Buffer.alloc(4), fields]);
   refusal.writeInt32BE(fields.length + 4, 1);
+  let received = Buffer.alloc(0);
+  let asked = false;
 
+  // The startup message has no type byte: its length comes first.
+  function takeStartup() {
+    if (received.length < 4 || received.length < received.readInt32BE(0)) return;
+    received = received.subarray(received.readInt32BE(0));
+    asked = true;
+    socket.write(askForPassword);
+  }
+
+  // `p`, the length, the password and a null byte.
+  function takePassword() {
+    if (received.length < 5 || received.length < 1 + received.readInt32BE(1)) return;
+    record(received.toString("utf8", 5, received.readInt32BE(1)));
+    socket.end(refusal);
+  }
+
+  socket.on("error", () => {});
+  socket.on("data", (chunk) => {
+    received = Buffer.concat([received, chunk]);
+    if (asked) takePassword();
+    else takeStartup();
+  });
+}
+
+/** A server on 127.0.0.1 that speaks enough of the Postgres protocol to take a password, see `refuseLogin`. */
+export async function fakePostgres() {
+  const passwords = [];
+  let connections = 0;
   const server = createServer((socket) => {
     connections += 1;
-    let received = Buffer.alloc(0);
-    let asked = false;
-    socket.on("error", () => {});
-    socket.on("data", (chunk) => {
-      received = Buffer.concat([received, chunk]);
-      if (!asked) {
-        // The startup message has no type byte: its length comes first.
-        if (received.length < 4 || received.length < received.readInt32BE(0)) return;
-        received = received.subarray(received.readInt32BE(0));
-        asked = true;
-        socket.write(askForPassword);
-        return;
-      }
-      if (received.length < 5 || received.length < 1 + received.readInt32BE(1)) return;
-      // `p`, the length, the password and a null byte.
-      passwords.push(received.toString("utf8", 5, received.readInt32BE(1)));
-      socket.end(refusal);
-    });
+    refuseLogin(socket, (password) => passwords.push(password));
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 
