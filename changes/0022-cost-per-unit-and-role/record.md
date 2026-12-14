@@ -294,5 +294,9 @@ timestamp: 2026-12-13T22:04:45Z
   the filter taken out of the subquery of panel 3, with the one on its usage taken out, and with the dashboard of
   `d857570`, that one test of 13 in `dashboards.test.js` failed each time. On `17e0f4d` `npm test` in `agent/` passes
   741
+- 2026-12-14T12:23:55Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `eaa459d` as a delta review
+  from `ecb487f`. Returned no findings. Blocking findings: none. The review is in
+  `.reviews/0022-cost-per-unit-and-role/review-2026-12-14T122333Z-openai-gpt-6.2-sol.md`. Did not independently rerun
+  Grafana or reconcile against a copy of the installation data, including unit 0171.
 
 ## Amendments
