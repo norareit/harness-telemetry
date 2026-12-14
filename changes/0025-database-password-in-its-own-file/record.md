@@ -41,5 +41,9 @@ supersedes:
   `agent/package.json` and `agent/package-lock.json` do not differ from `origin/master`, and `check-changes` passes. The
   `docker compose` commands of the README were checked by reading against `server/docker-compose.yml` and were not run.
   No live configuration, password file or `server/.env` was opened, and nothing was put to use
+- 2026-12-14T20:45:06Z [Junie CLI, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at
+  `a61bd987559467f36114b06e664cbdaa68160ebf` for merging as a full review. Returned `S1`, `S2`, `S3`, `S4` and `P1`. The
+  findings are in `.reviews/0025-database-password-in-its-own-file/review-2026-12-14T204444Z-openai-gpt-6.2-sol.md`. All
+  763 agent tests passed in the normal environment. Did not run the Compose procedure or verify macOS.
 
 ## Amendments
