@@ -264,5 +264,25 @@ timestamp: 2026-12-13T22:04:45Z
   `review-2026-12-14T115055Z-openai-gpt-6.2-sol.md`, `review-2026-12-14T115056Z-openai-gpt-6.2-sol.md`,
   `review-2026-12-14T115101Z-openai-gpt-6.3-astra.md` and `review-2026-12-14T115139Z-openai-gpt-6.2-sol.md`. No source
   review was left out
+- 2026-12-14T12:06:04Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, on the host, made the check against
+  real data that the sandbox could not, on `d857570`: a copy of the desktop client's data directory and a Postgres
+  restored from the backup of 2026-12-14, synced once with the code of `master`, migrated twice with 006 and synced with
+  `units` as `true`. Of the 92,282 events in Postgres and the 88,029 in the local store none changed but in `home`, and
+  no scenario cost changed. 80,371 got a home. Units and remainder add up to all events, tokens and cost. `unit traces`
+  and `postgres schema` pass. `harness-usage units` gives $14.35 for the unit 0171 of the kit, as the spec does. The
+  live installation was not touched
+- 2026-12-14T12:06:05Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, made the check in Grafana 11.4.0, on
+  that Postgres and `d857570`, and found requirement 10 false: for every selected unit, panels 2 and 3 showed no data.
+  `${unit:sqlstring}` puts a backslash before the double quotes of `unit_key`, which is JSON, so it equalled no row. The
+  earlier checks had replaced the variables by hand
+- 2026-12-14T12:06:05Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, fixed it in `a4f8db1`: the selector
+  gives `md5(unit_key)` and both panels compare that. It also widens the columns of the unit and of the session id,
+  which were cut off. The regression test is `ee82b3d`, on which it was the one test of 13 in `dashboards.test.js` that
+  failed. `3593c1c` wraps a line of it, and there `npm test` passes 741. `plan.md` has the task and the reason
+- 2026-12-14T12:06:05Z [Claude Code, anthropic/claude-opus-5-5] as the implementer, repeated the check in Grafana on
+  `a4f8db1`, with a new copy of the data: panels 2 and 3 show the usage of the selected unit, for all roles and for one,
+  a scenario without prices for a role shows `no price` with the number of events, and without any label no panel shows
+  an error and all usage is unattributed. The queries of `harness-runs` and `harness-usage` all succeeded. The throwaway
+  containers and copies are removed
 
 ## Amendments
