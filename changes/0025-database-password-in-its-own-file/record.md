@@ -126,5 +126,9 @@ supersedes:
   `2c40e6cd88d2502b5babc35f8e22dbac0a5d5b16`. No findings. The review is in
   `.reviews/0025-database-password-in-its-own-file/review-2026-12-14T205419Z-openai-gpt-6.2-sol.md`. The agent suite
   passed. Did not verify on Docker, on macOS, or on a live stack
+- 2026-12-14T20:54:43Z [Codex, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `b46265f` for merging as a
+  delta review from `2c40e6c`. No findings. The review is in
+  `.reviews/0025-database-password-in-its-own-file/review-2026-12-14T205443Z-openai-gpt-6.2-sol.md`. Did not verify the
+  live Docker rotation or macOS behavior.
 
 ## Amendments
