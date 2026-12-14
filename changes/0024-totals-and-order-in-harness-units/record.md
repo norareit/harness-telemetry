@@ -87,5 +87,12 @@ supersedes:
   delta review from `5ecdfc9`. Returned no findings. The review is in
   `.reviews/0024-totals-and-order-in-harness-units/review-2026-12-14T134510Z-openai-gpt-6.2-sol.md`. Did not run the
   dashboard in a provisioned Grafana instance.
+- 2026-12-14T13:45:40Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `09cf2c1` into one. Returned no findings, and marked `S1` and `S2` as corrected. Blocking findings: none. The
+  merged review is
+  `.reviews/0024-totals-and-order-in-harness-units/merged-2026-12-14T134540Z-anthropic-claude-sonnet-5-5.md`, of the
+  source reviews `review-2026-12-14T134433Z-openai-gpt-6.3-astra.md`, `review-2026-12-14T134441Z-openai-gpt-6.2-sol.md`,
+  `review-2026-12-14T134449Z-openai-gpt-6.2-sol.md` and `review-2026-12-14T134510Z-openai-gpt-6.2-sol.md`. None was left
+  out
 
 ## Amendments
