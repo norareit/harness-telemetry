@@ -173,7 +173,8 @@ test("harness-units: every table reads the selected price, and the roles and the
   assert.ok(last.includes("$__timeFilter(ts)") && last.includes("IN ($project)"));
 });
 
-// Grafana's `sqlstring` puts a backslash before a double quote, and `unit_key` is JSON, so the key itself never matched.
+// Grafana's `sqlstring` puts a backslash before a double quote, and `unit_key` is JSON, so the key itself never
+// matched.
 test("harness-units: a unit is selected by a value that Grafana does not change", () => {
   const dashboard = units();
   const { query } = dashboard.templating.list.find((candidate) => candidate.name === "unit");
