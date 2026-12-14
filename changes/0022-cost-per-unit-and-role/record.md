@@ -133,5 +133,9 @@ timestamp: 2026-12-13T22:04:45Z
   `doctor` and the files. On `e9c37bb`, `npm test` passes 735 tests, also with an empty `HOME` and a linked `TMPDIR`. In
   `pglite`, the home-only update set homes only on rows without one and left their cost, and the earlier end-to-end
   script ran through. Grafana and the installation's data were not at hand, as before
+- 2026-12-14T11:34:15Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `761e1ec` for merging as a
+  delta review from `8c703d6`. Returned `S1`, `S12` and `P3`. The findings are in
+  `.reviews/0022-cost-per-unit-and-role/review-2026-12-14T113335Z-openai-gpt-6.3-astra.md`. Did not verify Grafana or
+  the comparison against a copy of the installation data, including unit 0171.
 
 ## Amendments
