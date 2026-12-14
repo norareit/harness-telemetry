@@ -330,11 +330,10 @@ test in process sets `HOME` to a scratch directory before it imports the agent.
   and in migration 006; the two views are the same text in both; migration 006 adds `home` (R4, R5)
 - [x] `dashboards.test.js`: `harness-units` has its uid, its four tables and its four variables with their defaults;
   every target holds `price = ${cost:sqlstring}`; panels 1 to 3 hold `IN ($role)` and panel 4 does not; panels 2 and 3
-  hold `${unit:sqlstring}` and no time filter; panel 1 has the time filter only in `HAVING`; the `allValue` of `role`;
+  hold no time filter; panel 1 has the time filter only in `HAVING`; the `allValue` of `role`;
   the mapping of null on every cost column (R8, R9, R10, R11, R12)
-- [x] For the check in Grafana: `dashboards.test.js` holds the value of `unit` and what panels 2 and 3 compare with it
-  to
-  `md5(unit_key)` (R10)
+- [x] For the check in Grafana: `dashboards.test.js` holds the value of `unit` to `md5(unit_key)`, and the one
+  comparison with it in panel 2 and the two in panel 3, of the subquery and of the usage, to the same (R10)
 - [x] `features.test.js` and `features-cli.test.js`: the list holds `reads` and `units`, the example configuration has
   `units` as `false` and names it in `//features`, and `doctor` names a missing `units`. `doctor.test.js`: 30 checks,
   with `unit traces` after `reads recorded`; the check absent with the flag disabled; its counts; its failure for each

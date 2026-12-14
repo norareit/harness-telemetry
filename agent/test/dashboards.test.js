@@ -153,7 +153,7 @@ test("harness-units has its uid, its four tables and its four variables with the
   for (const variable of Object.values(list)) assert.equal(variable.refresh, 1, variable.name);
 });
 
-test("harness-units: every table reads the selected price, and the roles and the unit narrow where they should", () => {
+test("harness-units: every table reads the selected price, and the roles and range narrow where they should", () => {
   const dashboard = units();
   for (const candidate of dashboard.panels) {
     for (const sql of queries(candidate)) {
@@ -162,7 +162,6 @@ test("harness-units: every table reads the selected price, and the roles and the
     }
   }
   for (const id of [2, 3]) {
-    assert.ok(sqlOf(dashboard, id).includes("= ${unit:sqlstring}"), `panel ${id} lacks the unit`);
     assert.ok(!sqlOf(dashboard, id).includes("$__timeFilter"), `panel ${id} filters on the range`);
   }
   const first = sqlOf(dashboard, 1);
@@ -179,11 +178,10 @@ test("harness-units: a unit is selected by a value that Grafana does not change"
   const dashboard = units();
   const { query } = dashboard.templating.list.find((candidate) => candidate.name === "unit");
   assert.match(query, /^SELECT md5\(unit_key\) AS __value,/);
-  for (const id of [2, 3]) {
-    const compared = [...sqlOf(dashboard, id).matchAll(/(\S+) = \$\{unit:sqlstring\}/g)].map((match) => match[1]);
-    assert.ok(compared.length > 0, `panel ${id} lacks the unit`);
-    for (const value of compared) assert.match(value, /^md5\((a\.)?unit_key\)$/, `panel ${id}`);
-  }
+  const compared = (id) => [...sqlOf(dashboard, id).matchAll(/(\S+) = \$\{unit:sqlstring\}/g)].map((match) => match[1]);
+  assert.deepEqual(compared(2), ["md5(unit_key)"]);
+  // The subquery with the models and the start of a session, and the usage itself.
+  assert.deepEqual(compared(3), ["md5(unit_key)", "md5(a.unit_key)"]);
 });
 
 test("harness-units: a cost without a price reads as no price, in every cost column", () => {
