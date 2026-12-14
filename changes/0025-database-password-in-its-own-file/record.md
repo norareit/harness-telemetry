@@ -17,5 +17,10 @@ supersedes:
   `.reviews/0025-database-password-in-its-own-file/spec-review-2026-12-14T203220Z-openai-gpt-6.3-astra.md`. Could not
   verify the live network binding, the reported transcript exposure or the earlier fake-server run. Checked macOS
   permissions against Apple documentation only.
+- 2026-12-14T20:34:48Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, processed the spec review at
+  `ae1083f`, as the human asked. F1 is recorded as a limitation: the permissions are the mode bits and not the access
+  control lists of macOS. F2 and F3 are outside the supported usage, which now says what `postgres.passwordFile` may be.
+  F4 is settled in R3, which defines a line ending. The human declined both items of "Beyond the request", which stay as
+  written. The status stays `draft`
 
 ## Amendments

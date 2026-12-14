@@ -14,7 +14,8 @@ agent sessions, so it also has to be replaced.
 2. With `postgres.passwordFile` set, every command of the agent that connects to Postgres logs in with the password of
    that file, and `postgres.dsn` needs none. Where the DSN has one as well, that of the file is used.
 3. The password is the content of the file without one line ending at its end, if it has one. Every other character
-   counts as written, also one that has a meaning in a URL.
+   counts as written, also one that has a meaning in a URL. A line ending is a line feed, or a carriage return and a
+   line feed.
 4. Without `postgres.passwordFile`, the agent connects as before, also with a password in the DSN.
 5. The agent does not connect when the file is missing, cannot be read, holds no password or gives the group or others
    any permission. The error names the file and says which of these it is, and for the permissions also the `chmod`
@@ -37,10 +38,15 @@ agent sessions, so it also has to be replaced.
 ## Decisions
 
 * **Supported usage**: the devices that run the agent on Linux or macOS, each with a password file of its own that the
-  user who runs the agent owns, and a DSN in the form of a URL.
+  user who runs the agent owns, and a DSN in the form of a URL. `postgres.passwordFile` is absent, `null`, or a path
+  that is absolute or starts with `~/`. What the agent does with any other value, such as a relative path or an empty
+  text, is not specified.
 * **What it defends against**: the password being shown by printing, sharing, copying or editing `config.json`, and
   being read by other users of the device. It does not defend against a program that runs as the same user, an agent
   included: that can open the file as the agent does.
+* **Limitation: the permissions of requirement 5 are the mode bits of the file.** On macOS an access control list can
+  give another user access beside them, and the agent does not look at it. The file gets one only when somebody sets it,
+  or sets one on its directory that new files inherit, and the unit does not defend against that.
 * **A file with only the password, and not a `.env` file.** A `.env` file has names, quotes and escapes to get wrong,
   and there is one value to hold.
 * **Not `~/.pgpass`.** The driver's support for it is deprecated and goes away in its next major version. Reading it
