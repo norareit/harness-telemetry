@@ -71,5 +71,9 @@ supersedes:
   the test only. On 1599262 `npm test` ran 745 tests and all passed. In a copy of the tree the order test failed with
   the query ending in `ORDER BY started`, with its keys as `harness, model, role` or `role, model, harness` after
   `started`, and with `started` cut to the hour, followed by other text or a day earlier
+- 2026-12-14T13:44:50Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `09cf2c1` for merging as a
+  delta review from `5ecdfc9`. No findings. The review is in
+  `.reviews/0024-totals-and-order-in-harness-units/review-2026-12-14T134433Z-openai-gpt-6.3-astra.md`. Did not verify
+  the provisioned dashboard in Grafana 11.4.0
 
 ## Amendments
