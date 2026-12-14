@@ -32,5 +32,15 @@ timestamp: 2026-12-13T22:04:45Z
   b0fb98f9416de3a62047f1eaa338f117b8a8f2c2. Findings F1 to F9 are in
   .reviews/0022-cost-per-unit-and-role/spec-review-2026-12-14T000802Z-openai-gpt-6.2-sol.md. Could not independently
   check the desktop and sandbox trace sample or the live usage and cost figures cited in the spec.
+- 2026-12-14T00:16:00Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, on `master`, revised the spec after
+  the human's decisions on the spec review of b0fb98f, whose findings F1 to F9 are all accepted. F1: the home of an
+  event is recorded with it whatever the flag says and survives a restore, and an event without a known home is
+  unattributed. F2: a label holds its device and home. F3: each variant is a row of its own and the shared work is in
+  the row without a variant. F4: projects with the same last segment are shown as one, a limitation. F5: every stored
+  scenario is shown for every unit and entry, with no price where it has none. F6 to F8: corrected statements on the
+  empty dashboard, on when the kit writes a line and on why a damaged line does not fail `doctor`. F9: the counts of
+  `doctor` include the lines requirement 14 refuses. Added a limitation the review did not name: a session that logs
+  only from a temporary copy of the project is unattributed. The human also decided that `doctor` fails until `units` is
+  set, as for every flag. The spec holds 3582 words. The status is `draft`
 
 ## Amendments
