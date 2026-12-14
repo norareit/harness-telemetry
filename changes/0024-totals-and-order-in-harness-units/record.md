@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-14T12:45:08Z
 supersedes:
 ---
@@ -103,5 +103,6 @@ supersedes:
   number, and a table without rows shows `No data`. No query failed. The unit has 13 and 12 rows in the real data, and
   the copy was changed to reach the other numbers and the missing prices. The live installation was not touched and the
   copies are removed
+- 2026-12-14T13:49:41Z [human] set the unit to implemented, on the review at `09cf2c1`. The status is `implemented`
 
 ## Amendments
