@@ -22,5 +22,10 @@ supersedes:
   control lists of macOS. F2 and F3 are outside the supported usage, which now says what `postgres.passwordFile` may be.
   F4 is settled in R3, which defines a line ending. The human declined both items of "Beyond the request", which stay as
   written. The status stays `draft`
+- 2026-12-14T20:36:22Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` at
+  `5f9445eb8dd1f92ec7bbbf38eedbfbecadf74f8c` as a delta from `ae1083fc64208c7272e8c752e7a60dd3490a7acc`. No findings.
+  The review is in
+  `.reviews/0025-database-password-in-its-own-file/spec-review-2026-12-14T203606Z-openai-gpt-6.3-astra.md`. Checked
+  macOS access control lists against Apple documentation only.
 
 ## Amendments
