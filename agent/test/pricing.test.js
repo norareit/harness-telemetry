@@ -328,9 +328,9 @@ test("fromCatalogCost: no text price, a non-numeric rate, or no cost at all is a
   assert.equal(fromCatalogCost("2/10"), null);
 });
 
-test("fromCatalogCost: a converted cost prices an event exactly like the flat one, tier included", (t) => {
+test("fromCatalogCost: a converted cost prices an event exactly like the flat one, tier included", (context) => {
   // Each valuation is stamped with priced_at, so the clock stands still or the two differ by when they were made.
-  t.mock.timers.enable({ apis: ["Date"] });
+  context.mock.timers.enable({ apis: ["Date"] });
   const [catalog, flat] = CATALOG_CASES["30m/12h writes take 30m, with a context tier (openai/gpt-6.2-sol)"];
   const a = new Pricing(table({ "openai/gpt-6.2-sol": fromCatalogCost(catalog) }), {});
   const b = new Pricing(table({ "openai/gpt-6.2-sol": flat }), {});
