@@ -1,0 +1,16 @@
+---
+kind: bug
+status: draft
+timestamp: 2026-12-14T12:45:08Z
+supersedes:
+---
+
+# A pricing test that depends on the clock
+
+## Log
+
+- 2026-12-14T12:45:08Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, wrote the spec, at the request of the
+  human, for the test that a run of unit 0022 saw fail. Reproduced it, 13 of 60 runs, and tried the fix in a copy, 0
+  of 60. The status is `draft`
+
+## Amendments
