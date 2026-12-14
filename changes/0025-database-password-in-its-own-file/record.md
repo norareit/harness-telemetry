@@ -82,5 +82,9 @@ supersedes:
   `a61bd987559467f36114b06e664cbdaa68160ebf`. Returned `S3`, `S5` and `C4`. The findings are in
   `.reviews/0025-database-password-in-its-own-file/review-2026-12-14T205025Z-openai-gpt-6.2-sol.md`. All 766 agent tests
   passed. Did not run the Compose procedure or verify macOS.
+- 2026-12-14T20:50:56Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `2c40e6c` for merging as a
+  delta review from `a61bd98`. Returned `S5`, `P2` and `C4`. The findings are in
+  `.reviews/0025-database-password-in-its-own-file/review-2026-12-14T205029Z-openai-gpt-6.3-astra.md`. Did not verify
+  macOS, Docker rotation or Grafana expansion on a running instance.
 
 ## Amendments
