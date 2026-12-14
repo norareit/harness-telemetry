@@ -284,5 +284,9 @@ timestamp: 2026-12-13T22:04:45Z
   a scenario without prices for a role shows `no price` with the number of events, and without any label no panel shows
   an error and all usage is unattributed. The queries of `harness-runs` and `harness-usage` all succeeded. The throwaway
   containers and copies are removed
+- 2026-12-14T12:15:04Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `ecb487f` as a delta review
+  from `e8bb135`. Returned `C6`. Blocking findings: `C6`. The findings are in
+  `.reviews/0022-cost-per-unit-and-role/review-2026-12-14T121442Z-openai-gpt-6.2-sol.md`. Did not independently verify
+  Grafana rendering or the reconciliation against a copy of the installation data, including unit 0171.
 
 ## Amendments
