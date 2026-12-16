@@ -32,5 +32,10 @@ supersedes:
   `.reviews/0026-read-the-sessions-of-variants/spec-review-2026-12-16T181650Z-gpt-6.3-astra.md`. I could not check the
   published `SANDBOX.md` for AgentRite unit 0181 because the latest npm release, 9.5.1, predates it.
 - 2026-12-16T18:17:33Z [human] approved the spec. The status is `approved`
+- 2026-12-16T18:19:41Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote the plan against the tree at
+  `0dff7b2`. Project `*` is resolved where every home's project is set, in `agent/src/homes.js`, with unit tests and an
+  in-process sync of two projects with a variant each, and the README's "Extra homes" gives the entry for variants. The
+  layout was checked against AgentRite unit 0181 at `f8e76806` by the spec review; the published release's `SANDBOX.md`
+  could not be checked, as the latest release, 9.5.1, predates that unit. The status stays `approved`
 
 ## Amendments
