@@ -779,6 +779,7 @@ second `CLAUDE_CONFIG_DIR`, a home directory synced from another machine. List s
 ```json
 "homes": [
   { "home": "~/.local/share/agentrite/*" },
+  { "home": "~/.local/share/agentrite/*/variants/*", "project": "*" },
   { "home": "~/backup/laptop-home", "project": "~/projects/finrite" }
 ]
 ```
@@ -792,14 +793,21 @@ second `CLAUDE_CONFIG_DIR`, a home directory synced from another machine. List s
 * Every event from a home is filed under `project`: the working directory recorded in such a home is a path inside a
   container (`/work`, say) and means nothing on this device. `~` is expanded, so `project` can be the real path of the
   project here, which makes the rows identical to those of sessions run on the host. Without it, the home directory's
-  own name is used: a home directory called `norareit` gives `norareit`.
+  own name is used: a home directory called `norareit` gives `norareit`. A `project` of `*` stands for the name of the
+  directory that the first `*` of the entry's `home` matched, so the second entry files each variant under its project's
+  directory name, the name the first entry files that project's other usage under.
 * `sources.<harness>.enabled` and `.billing` apply to the homes too. `device` is the device that runs the agent.
 * A directory reached twice (two entries that match it, or a home that is the device's own) is read once. The device's
   own input wins, then the first entry.
 
 The first example is where an AgentRite sandbox writes each project's harness logs. The reading of a home knows nothing
 about AgentRite. With `features.units` the agent also reads each home's [session
-trace](#the-session-trace-and-its-labels).
+trace](#the-session-trace-and-its-labels). The second entry is where the sandbox writes the sessions and the session
+trace of each variant of a unit, from the release of AgentRite that holds its unit 0181, each in a directory under
+`variants/` of its project's directory named after the variant's branch. On each device, update [the
+installation](#updating-the-installation) to a version that reads `project` `*` as above before you add the second
+entry to `config.json`: an older version files the usage of every variant under the project `*`, and a later sync, a
+`backfill` included, does not move it.
 
 A home may be written by a sandboxed agent, so its content is treated as untrusted. A file is read from a home only
 when it really is in that home: its real path, with every symlink followed, must lie under the home's, and it must be

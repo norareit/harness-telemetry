@@ -64,19 +64,19 @@ spec decides. `doctor`'s "unlisted homes" check takes its listed homes from `exp
   and as today otherwise; update the doc comments of `expandHomes` and `homesInConfigOrder` and the comment on `homes`
   in `agent/src/config.js` to say what `project` `*` gives (R1)
 - [x] Run `npm test` in `agent/`, and see every test pass (R1, R3)
-- [ ] In "Extra homes" of `README.md`, add `{ "home": "~/.local/share/agentrite/*/variants/*", "project": "*" }` to the
+- [x] In "Extra homes" of `README.md`, add `{ "home": "~/.local/share/agentrite/*/variants/*", "project": "*" }` to the
   example, directly after `{ "home": "~/.local/share/agentrite/*" }` (R2)
-- [ ] In the bullet on `project`, say that `project` `*` stands for the name of the directory that the first `*` of the
+- [x] In the bullet on `project`, say that `project` `*` stands for the name of the directory that the first `*` of the
   entry's `home` matched, so that the second entry files each variant under its project's directory name, the name
   the first entry files that project's other usage under (R2)
-- [ ] In the paragraph after the bullets that says the first example is where an AgentRite sandbox writes each
+- [x] In the paragraph after the bullets that says the first example is where an AgentRite sandbox writes each
   project's harness logs, say that the second entry is where the sandbox writes the sessions and the session trace of
   each variant of a unit, from the release of AgentRite that holds its unit 0181, each in a directory under
   `variants/` of its project's directory named after the variant's branch (R2)
-- [ ] In the same place, say that on each device the installation is updated to a version that holds this change
+- [x] In the same place, say that on each device the installation is updated to a version that holds this change
   before the second entry is added to `config.json`, since an older version files the usage of every variant under the
   project `*`, and a later sync, a `backfill` included, does not move it (R2)
-- [ ] Run `npx agentrite wrap README.md` and check that every changed line of `README.md` and of the code is at most
+- [x] Run `npx agentrite wrap README.md` and check that every changed line of `README.md` and of the code is at most
   120 characters (R2)
 
 ## Verification
@@ -94,4 +94,4 @@ spec decides. `doctor`'s "unlisted homes" check takes its listed homes from `exp
   `agent/test/variant-homes.test.js`, where the tests of `project` `*` fail
 - [x] `feature-0026 Resolve project * of a homes entry`: `agent/src/homes.js` and `agent/src/config.js`, with every
   test passing
-- [ ] `feature-0026 Document the entry for AgentRite's variants`: `README.md`
+- [x] `feature-0026 Document the entry for AgentRite's variants`: `README.md`
