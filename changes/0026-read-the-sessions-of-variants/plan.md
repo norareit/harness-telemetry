@@ -35,16 +35,16 @@ spec decides. `doctor`'s "unlisted homes" check takes its listed homes from `exp
 
 ## Tasks
 
-- [ ] In `agent/test/homes.test.js`, under the `expandHomes` tests, add a test: in a temporary directory `dir`, make
+- [x] In `agent/test/homes.test.js`, under the `expandHomes` tests, add a test: in a temporary directory `dir`, make
   `dir/alpha/variants/feature-0001-a--opus` and `dir/beta/variants/feature-0002-b--sol`, and assert that
   `expandHomes([{ home: join(dir, "*", "variants", "*"), project: "*" }])` gives the two homes, sorted by path, with
   the projects `alpha` and `beta` (R1, R3)
-- [ ] In the same file, add a test: with the README's two entries, `{ home: join(dir, "*") }` and
+- [x] In the same file, add a test: with the README's two entries, `{ home: join(dir, "*") }` and
   `{ home: join(dir, "*", "variants", "*"), project: "*" }`, over the tree of the task above, `expandHomes` gives
   `dir/alpha` and `dir/beta` under `alpha` and `beta`, and each variant's directory under its project's name (R1, R3)
-- [ ] In the same file, add a test: `{ home: join(dir, "*", "variants", "*"), project: "fixed" }` over the same tree
+- [x] In the same file, add a test: `{ home: join(dir, "*", "variants", "*"), project: "fixed" }` over the same tree
   gives both variants' directories under `fixed`, as a project that is not `*` is used as before (R3)
-- [ ] Add `agent/test/variant-homes.test.js`, with a header comment naming unit 0026, that uses `inProcessArea()` from
+- [x] Add `agent/test/variant-homes.test.js`, with a header comment naming unit 0026, that uses `inProcessArea()` from
   `test/helpers.js`. It writes the configuration with `features: { reads: true, units: true }` and `homes` the two
   entries of the README's example, rooted at `join(area.root, "agentrite")` in place of
   `~/.local/share/agentrite`. It makes the projects `alpha` and `beta`, each with one variant directory under
@@ -55,7 +55,7 @@ spec decides. `doctor`'s "unlisted homes" check takes its listed homes from `exp
   `area.events()` holds each variant's event under its project's directory name, `alpha` or `beta`, and that
   `area.labels()` holds each variant's label under the same project, with the variant its trace line names. Nothing
   it writes lies outside `area.root` (R1, R3)
-- [ ] Run `npm test` in `agent/`, and see the new tests of `project` `*` fail, with `*` as the project, and every other
+- [x] Run `npm test` in `agent/`, and see the new tests of `project` `*` fail, with `*` as the project, and every other
   test pass, the test of a project that is not `*` included
 - [ ] In `agent/src/homes.js`, have `expandPattern` return `{ path, matched }` for each directory, `matched` being the
   name the first `*` segment matched on the way to it and undefined for a pattern without `*`, and adapt its one
@@ -90,7 +90,7 @@ spec decides. `doctor`'s "unlisted homes" check takes its listed homes from `exp
 
 ## Commit Points
 
-- [ ] `feature-0026 Test project * of a homes entry`: the tests of `agent/test/homes.test.js` and
+- [x] `feature-0026 Test project * of a homes entry`: the tests of `agent/test/homes.test.js` and
   `agent/test/variant-homes.test.js`, where the tests of `project` `*` fail
 - [ ] `feature-0026 Resolve project * of a homes entry`: `agent/src/homes.js` and `agent/src/config.js`, with every
   test passing

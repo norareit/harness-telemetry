@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: approved
+status: in-progress
 timestamp: 2026-12-16T12:16:46Z
 supersedes:
 ---
@@ -37,5 +37,7 @@ supersedes:
   in-process sync of two projects with a variant each, and the README's "Extra homes" gives the entry for variants. The
   layout was checked against AgentRite unit 0181 at `f8e76806` by the spec review; the published release's `SANDBOX.md`
   could not be checked, as the latest release, 9.5.1, predates that unit. The status stays `approved`
+- 2026-12-16T18:20:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work at `190a5f2`. The
+  status is `in-progress`
 
 ## Amendments

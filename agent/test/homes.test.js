@@ -100,6 +100,43 @@ test("expandHomes: malformed entries are ignored", () => {
   assert.deepEqual(expandHomes([null, {}, { home: 3 }, "x"]), []);
 });
 
+// Two projects with a variant each, laid out as AgentRite lays them out (unit 0026).
+function variantTree() {
+  const dir = mkTmp();
+  return {
+    dir,
+    alpha: mk(dir, "alpha", "variants", "feature-0001-a--opus"),
+    beta: mk(dir, "beta", "variants", "feature-0002-b--sol"),
+  };
+}
+
+test("expandHomes: project * is the name the first * of home matched", () => {
+  const { dir, alpha, beta } = variantTree();
+  assert.deepEqual(expandHomes([{ home: join(dir, "*", "variants", "*"), project: "*" }]), [
+    { home: alpha, project: "alpha" },
+    { home: beta, project: "beta" },
+  ]);
+});
+
+test("expandHomes: a variant is filed under the project its project's home is filed under", () => {
+  const { dir, alpha, beta } = variantTree();
+  const entries = [{ home: join(dir, "*") }, { home: join(dir, "*", "variants", "*"), project: "*" }];
+  assert.deepEqual(expandHomes(entries), [
+    { home: join(dir, "alpha"), project: "alpha" },
+    { home: alpha, project: "alpha" },
+    { home: join(dir, "beta"), project: "beta" },
+    { home: beta, project: "beta" },
+  ]);
+});
+
+test("expandHomes: a project that is not * is used as before for the matches of two *", () => {
+  const { dir, alpha, beta } = variantTree();
+  assert.deepEqual(expandHomes([{ home: join(dir, "*", "variants", "*"), project: "fixed" }]), [
+    { home: alpha, project: "fixed" },
+    { home: beta, project: "fixed" },
+  ]);
+});
+
 // --- inputsFor -------------------------------------------------------------
 
 test("inputsFor: the device's own input first, then one per home", () => {
