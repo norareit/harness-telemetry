@@ -56,7 +56,7 @@ spec decides. `doctor`'s "unlisted homes" check takes its listed homes from `exp
   `area.labels()` holds each variant's label under the same project, with the variant its trace line names. Nothing
   it writes lies outside `area.root` (R1, R3)
 - [x] Run `npm test` in `agent/`, and see the new tests of `project` `*` fail, with `*` as the project, and every other
-  test pass, the test of a project that is not `*` included
+  test pass, the test of a project that is not `*` included (R1, R3)
 - [x] In `agent/src/homes.js`, have `expandPattern` return `{ path, matched }` for each directory, `matched` being the
   name the first `*` segment matched on the way to it and undefined for a pattern without `*`, and adapt its one
   caller, `homesInConfigOrder`, to sort by `path` and to deduplicate by the real path of `path` as today (R1)

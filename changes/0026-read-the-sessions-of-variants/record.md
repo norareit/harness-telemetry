@@ -67,5 +67,10 @@ supersedes:
   `.reviews/0026-read-the-sessions-of-variants/merged-2026-12-16T182641Z-anthropic-claude-sonnet-5-5.md`, of the source
   reviews `review-2026-12-16T182246Z-openai-gpt-6.3-astra.md`, `review-2026-12-16T182300Z-openai-gpt-6.2-sol.md` and
   `review-2026-12-16T182528Z-claude-fable-5-2.md`. No source review was left out
+- 2026-12-16T18:27:14Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, accepted `P1`, `C1` and `C2` of
+  the merged review of `afa6991`, as accepted by the definition of the orchestrator, and fixed them. `P1`: the test run
+  task of `plan.md` names R1 and R3. In `ec91a9b`, `C1`: `m`, `a` and `b` are now `match`, `left` and `right`; `C2`:
+  `projectOf` takes the entry's `project` in place of the entry. On `ec91a9b`, `npm test` in `agent/` passed all 772
+  tests, also with `HOME` an empty temporary directory
 
 ## Amendments
