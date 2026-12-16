@@ -22,5 +22,10 @@ supersedes:
   review, which the human decided to record as a limitation: R1 no longer states what `project` `*` stands for when
   `home` holds no `*`, R3 no longer tests it, and a decision records such an entry as outside the supported usage. F1
   awaits the human's decision. The status stays `draft`
+- 2026-12-16T18:13:28Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, revised the spec for F1 of the spec
+  review, which the human decided to fix: R2 has the README say that on each device the installation is updated to a
+  version holding this unit before the entry for variants is added to `config.json`, and why. The human noted that this
+  holds for every device that runs AgentRite's sandbox, which the non-goal on a device's configuration now says. Every
+  finding of the spec review is decided. The status stays `draft`
 
 ## Amendments

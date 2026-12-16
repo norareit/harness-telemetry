@@ -22,8 +22,9 @@ project. `doctor`'s "unlisted homes" check names none of them, since they are be
   project that `{ "home": "~/.local/share/agentrite/*" }` files that project's other usage under
 - R2: "Extra homes" of the README gives the entry for variants beside `~/.local/share/agentrite/*` in its example, says
   what `project` `*` does, and says that the second entry is where an AgentRite sandbox writes the sessions of a
-  variant,
-  from the release that holds its unit 0181
+  variant, from the release that holds its unit 0181. It also says that on each device the installation is updated to
+  a version that holds this unit before the entry is added to `config.json`, since an older version files the usage of
+  every variant under the project `*`, and a later sync does not move it
 - R3: Unit tests that touch no real home and pass with an empty `HOME` cover: two projects with a variant each, whose
   usage and labels are filed under their projects, with the variant the trace names; and a `project` that is not `*`,
   which is used as before
@@ -47,7 +48,8 @@ project. `doctor`'s "unlisted homes" check names none of them, since they are be
 
 - Telling the usage of a variant from that of its project's other runs by its home. Every event records its home, and
   the label of a variant names it
-- Changing the configuration of a device, which the human does once the release is in use
+- Changing the configuration of a device, which the human does on every device that runs AgentRite's sandbox, once
+  the release is in use and that device's installation holds this unit
 
 ## Beyond the request
 
