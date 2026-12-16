@@ -57,5 +57,10 @@ supersedes:
   full review. Returned `C1` and `C2`. The findings are in
   `.reviews/0026-read-the-sessions-of-variants/review-2026-12-16T182300Z-openai-gpt-6.2-sol.md`. Could not verify the
   layout against a published `SANDBOX.md` that includes AgentRite unit 0181.
+- 2026-12-16T18:26:03Z [Claude Code, anthropic/claude-fable-5-2] as the reviewer, reviewed the unit at `afa6991` for
+  merging as a full review. Returned `C1` and `C2`. The findings are in
+  `.reviews/0026-read-the-sessions-of-variants/review-2026-12-16T182528Z-claude-fable-5-2.md`. Did not verify the layout
+  against the release of AgentRite that holds its unit 0181, as none is published, nor that the live installation was
+  left untouched, which this sandbox cannot see
 
 ## Amendments
