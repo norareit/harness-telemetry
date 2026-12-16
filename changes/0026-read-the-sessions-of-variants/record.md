@@ -48,5 +48,10 @@ supersedes:
   and left both as they are. The `//homes` comment of `agent/config.example.json` lists example entries without the one
   for variants, which R2 asks of the README only. The layout is still not checked against a released `SANDBOX.md`, as
   the latest AgentRite release is still 9.5.1
+- 2026-12-16T18:23:13Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `afa6991` for merging in a
+  full review. Returned `P1`, `C1` and `C2`. The findings are in
+  `.reviews/0026-read-the-sessions-of-variants/review-2026-12-16T182246Z-openai-gpt-6.3-astra.md`. I could not verify
+  the upstream layout check or compare with a published release containing AgentRite 0181. I did not inspect the live
+  installation.
 
 ## Amendments
