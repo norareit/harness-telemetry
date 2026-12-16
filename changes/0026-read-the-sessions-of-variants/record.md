@@ -13,5 +13,10 @@ supersedes:
   human, who wants this project to keep reading the sessions of AgentRite's variants once AgentRite's unit 0181 gives
   each variant a directory of its own, the spec to be checked against that unit once it is implemented. The status is
   `draft`
+- 2026-12-16T17:39:09Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` in full
+  at `fc09d1c`. Findings F1 and F2 are in
+  `.reviews/0026-read-the-sessions-of-variants/spec-review-2026-12-16T173844Z-gpt-6.3-astra.md`. Checked the layout
+  against AgentRite unit 0181 at `f8e76806`. I could not check the release’s `SANDBOX.md`, as the latest npm release,
+  9.5.1, predates that unit.
 
 ## Amendments
