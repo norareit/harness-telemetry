@@ -62,5 +62,10 @@ supersedes:
   `.reviews/0026-read-the-sessions-of-variants/review-2026-12-16T182528Z-claude-fable-5-2.md`. Did not verify the layout
   against the release of AgentRite that holds its unit 0181, as none is published, nor that the live installation was
   left untouched, which this sandbox cannot see
+- 2026-12-16T18:26:41Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `afa6991` into one. Returned `P1`, `C1` and `C2`. Blocking findings: `C1`, `C2`. The merged review is
+  `.reviews/0026-read-the-sessions-of-variants/merged-2026-12-16T182641Z-anthropic-claude-sonnet-5-5.md`, of the source
+  reviews `review-2026-12-16T182246Z-openai-gpt-6.3-astra.md`, `review-2026-12-16T182300Z-openai-gpt-6.2-sol.md` and
+  `review-2026-12-16T182528Z-claude-fable-5-2.md`. No source review was left out
 
 ## Amendments
