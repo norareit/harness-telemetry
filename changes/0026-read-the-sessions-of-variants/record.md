@@ -81,5 +81,8 @@ supersedes:
   delta review from `afa6991`. Returned no findings. The review is in
   `.reviews/0026-read-the-sessions-of-variants/review-2026-12-16T182748Z-openai-gpt-6.2-sol.md`. Could not verify the
   layout against a published `SANDBOX.md` that includes AgentRite unit 0181.
+- 2026-12-16T18:28:12Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `279bc63` for merging as a
+  delta review from `afa6991`. No findings. The review is in
+  `.reviews/0026-read-the-sessions-of-variants/review-2026-12-16T182757Z-openai-gpt-6.3-astra.md`.
 
 ## Amendments
