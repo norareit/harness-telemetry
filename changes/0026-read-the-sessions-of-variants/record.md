@@ -27,5 +27,9 @@ supersedes:
   version holding this unit before the entry for variants is added to `config.json`, and why. The human noted that this
   holds for every device that runs AgentRite's sandbox, which the non-goal on a device's configuration now says. Every
   finding of the spec review is decided. The status stays `draft`
+- 2026-12-16T18:17:04Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` at
+  `94f6321` as a delta from `fc09d1c`. No findings. The review is in
+  `.reviews/0026-read-the-sessions-of-variants/spec-review-2026-12-16T181650Z-gpt-6.3-astra.md`. I could not check the
+  published `SANDBOX.md` for AgentRite unit 0181 because the latest npm release, 9.5.1, predates it.
 
 ## Amendments
