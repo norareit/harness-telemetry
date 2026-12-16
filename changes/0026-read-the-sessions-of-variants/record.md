@@ -72,5 +72,10 @@ supersedes:
   task of `plan.md` names R1 and R3. In `ec91a9b`, `C1`: `m`, `a` and `b` are now `match`, `left` and `right`; `C2`:
   `projectOf` takes the entry's `project` in place of the entry. On `ec91a9b`, `npm test` in `agent/` passed all 772
   tests, also with `HOME` an empty temporary directory
+- 2026-12-16T18:28:00Z [Claude Code, anthropic/claude-fable-5-2] as the reviewer, reviewed the unit at `279bc63` for
+  merging as a delta review from `afa6991`. Returned no findings, and reported none of the last review again. The review
+  is in `.reviews/0026-read-the-sessions-of-variants/review-2026-12-16T182742Z-claude-fable-5-2.md`. Did not verify the
+  layout against the release of AgentRite that holds its unit 0181, as none is published, nor that the live installation
+  was left untouched, which this sandbox cannot see
 
 ## Amendments
