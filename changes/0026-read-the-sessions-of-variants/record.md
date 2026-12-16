@@ -18,5 +18,9 @@ supersedes:
   `.reviews/0026-read-the-sessions-of-variants/spec-review-2026-12-16T173844Z-gpt-6.3-astra.md`. Checked the layout
   against AgentRite unit 0181 at `f8e76806`. I could not check the release’s `SANDBOX.md`, as the latest npm release,
   9.5.1, predates that unit.
+- 2026-12-16T18:11:45Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, revised the spec for F2 of the spec
+  review, which the human decided to record as a limitation: R1 no longer states what `project` `*` stands for when
+  `home` holds no `*`, R3 no longer tests it, and a decision records such an entry as outside the supported usage. F1
+  awaits the human's decision. The status stays `draft`
 
 ## Amendments

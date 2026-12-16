@@ -17,17 +17,16 @@ project. `doctor`'s "unlisted homes" check names none of them, since they are be
 ## Requirements
 
 - R1: The `project` of a `homes` entry may be `*`, which stands for the name of the directory that the first `*` of the
-  entry's `home` matched, and for the home directory's own name when `home` holds no `*`. With
-  `{ "home": "~/.local/share/agentrite/*/variants/*", "project": "*" }`, the usage of each variant, and with
-  `features.units` the labels of its trace, are filed under the name of its project's directory, the project that
-  `{ "home": "~/.local/share/agentrite/*" }` files that project's other usage under
+  entry's `home` matched. With `{ "home": "~/.local/share/agentrite/*/variants/*", "project": "*" }`, the usage of each
+  variant, and with `features.units` the labels of its trace, are filed under the name of its project's directory, the
+  project that `{ "home": "~/.local/share/agentrite/*" }` files that project's other usage under
 - R2: "Extra homes" of the README gives the entry for variants beside `~/.local/share/agentrite/*` in its example, says
   what `project` `*` does, and says that the second entry is where an AgentRite sandbox writes the sessions of a
   variant,
   from the release that holds its unit 0181
 - R3: Unit tests that touch no real home and pass with an empty `HOME` cover: two projects with a variant each, whose
-  usage and labels are filed under their projects, with the variant the trace names; an entry with `project` `*` and no
-  `*` in its `home`; and a `project` that is not `*`, which is used as before
+  usage and labels are filed under their projects, with the variant the trace names; and a `project` that is not `*`,
+  which is used as before
 
 ## Decisions
 
@@ -40,6 +39,8 @@ project. `doctor`'s "unlisted homes" check names none of them, since they are be
 - This unit is approved only once AgentRite's unit 0181 is implemented, and its layout is checked against "Where things
   are kept on the host" of that release's `SANDBOX.md` first, since the plan and the review of unit 0181 may still
   change it
+- An entry whose `project` is `*` and whose `home` holds no `*` is outside the supported usage: what it files its usage
+  under is not stated, and no test covers it. No device needs it, and the README gives no such entry
 - Usage of variants run before that release is in the project's directory, and stays filed as it was
 
 ## Non-goals
