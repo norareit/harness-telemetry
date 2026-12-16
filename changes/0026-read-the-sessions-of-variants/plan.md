@@ -57,13 +57,13 @@ spec decides. `doctor`'s "unlisted homes" check takes its listed homes from `exp
   it writes lies outside `area.root` (R1, R3)
 - [x] Run `npm test` in `agent/`, and see the new tests of `project` `*` fail, with `*` as the project, and every other
   test pass, the test of a project that is not `*` included
-- [ ] In `agent/src/homes.js`, have `expandPattern` return `{ path, matched }` for each directory, `matched` being the
+- [x] In `agent/src/homes.js`, have `expandPattern` return `{ path, matched }` for each directory, `matched` being the
   name the first `*` segment matched on the way to it and undefined for a pattern without `*`, and adapt its one
   caller, `homesInConfigOrder`, to sort by `path` and to deduplicate by the real path of `path` as today (R1)
-- [ ] In `homesInConfigOrder`, set `project` to `matched` when `entry.project` is exactly `*` and `matched` is defined,
+- [x] In `homesInConfigOrder`, set `project` to `matched` when `entry.project` is exactly `*` and `matched` is defined,
   and as today otherwise; update the doc comments of `expandHomes` and `homesInConfigOrder` and the comment on `homes`
   in `agent/src/config.js` to say what `project` `*` gives (R1)
-- [ ] Run `npm test` in `agent/`, and see every test pass (R1, R3)
+- [x] Run `npm test` in `agent/`, and see every test pass (R1, R3)
 - [ ] In "Extra homes" of `README.md`, add `{ "home": "~/.local/share/agentrite/*/variants/*", "project": "*" }` to the
   example, directly after `{ "home": "~/.local/share/agentrite/*" }` (R2)
 - [ ] In the bullet on `project`, say that `project` `*` stands for the name of the directory that the first `*` of the
@@ -92,6 +92,6 @@ spec decides. `doctor`'s "unlisted homes" check takes its listed homes from `exp
 
 - [x] `feature-0026 Test project * of a homes entry`: the tests of `agent/test/homes.test.js` and
   `agent/test/variant-homes.test.js`, where the tests of `project` `*` fail
-- [ ] `feature-0026 Resolve project * of a homes entry`: `agent/src/homes.js` and `agent/src/config.js`, with every
+- [x] `feature-0026 Resolve project * of a homes entry`: `agent/src/homes.js` and `agent/src/config.js`, with every
   test passing
 - [ ] `feature-0026 Document the entry for AgentRite's variants`: `README.md`

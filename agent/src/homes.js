@@ -52,7 +52,8 @@ export function homeInputPath(harness, home) {
  * in another — is returned once, as the FIRST entry in the config names it.
  *
  * @returns {{home: string, project: string}[]} sorted by path. `project` is
- *   the entry's expanded override, or the home directory's own name.
+ *   the entry's expanded override, or the home directory's own name. The
+ *   override `*` is the name of the directory the first `*` of `home` matched.
  */
 export function expandHomes(entries, { fs = nodeFs } = {}) {
   return byPath(homesInConfigOrder(entries, fs), (h) => h.home);
@@ -61,19 +62,26 @@ export function expandHomes(entries, { fs = nodeFs } = {}) {
 // Precedence is settled here, in config order, and sorting is left to the
 // callers: sorting first would let an alias lose to its target merely because
 // of its spelling. Within one entry the matches of a `*` are in path order.
+// The project of every home is set here, so this is where `project: "*"` is
+// resolved (unit 0026), for the events and the labels alike.
 function homesInConfigOrder(entries, fs) {
   const out = [];
   const seen = new Set();
   for (const entry of entries || []) {
     if (!entry || typeof entry.home !== "string" || !entry.home) continue;
-    for (const home of expandPattern(entry.home, fs).sort()) {
-      const real = realOrSame(fs, home);
+    for (const { path, matched } of byPath(expandPattern(entry.home, fs), (m) => m.path)) {
+      const real = realOrSame(fs, path);
       if (seen.has(real)) continue;
       seen.add(real);
-      out.push({ home, project: entry.project ? expandHome(entry.project) : basename(home) });
+      out.push({ home: path, project: projectOf(entry, path, matched) });
     }
   }
   return out;
+}
+
+function projectOf(entry, home, matched) {
+  if (entry.project === "*" && matched !== undefined) return matched;
+  return entry.project ? expandHome(entry.project) : basename(home);
 }
 
 function byPath(list, key) {
@@ -312,15 +320,15 @@ function text(v, maxBytes) {
 // One `homes` path to the directories it names. Literal segments before the
 // first `*` are taken as written; after it, only what exists is kept.
 function expandPattern(pattern, fs) {
-  let dirs = [sep];
+  let dirs = [{ path: sep }];
   let globbed = false;
   for (const seg of resolve(expandHome(pattern)).split(sep).filter(Boolean)) {
     const next = [];
-    for (const d of dirs) {
+    for (const { path, matched } of dirs) {
       if (seg === "*") {
-        for (const name of subdirectories(fs, d)) next.push(join(d, name));
-      } else if (!globbed || isDirectory(fs, join(d, seg))) {
-        next.push(join(d, seg));
+        for (const name of subdirectories(fs, path)) next.push({ path: join(path, name), matched: matched ?? name });
+      } else if (!globbed || isDirectory(fs, join(path, seg))) {
+        next.push({ path: join(path, seg), matched });
       }
     }
     if (seg === "*") globbed = true;

@@ -62,7 +62,8 @@ const DEFAULTS = {
   },
   // Extra homes (plans/018): directories laid out like a user's home whose
   // harness files are read as well, e.g. the home of a container. Each entry
-  // is { home, project? }; see homes.js.
+  // is { home, project? }; see homes.js. project "*" is the name of the
+  // directory the first `*` of home matched.
   homes: [],
   // Project identity (plans/008). true = file each event under the nearest
   // `.git` ancestor of its working directory (so subdirectories of one repo
