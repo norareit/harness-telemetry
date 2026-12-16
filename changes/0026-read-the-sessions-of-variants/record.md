@@ -84,5 +84,11 @@ supersedes:
 - 2026-12-16T18:28:12Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `279bc63` for merging as a
   delta review from `afa6991`. No findings. The review is in
   `.reviews/0026-read-the-sessions-of-variants/review-2026-12-16T182757Z-openai-gpt-6.3-astra.md`.
+- 2026-12-16T18:28:31Z [Claude Code, anthropic/claude-sonnet-5-5] as the review-merger, merged the reviews of the unit
+  at `279bc63` into one. Returned no findings, and `P1`, `C1` and `C2` are corrected. Blocking findings: none. The
+  merged review is
+  `.reviews/0026-read-the-sessions-of-variants/merged-2026-12-16T182831Z-anthropic-claude-sonnet-5-5.md`, of the source
+  reviews `review-2026-12-16T182742Z-claude-fable-5-2.md`, `review-2026-12-16T182748Z-openai-gpt-6.2-sol.md` and
+  `review-2026-12-16T182757Z-openai-gpt-6.3-astra.md`. No source review was left out
 
 ## Amendments
