@@ -39,5 +39,14 @@ supersedes:
   could not be checked, as the latest release, 9.5.1, predates that unit. The status stays `approved`
 - 2026-12-16T18:20:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work at `190a5f2`. The
   status is `in-progress`
+- 2026-12-16T18:21:25Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the plan. At `2dd96c3`, the
+  tests' commit, `npm test` in `agent/` ran 772 tests: 769 passed and 3 failed, the two new `expandHomes` tests of
+  `project` `*` and the sync of two variants, each with `*` as the project. The test of a project that is not `*`
+  passed. At `8a9f4f0`, `npm test` passed all 772, also with `HOME` an empty temporary directory. The diff from
+  `190a5f2` touches only the files the plan names and the unit's directory, and the live installation was not touched
+- 2026-12-16T18:21:25Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, noted two things outside the plan
+  and left both as they are. The `//homes` comment of `agent/config.example.json` lists example entries without the one
+  for variants, which R2 asks of the README only. The layout is still not checked against a released `SANDBOX.md`, as
+  the latest AgentRite release is still 9.5.1
 
 ## Amendments

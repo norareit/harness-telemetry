@@ -81,12 +81,12 @@ spec decides. `doctor`'s "unlisted homes" check takes its listed homes from `exp
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes
-- [ ] `HOME=$(mktemp -d) npm test` in `agent/` passes, the suite run with an empty `HOME`
-- [ ] `git diff` of the unit touches no file outside `agent/src/homes.js`, `agent/src/config.js`,
+- [x] `npm test` in `agent/` passes
+- [x] `HOME=$(mktemp -d) npm test` in `agent/` passes, the suite run with an empty `HOME`
+- [x] `git diff` of the unit touches no file outside `agent/src/homes.js`, `agent/src/config.js`,
   `agent/test/homes.test.js`, `agent/test/variant-homes.test.js`, `README.md` and the unit's directory
-- [ ] `npm run check-changes` at the root passes after the last commit
-- [ ] The live installation at `~/.local/lib/harness-telemetry`, its timers and its `config.json` are not touched
+- [x] `npm run check-changes` at the root passes after the last commit
+- [x] The live installation at `~/.local/lib/harness-telemetry`, its timers and its `config.json` are not touched
 
 ## Commit Points
 
