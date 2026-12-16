@@ -69,19 +69,19 @@ function homesInConfigOrder(entries, fs) {
   const seen = new Set();
   for (const entry of entries || []) {
     if (!entry || typeof entry.home !== "string" || !entry.home) continue;
-    for (const { path, matched } of byPath(expandPattern(entry.home, fs), (m) => m.path)) {
+    for (const { path, matched } of byPath(expandPattern(entry.home, fs), (match) => match.path)) {
       const real = realOrSame(fs, path);
       if (seen.has(real)) continue;
       seen.add(real);
-      out.push({ home: path, project: projectOf(entry, path, matched) });
+      out.push({ home: path, project: projectOf(entry.project, path, matched) });
     }
   }
   return out;
 }
 
-function projectOf(entry, home, matched) {
-  if (entry.project === "*" && matched !== undefined) return matched;
-  return entry.project ? expandHome(entry.project) : basename(home);
+function projectOf(override, home, matched) {
+  if (override === "*" && matched !== undefined) return matched;
+  return override ? expandHome(override) : basename(home);
 }
 
 function byPath(list, key) {

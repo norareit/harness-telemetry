@@ -24,7 +24,7 @@ function fillVariant({ project, branch, variant, session, request }) {
   writeTrace(home, [traceLine({ session, variant })]);
 }
 
-const byProject = (rows, pick) => rows.map(pick).sort((a, b) => (a.project < b.project ? -1 : 1));
+const byProject = (rows, pick) => rows.map(pick).sort((left, right) => (left.project < right.project ? -1 : 1));
 
 test("a sync files the usage and labels of each variant under its project's directory name", async () => {
   area.writeConfig({ homes: [{ home: join(data, "*") }, { home: join(data, "*", "variants", "*"), project: "*" }] });
