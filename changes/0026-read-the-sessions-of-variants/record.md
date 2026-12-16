@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-16T12:16:46Z
 supersedes:
 ---
@@ -31,5 +31,6 @@ supersedes:
   `94f6321` as a delta from `fc09d1c`. No findings. The review is in
   `.reviews/0026-read-the-sessions-of-variants/spec-review-2026-12-16T181650Z-gpt-6.3-astra.md`. I could not check the
   published `SANDBOX.md` for AgentRite unit 0181 because the latest npm release, 9.5.1, predates it.
+- 2026-12-16T18:17:33Z [human] approved the spec. The status is `approved`
 
 ## Amendments
