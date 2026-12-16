@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-16T12:16:46Z
 supersedes:
 ---
@@ -90,5 +90,6 @@ supersedes:
   `.reviews/0026-read-the-sessions-of-variants/merged-2026-12-16T182831Z-anthropic-claude-sonnet-5-5.md`, of the source
   reviews `review-2026-12-16T182742Z-claude-fable-5-2.md`, `review-2026-12-16T182748Z-openai-gpt-6.2-sol.md` and
   `review-2026-12-16T182757Z-openai-gpt-6.3-astra.md`. No source review was left out
+- 2026-12-16T18:50:31Z [human] set the unit to implemented, on the review at `279bc63`. The status is `implemented`
 
 ## Amendments
