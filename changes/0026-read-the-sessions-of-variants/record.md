@@ -77,5 +77,9 @@ supersedes:
   is in `.reviews/0026-read-the-sessions-of-variants/review-2026-12-16T182742Z-claude-fable-5-2.md`. Did not verify the
   layout against the release of AgentRite that holds its unit 0181, as none is published, nor that the live installation
   was left untouched, which this sandbox cannot see
+- 2026-12-16T18:28:04Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `279bc63` for merging as a
+  delta review from `afa6991`. Returned no findings. The review is in
+  `.reviews/0026-read-the-sessions-of-variants/review-2026-12-16T182748Z-openai-gpt-6.2-sol.md`. Could not verify the
+  layout against a published `SANDBOX.md` that includes AgentRite unit 0181.
 
 ## Amendments
