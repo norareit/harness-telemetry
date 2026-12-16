@@ -53,5 +53,9 @@ supersedes:
   `.reviews/0026-read-the-sessions-of-variants/review-2026-12-16T182246Z-openai-gpt-6.3-astra.md`. I could not verify
   the upstream layout check or compare with a published release containing AgentRite 0181. I did not inspect the live
   installation.
+- 2026-12-16T18:23:21Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `afa6991` for merging as a
+  full review. Returned `C1` and `C2`. The findings are in
+  `.reviews/0026-read-the-sessions-of-variants/review-2026-12-16T182300Z-openai-gpt-6.2-sol.md`. Could not verify the
+  layout against a published `SANDBOX.md` that includes AgentRite unit 0181.
 
 ## Amendments
