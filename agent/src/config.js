@@ -85,8 +85,10 @@ const DEFAULTS = {
   // written before this feature still gets scenarios. Set to [] to opt out.
   // `harness-usage compare --as <key>` is not limited to this list.
   scenarios: [
+    "openrouter/anthropic/claude-opus-5.6",
     "openrouter/anthropic/claude-opus-5.5",
     "openrouter/anthropic/claude-opus-5",
+    "openrouter/anthropic/claude-sonnet-5.6",
     "openrouter/anthropic/claude-sonnet-5.5",
     "openrouter/anthropic/claude-sonnet-5",
     "openrouter/anthropic/claude-fable-5.2",
