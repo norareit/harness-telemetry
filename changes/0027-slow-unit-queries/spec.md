@@ -110,9 +110,10 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
 * **Limitation: an event that two devices both ship.** The key of an event holds no device, so two devices that read
   the same session, as with a home copied from another device, write the same row, each with its own device and home,
   in batches that can fall between each other's. That is so before this unit and stays. Requirement 7 does not cover
-  it: the attribution of such an event is that of requirement 4 for the row as it is stored in the end, which can
-  match neither order of the two syncs. Rejected: a requirement that one whole sync wins, since it changes how every
-  sync writes, for a case this unit did not cause.
+  it: the attribution of such an event is that of requirement 4 for the row as it is stored in the end. Each such row
+  is as one of the two orders of the syncs leaves it, but the rows together can be as neither order leaves them.
+  Rejected: a requirement that one whole sync wins, since it changes how every sync writes, for a case this unit did
+  not cause.
 * **No new feature flag.** What the tool knows of AgentRite does not grow. Whatever this unit adds to the agent that
   requires AgentRite is behind `features.units`, the flag of unit 0022. What it adds to the server is in the schema, as
   the labels of unit 0022 are, and bothers no one without labels.

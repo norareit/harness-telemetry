@@ -34,5 +34,9 @@ supersedes:
   `b9e1169c934250c5052dacffed0b6fa31aea2a22` as a delta from `bd540cc10e0086ef9589e74acbcd52c525481ab2`. Returned `F6`
   in `.reviews/0027-slow-unit-queries/spec-review-2026-12-24T144226Z-openai-gpt-6.3-astra.md`. Could not independently
   verify which events lack scenario rows or the server’s query plans and timings.
+- 2026-12-24T14:43:30Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, corrected the spec after the delta
+  spec review at `b9e1169c`, at the request of the human. F6 is fixed in the limitation on an event that two devices
+  both ship: each row is as one of the two orders of the syncs leaves it, and only the rows together can be as neither
+  leaves them. No requirement changes. The status stays `draft`
 
 ## Amendments
