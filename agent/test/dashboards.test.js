@@ -135,7 +135,8 @@ test("harness-units has its uid, its four tables and its four variables with the
   const dashboard = units();
   assert.equal(dashboard.uid, "harness-units");
   assert.equal(dashboard.title, "Harness Units");
-  assert.deepEqual(dashboard.time, { from: "now-90d", to: "now" });
+  assert.equal(dashboard.refresh, "");
+  assert.deepEqual(dashboard.time, { from: "now-7d", to: "now" });
   assert.deepEqual(dashboard.panels.map((candidate) => [candidate.id, candidate.type]),
     [[1, "table"], [2, "table"], [3, "table"], [4, "table"]]);
   const list = Object.fromEntries(dashboard.templating.list.map((candidate) => [candidate.name, candidate]));
