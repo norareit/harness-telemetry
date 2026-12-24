@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: draft
+status: approved
 timestamp: 2026-12-24T13:54:31Z
 supersedes:
 ---
@@ -56,5 +56,6 @@ supersedes:
   spec review at `f61d5189`, at the request of the human. F7 is fixed in R12: `work_mem` limits each sort, and a step
   that hashes may use twice as much by Postgres's default, 32 MB with the example. The values of the example do not
   change. The status stays `draft`
+- 2026-12-24T14:48:32Z [human] approved the spec. The status is `approved`
 
 ## Amendments
