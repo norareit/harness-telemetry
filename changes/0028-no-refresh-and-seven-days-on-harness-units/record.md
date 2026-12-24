@@ -1,0 +1,30 @@
+---
+kind: task
+status: draft
+timestamp: 2026-12-24T13:54:31Z
+supersedes:
+---
+
+# No refresh and seven days on Harness Units
+
+The dashboard `harness-units` is open all day and seldom looked at. It runs its queries again every 5 minutes, over a
+default time range of 90 days, and each run loads the server, see unit 0027.
+
+The task: the dashboard `harness-units` no longer refreshes by itself, and its default time range is the last 7 days.
+The reader can still pick another range and another refresh in Grafana. The test of the dashboard holds both values, and
+the README's description of the dashboard names them where it names the old ones.
+
+The dashboards `harness-usage` and `harness-runs` keep their refresh of 5 minutes and their ranges of 30 and 90 days.
+
+## Beyond the request
+
+None
+
+## Log
+
+- 2026-12-24T13:54:40Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, wrote the record, at the request of
+  the human, who has the dashboard open all day, seldom looks at it, and asked for no refresh by itself and a default
+  range of 7 days, as a task apart from unit 0027. That the dashboard meant is `harness-units` is the specifier's
+  reading of the request. The status is `draft`
+
+## Amendments
