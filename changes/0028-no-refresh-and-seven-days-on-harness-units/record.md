@@ -1,6 +1,6 @@
 ---
 kind: task
-status: in-progress
+status: implemented
 timestamp: 2026-12-24T13:54:31Z
 supersedes:
 ---
@@ -43,5 +43,7 @@ None
 - 2026-12-24T14:11:13Z [Claude Code, anthropic/claude-opus-5-6] as the implementer, accepted `C1` and settled it with
   this entry: the specifier's entry of 2026-12-24T14:05:41Z is mistaken in saying that the status stays `draft`. The
   unit was approved and `in-progress` by then, and it still is `in-progress`. That entry is left as written
+- 2026-12-24T14:11:32Z [human] set the unit to implemented by force on `master`, without the checks of the review. The
+  status is `implemented`
 
 ## Amendments
