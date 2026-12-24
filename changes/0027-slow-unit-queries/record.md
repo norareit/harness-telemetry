@@ -57,5 +57,12 @@ supersedes:
   that hashes may use twice as much by Postgres's default, 32 MB with the example. The values of the example do not
   change. The status stays `draft`
 - 2026-12-24T14:48:32Z [human] approved the spec. The status is `approved`
+- 2026-12-24T14:58:55Z [Claude Code, anthropic/claude-opus-5-6] as the planner, wrote the plan. The label of each event
+  is stored in a column that triggers in Postgres keep, and a migration 007 adds it. Tried on a throwaway Postgres 17.12
+  with the memory values of the example and made-up data of the size the spec gives: the results of the command and of
+  every query of the dashboard were equal before and after, and the command took 1.2 to 1.4 seconds in place of 12
+  to 14. The tests of SQL move from SQLite to a real Postgres, by the npm package `embedded-postgres` as a new
+  development dependency. No copy of the server's database and no Docker were at hand, so the times of requirements 1
+  and 2 on real data are not yet known
 
 ## Amendments
