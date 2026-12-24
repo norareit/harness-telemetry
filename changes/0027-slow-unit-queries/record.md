@@ -45,5 +45,9 @@ supersedes:
   example, in place of the settings the stack sets, which is the specifier's consequence of R12 and not something the
   human asked for. The human left item 3 out, and item 1 is unit 0029. The spec has 2,202 words. The status stays
   `draft`
+- 2026-12-24T14:47:22Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` at
+  `f61d5189de4aef956f62ede9e0a26134e75febfc` as a delta from `b9e1169c934250c5052dacffed0b6fa31aea2a22`. Returned `F7`
+  in `.reviews/0027-slow-unit-queries/spec-review-2026-12-24T144702Z-openai-gpt-6.3-astra.md`. Could not independently
+  verify the memory and swap usage on the server, panel concurrency, worker counts or query timings.
 
 ## Amendments
