@@ -1,0 +1,126 @@
+# Slow unit queries
+
+## Context
+
+Unit 0022 divides the stored usage among the units of AgentRite. Which label a usage event belongs to is stored nowhere:
+every query of the dashboard `harness-units` and of `harness-usage units` works it out again, for every stored event.
+The stored usage has grown from some 5,000 events a week to some 30,000 a week since 2026-12-07, and the database holds
+18 scenarios for each event. The command now ends in a timeout, and the dashboard is slow.
+
+### Observed behavior
+
+Measured on the server on 2026-12-24, with 149,378 usage events, 3,823 labels and 2,659,080 scenario rows:
+
+* `harness-usage units --since 2026-12-01` ends with the error of a cancelled statement. Its query takes 47 seconds, and
+  the statement timeout of the client is 30 seconds.
+* Each of the four panels of `harness-units`, and its selector of the unit, takes 2.5 to 3.7 seconds, and the dashboard
+  runs them together.
+* A query of the same table of usage that touches neither labels nor scenarios takes 0.07 seconds.
+
+### Expected behavior
+
+The command answers well within the timeout and the dashboard's queries each take under a second or two, with the same
+figures as now, and stay so as usage is added.
+
+### Steps to reproduce
+
+1. On a database with the amounts of data above, run `harness-usage units --since 2026-12-01` from a client whose
+   `postgres.statementTimeoutMillis` is 30000.
+2. Open the dashboard `harness-units`, and read the time of each query in the query inspector.
+
+### Root cause
+
+Reproduced with `EXPLAIN ANALYZE` on the server, reading only.
+
+* The view that gives each event its label runs a query of the labels once for each stored event, 149,378 times,
+  whatever
+  the reader filters on, since the filter is on the label it produces. That is 1.8 seconds for each use of the view, and
+  the query of the command uses it three times.
+* The view that adds the prices joins every stored event to every scenario, 2.7 million rows, before the units asked for
+  are chosen. The query of the command then sorts a million rows in a file of 269 MB on disk.
+* Both grow with all stored usage, and the second with the number of scenarios too, and not with what is asked for.
+
+Not the cause, as measured: a missing index on the stored tables, the size of the database, 1.2 GB, and the refresh of
+the dashboard, since the query of the command takes 47 seconds when it runs alone. With 64 MB of `work_mem` for the
+session in place of the 4 MB of the server, the query of the command still took 37 seconds.
+
+### Fix
+
+Which label an event belongs to is worked out when an event or a label is stored, and kept, so that a reader reads it
+and does not compute it. The queries of the command and of the dashboard choose the units and the price asked for
+before they read the prices of scenarios. How it is kept, and by what, is for the plan, within the requirements below.
+
+## Requirements
+
+1. On a copy of the server's database of 2026-12-24 or later, on the server or a machine no faster, with the settings of
+   Postgres the server stack sets, `harness-usage units --since 2026-12-01` prints its document within 10 seconds, and
+   `harness-usage units` with `--since` set to the day before the copy within 5 seconds.
+2. On the same copy, every query of the dashboard `harness-units`, its selectors included, takes under 1 second with the
+   list price and under 2 seconds with a scenario, each run alone, with all projects and roles selected and the
+   dashboard's default time range.
+3. The figures do not change. On the same copy, the document of `harness-usage units` is equal before and after this
+   unit, and so are the rows of every panel of `harness-units`, with the list price and with one scenario.
+4. Requirements 5, 6 and 7 of unit 0022 hold as before. A label that arrives after its usage attributes that usage, an
+   event that arrives after its labels is attributed, and a label that arrives between two others takes from them the
+   events that requirement 6 of unit 0022 gives it.
+5. Once a sync has shipped its events and labels, the dashboard and the command show them attributed, without a further
+   step on a device or on the server.
+6. The attribution of an event does not depend on `features.units` of the device that ships it: an event of a session
+   with stored labels is attributed also when its device has the flag disabled, as now.
+7. Syncs of two devices at the same time leave the same attribution as the same syncs one after the other.
+8. A migration brings an existing database to the new form, and attributes the events and labels stored before it. It
+   can be run again and removes nothing stored. No device reads or ships anything again for it, and no stored token
+   count, price, project or label changes by it. A fresh database gets the same form from the schema of the server
+   stack.
+9. `doctor`'s check of the Postgres schema covers what this unit adds to it, so that an agent of this unit against a
+   database without the migration fails `doctor` and names what is missing.
+10. The README says what the migration is, when to apply it and in which order with the update of the devices, and
+    describes how the attribution is kept where it now says that it is computed.
+11. Tests cover requirement 4 on labels and events that arrive in every order, requirement 6, requirement 7, and the
+    migration of requirement 8 on a database that holds events and labels, run twice. A test holds that the stored
+    attribution of a set of events and labels equals what the views of unit 0022 gave for it. Requirements 1 to 3 are
+    checked against a copy of the real data and not against the live installation, and the record holds the times.
+
+## Decisions
+
+* **Supported usage.** The human, as the one user, with one server and a few devices that sync every few minutes, opens
+  `harness-units` or runs `harness-usage units`. The times of requirements 1 and 2 hold for a database of the size of
+  the copy, on the hardware of the server, with one such query running at a time.
+* **The times are bounds on a copy and not a law of growth.** After this unit the time of a query still grows with the
+  usage of the units it reports and with the number of scenarios, since it sums them. It no longer grows with the usage
+  it does not report, but for one reading of the stored tables. The bounds leave room below the timeout of 30 seconds:
+  with the attribution computed once, and the query still unchanged otherwise, the figures of the command for December
+  took 11 seconds, of which 2 were the attribution and most of the rest a sort on disk.
+* **The attribution is stored, and unit 0022's decision that labels are kept beside the usage stays.** The usage stays
+  as its harness recorded it, and a label is not changed. What is added is which label each event belongs to, which
+  follows from the two and can be worked out again from them at any time. Rejected: a result that is refreshed on a
+  schedule, since requirement 5 would not hold between two refreshes, and the server stack has nothing that runs on a
+  schedule in the database. Rejected: more memory for Postgres alone, since the measurement above shows that it does
+  not bring the command under the timeout, and the cause would stay.
+* **No new feature flag.** What the tool knows of AgentRite does not grow. Whatever this unit adds to the agent that
+  requires AgentRite is behind `features.units`, the flag of unit 0022. What it adds to the server is in the schema, as
+  the labels of unit 0022 are, and bothers no one without labels.
+* **The document of `harness-usage units` keeps `version` 1**, since no field of it changes.
+* **The harness checklist does not apply**: the unit adds and changes no harness source.
+
+## Non-goals
+
+* The statement timeout of the client, which stays at its default
+* The dashboards `harness-usage` and `harness-runs`, and `harness-usage reads`
+* The refresh and the default time range of `harness-units`, which unit 0028 changes
+* The number of scenarios stored for each event, and the size of the table that holds them
+* How usage is divided among the labels, which stays as unit 0022 decided it
+
+## Beyond the request
+
+1. Faster counterfactual panels on `harness-usage`. Its three panels that compare scenarios each read the whole table
+   of scenarios, 543 MB, and take 1.3 to 2.2 seconds, two of them whatever the time range. They are not part of the
+   units and nothing times out. Cost: a design of its own, likely stored sums per day, and a second migration.
+   Without it: that dashboard stays as slow as it is now, and slows further as usage is added.
+2. Memory settings of Postgres in the server stack, as values of the site's configuration. The server runs with
+   Postgres's defaults, 128 MB of shared buffers and 4 MB of `work_mem`, and has written 187 GB of temporary files.
+   Cost: a setting in the stack with an example, and a paragraph in the README. Without it: sorts of more than 4 MB go
+   to disk, which requirements 1 and 2 have to be met in spite of.
+3. A test of requirements 1 and 2 against a copy with several times the data, made by repeating the stored usage. Cost:
+   a script that multiplies a copy, and an hour of runs. Without it: how the times grow is known from the plan of the
+   queries and not from a measurement, and a slowdown shows in use, as this one did.
