@@ -49,5 +49,8 @@ supersedes:
   `f61d5189de4aef956f62ede9e0a26134e75febfc` as a delta from `b9e1169c934250c5052dacffed0b6fa31aea2a22`. Returned `F7`
   in `.reviews/0027-slow-unit-queries/spec-review-2026-12-24T144702Z-openai-gpt-6.3-astra.md`. Could not independently
   verify the memory and swap usage on the server, panel concurrency, worker counts or query timings.
+- 2026-12-24T14:47:53Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, the human decided that requirement 1
+  holds its times with the values of the example of R12, 256 MB of `shared_buffers` and 16 MB of `work_mem`, and
+  accepted the spec at 2,202 words. The spec stays as written. The status stays `draft`
 
 ## Amendments
