@@ -450,7 +450,7 @@ its usage. `--since` takes what [`harness-usage reads`](#harness-usage-reads) ta
 | `agent/` | the per-device sync agent (Node ≥22.13, one dependency: `pg`) |
 | `agent/scripts/` | one-off repairs for already-recorded state — see its README |
 | `server/` | `docker compose` stack for the server: Postgres + Grafana, provisioned |
-| `agent/test/` | `node --test` suite: `npm test` (`npm ci` first; own Postgres; no network, no home access; not as root) |
+| `agent/test/` | `node --test` suite: `npm test` (`npm ci` first; own Postgres; no network, no home access; not root) |
 | `changes/` | the AgentRite change units; `history-NNN-*` are the earlier plans 001 to 026, each self-contained |
 | `docs/harness-checklist.md` | what a unit that adds or changes a harness source answers in its spec |
 
