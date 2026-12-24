@@ -174,5 +174,10 @@ supersedes:
   `e83d33e34675e3139b51972571d7c48effe1e010`. Returned `S1` in
   `.reviews/0027-slow-unit-queries/review-2026-12-24T153545Z-openai-gpt-6.3-astra.md`. All 794 tests passed. Could not
   verify the real-copy results and timings, Compose and container settings, or dump restoration.
+- 2026-12-24T15:36:25Z [Claude Code, anthropic/claude-sonnet-5-6] as the review-merger, merged the reviews of the unit
+  at `9d06416` into one. Returned `S1`. Blocking findings: `S1`. The merged review is
+  `.reviews/0027-slow-unit-queries/merged-2026-12-24T153625Z-anthropic-claude-sonnet-5-6.md`, of the source reviews
+  `review-2026-12-24T153558Z-openai-gpt-6.2-sol.md` and `review-2026-12-24T153545Z-openai-gpt-6.3-astra.md`. No source
+  review was left out.
 
 ## Amendments
