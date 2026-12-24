@@ -1,6 +1,6 @@
 ---
 kind: task
-status: draft
+status: approved
 timestamp: 2026-12-24T13:54:31Z
 supersedes:
 ---
@@ -26,5 +26,6 @@ None
   the human, who has the dashboard open all day, seldom looks at it, and asked for no refresh by itself and a default
   range of 7 days, as a task apart from unit 0027. That the dashboard meant is `harness-units` is the specifier's
   reading of the request. The status is `draft`
+- 2026-12-24T14:04:54Z [human] approved the record. The status is `approved`
 
 ## Amendments
