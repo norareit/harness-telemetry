@@ -250,17 +250,14 @@ The test creates the two views of that file under other names, beside the new on
 - [x] In the migration test, leave out `label_key` of `usage_event` alone and store a read (P1)
 - [x] Stop `psql` at the first error where migration 007 is applied, correct the README on what Postgres adds, and bring
   the lines of this unit within 120 characters (C2, C3, C4, C5)
-- [ ] Run `check-copy.mjs` on made-up data again and record every time (P2)
+- [x] Run `check-copy.mjs` on made-up data again and record every time (P2)
 
 ## Verification
 
 - [x] `npm test` in `agent/` passes, also with `HOME` set to an empty directory, and leaves no process and no temporary
   directory behind. `npm run check-changes` passes
 - [x] At the commit of the failing tests, only the tests of new or changed behavior fail
-- [ ] On a throwaway Postgres 17 with 256 MB and 16 MB, made-up data of the amounts in the approach, and
-  `check-copy.mjs`: the results are equal before and after, and no time is above that of the approach by more than half.
-  Record the times (R1, R2, R3)
-- [ ] The same on a copy of the server's database, on the server or a machine no faster, within the bounds of
+- [ ] `check-copy.mjs` on a copy of the server's database, on the server or a machine no faster, within the bounds of
   requirements 1 and 2. Where no copy is at hand, as in the sandbox, record that in `record.md`, and the check is the
   human's. A time over its bound or a result that differs is a defect of this unit and not of the bound (R1, R2, R3,
   R11)

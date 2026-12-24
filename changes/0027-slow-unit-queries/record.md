@@ -117,5 +117,29 @@ supersedes:
   `P2`, `C1`, `C2`, `C3`, `C4`, `C5` and `C6` of the merged review of `e5804d7`, by the definition of the orchestrator,
   and added their tasks to `plan.md`. `S1` stays open: it needs a copy of the server's database, which the sandbox does
   not have
+- 2026-12-24T15:28:31Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `S2`, `S3`, `C1`
+  and `C6`: at `3b95e9f`, without the fixes, `check-copy.test.js` failed in 6 tests and `stored-attribution.test.js` in
+  1: the day before the copy was taken from the newest event, the arguments took no date of the copy, there was no
+  command by the launcher, `$&` and `$role` in a project name were replaced, the refused connection left `check-copy-*`
+  behind, and `usage_run` differed between the fresh and the migrated database
+- 2026-12-24T15:28:31Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `P1`: none, the
+  finding is in a test, and the migration already kept what the test now compares
+- 2026-12-24T15:28:31Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `C2` and `C5`:
+  none, a name and the length of lines change no behavior. The two lines of `harness-units.json` over 120 characters
+  stay, since a string of JSON cannot be wrapped
+- 2026-12-24T15:28:31Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, for `P2`, ran `check-copy.mjs` as
+  of `6bc4378` on a throwaway Postgres 17 with 256 MB and 16 MB and made-up data of 150,000 events, 3,780 labels and
+  2,670,276 scenario rows, with `origin/master` before and `6bc4378` after: `diff -r` found the results equal, and the
+  migration took 3.8 s. Seconds before and after: command since 2026-12-01 17.48 and 3.13; command since the day before
+  the copy 0.09 and 0.09; selectors of project 0.07 and 0.03, role 0.00 and 0.00, cost 0.07 and 0.00, unit 0.85 and
+  0.08; with the list price panel 1 1.12 and 0.20, panel 2 0.92 and 0.01, panel 3 1.55 and 0.01, panel 4 0.11 and 0.05;
+  with a scenario panel 1 1.13 and 0.34, panel 2 0.77 and 0.01, panel 3 1.61 and 0.02, panel 4 0.16 and 0.16. The
+  command now includes the launcher. Removed from `plan.md` the task that held these times against those of the
+  approach: the data of the planner was not kept, so a difference cannot be told apart from one of the data. The bounds
+  of requirements 1 and 2 are those of the check against a copy
+- 2026-12-24T15:28:40Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, at `6bc4378`, with every finding
+  of the review but `S1` settled, `npm test` in `agent/` reported 794 tests passing with `HOME` set to an empty
+  directory, and left no `postgres` process and no temporary directory of the tests behind. `S1` is open until the check
+  against a copy of the server's database
 
 ## Amendments
