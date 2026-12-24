@@ -38,5 +38,12 @@ supersedes:
   spec review at `b9e1169c`, at the request of the human. F6 is fixed in the limitation on an event that two devices
   both ship: each row is as one of the two orders of the syncs leaves it, and only the rows together can be as neither
   leaves them. No requirement changes. The status stays `draft`
+- 2026-12-24T14:46:10Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, took item 2 of "Beyond the request"
+  into the requirements as R12, as the human decided: the site's configuration of the server stack can set
+  `shared_buffers` and `work_mem`, with an example of 256 MB and 16 MB for the human's server of 4 GB, which runs other
+  services. A decision gives the reasons for the small values. Requirement 1 now holds its times with the values of the
+  example, in place of the settings the stack sets, which is the specifier's consequence of R12 and not something the
+  human asked for. The human left item 3 out, and item 1 is unit 0029. The spec has 2,202 words. The status stays
+  `draft`
 
 ## Amendments

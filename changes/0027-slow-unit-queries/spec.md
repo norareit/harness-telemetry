@@ -54,9 +54,9 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
 
 ## Requirements
 
-1. On a copy of the server's database of 2026-12-24 or later, on the server or a machine no faster, with the settings of
-   Postgres the server stack sets, `harness-usage units --since 2026-12-01` prints its document within 10 seconds, and
-   `harness-usage units` with `--since` set to the day before the copy within 5 seconds.
+1. On a copy of the server's database of 2026-12-24 or later, on the server or a machine no faster, with the memory
+   settings of the example of requirement 12, `harness-usage units --since 2026-12-01` prints its document within 10
+   seconds, and `harness-usage units` with `--since` set to the day before the copy within 5 seconds.
 2. On the same copy, every query of the dashboard `harness-units`, its selectors included, takes under 1 second with the
    list price and under 2 seconds with a scenario, each run alone, with all projects and roles selected. The time range
    is that of the dashboard's default, 7 days, ending at the newest usage event of the copy.
@@ -87,6 +87,12 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
     migration of requirement 8 on a database that holds events and labels, run twice. A test holds that the stored
     attribution of a set of events and labels equals what the views of unit 0022 gave for it. Requirements 1 to 3 are
     checked against a copy of the real data and not against the live installation, and the record holds the times.
+12. The site's configuration of the server stack can set two memory settings of Postgres, `shared_buffers` and
+    `work_mem`. A site that sets neither runs with Postgres's own defaults, as now. The example of the site's
+    configuration holds them with values for a server of 4 GB that runs other services too, 256 MB and 16 MB, and says
+    that they are an example. The README says what each one does, that `work_mem` is a limit for each sort and join of
+    a query and of each of its parallel workers and not for the query, how to choose a value from the memory of the
+    server, and that Postgres is restarted for a change to take effect. (was BTR2)
 
 ## Decisions
 
@@ -114,6 +120,13 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
   is as one of the two orders of the syncs leaves it, but the rows together can be as neither order leaves them.
   Rejected: a requirement that one whole sync wins, since it changes how every sync writes, for a case this unit did
   not cause.
+* **The memory settings are the site's, and the example is small.** The project's rule is that a value of one site is
+  configuration and never a default, so a site that sets nothing keeps Postgres's defaults. The values of the example
+  come from the server of the human: 4 GB, of which 1.8 GB was in use and 0.8 GB in swap when it was looked at, with
+  other services beside this one. A panel runs with up to two parallel workers, and the dashboards run several panels
+  together, so `work_mem` is used many times over at once. 64 MB was measured to halve the time of a rewritten query
+  of the command, and is rejected for the example, since a refresh could then ask for more memory than the server has
+  free. Requirements 1 and 2 are held with the values of the example, which are what the server will run with.
 * **No new feature flag.** What the tool knows of AgentRite does not grow. Whatever this unit adds to the agent that
   requires AgentRite is behind `features.units`, the flag of unit 0022. What it adds to the server is in the schema, as
   the labels of unit 0022 are, and bothers no one without labels.
@@ -134,10 +147,7 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
    of scenarios, 543 MB, and take 1.3 to 2.2 seconds, two of them whatever the time range. They are not part of the
    units and nothing times out. Cost: a design of its own, likely stored sums per day, and a second migration.
    Without it: that dashboard stays as slow as it is now, and slows further as usage is added.
-2. Memory settings of Postgres in the server stack, as values of the site's configuration. The server runs with
-   Postgres's defaults, 128 MB of shared buffers and 4 MB of `work_mem`, and has written 187 GB of temporary files.
-   Cost: a setting in the stack with an example, and a paragraph in the README. Without it: sorts of more than 4 MB go
-   to disk, which requirements 1 and 2 have to be met in spite of.
+2. BTR2: taken, now R12
 3. A test of requirements 1 and 2 against a copy with several times the data, made by repeating the stored usage. Cost:
    a script that multiplies a copy, and an hour of runs. Without it: how the times grow is known from the plan of the
    queries and not from a measurement, and a slowdown shows in use, as this one did.
