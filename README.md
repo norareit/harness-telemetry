@@ -348,8 +348,13 @@ Among the labels that apply, the event belongs to the first whose time is at or 
 earlier, to the last: a role mostly logs when it has done its work. Of labels with one time the same one is taken every
 time. An event to which none applies is **unattributed**. No event belongs to two, so no usage is counted twice.
 
-Nothing of this is written into the usage. The view `usage_attributed` computes it, so a label that arrives after its
-usage was shipped attributes it, and no stored token count, price or project changes.
+The label each event belongs to is stored with it, in `usage_event.label_key`, and triggers in Postgres keep it when an
+event or a label is stored. So a label that arrives after its usage was shipped attributes it, an event that arrives
+after its labels is attributed, and no device and no one on the server takes a further step. The attribution changes no
+stored token count, price or project, and no label. It follows from the usage and the labels, and can be worked out
+again from them at any time by applying [migration 007](#migration-007-the-stored-attribution) again, which is also what
+a label that was changed or deleted by hand needs, since no trigger watches for that. The view `usage_attributed` reads
+the stored label.
 
 ### The home of an event
 
@@ -990,8 +995,10 @@ the code right" before it lands. Each check is a named entry in the `doctor.js` 
 * **models priced**: every provider/model pair in use resolves, Junie's and Codex's included, those of the extra homes
   too
 * **postgres connection / postgres schema**: the DSN connects; `usage_event`, `usage_scenario`, `usage_read` and
-  `usage_label` exist with no missing columns, and so do the views `usage_run`, `usage_attributed` and
-  `usage_attributed_price`. The connection check also fails, naming the file and the reason, when the file of
+  `usage_label` exist with no missing columns, and so do the views `usage_run`, `usage_attributed`,
+  `usage_attributed_price` and `usage_scenario_name`. The schema check also names what is missing of what keeps
+  `usage_event.label_key`: the function `usage_event_label`, its four triggers, each enabled, and the index
+  `usage_event_label_idx`. The connection check also fails, naming the file and the reason, when the file of
   `postgres.passwordFile` cannot be used
 * **last sync / last ship** — how long since the agent last ran extraction to the end, and last shipped with nothing
   left queued. Both fail past `sync.staleAfterMinutes` (default 60) with the `systemctl`/`journalctl` (or
@@ -1142,7 +1149,8 @@ docker compose logs -f grafana
   and reads, since its first sync ships them. Migration `005-add-run-model.sql` (the model of a run's first call in
   `usage_run`) goes on the server before the `harness-runs` dashboard is loaded. Migration `006-add-unit-labels.sql`
   (the home of an event, the table `usage_label` and the views of [Units](#units)) goes on the server before a device
-  runs this version, whether it enables `units` or not, and before the `harness-units` dashboard is loaded.
+  runs this version, whether it enables `units` or not, and before the `harness-units` dashboard is loaded. Migration
+  `007-store-attribution.sql` has [steps of its own](#migration-007-the-stored-attribution).
 * `grafana/grafana:11.4.0`: datasource and three dashboards, `harness-usage`, `harness-runs` and `harness-units`, are
   provisioned from
   `grafana/provisioning/` and `grafana/dashboards/`, so it comes up populated. The top row's **Minutes since last ship,
@@ -1176,6 +1184,61 @@ ss -tlnp | grep -E ':3000|:5432'          # should show 100.x.y.z, not 0.0.0.0
 curl -sS --max-time 3 http://<server-LAN-ip>:3000 && echo REACHABLE || echo "blocked (good)"
 ```
 
+### Memory settings of Postgres
+
+The site's `server/.env` can set two memory settings, which `docker-compose.yml` hands to Postgres. A site that sets
+neither runs with Postgres's own defaults. `.env.example` holds both with values for a server of 4 GB that runs other
+services too. They are an example, and not a default of the tool.
+
+| In `.env` | Example | What it does |
+|---|---|---|
+| `POSTGRES_SHARED_BUFFERS` | `256MB` | `shared_buffers`: the memory Postgres keeps pages of the database in, taken once |
+| `POSTGRES_WORK_MEM` | `16MB` | `work_mem`: the memory a sort may use before it writes to disk |
+
+`work_mem` is a limit for each sort of a query and of each of its parallel workers, not for the query. A step that
+hashes, a join or a grouping, may use twice as much by Postgres's default, 32 MB with the example. One query can
+therefore use it several times over, and the panels of a dashboard run together.
+
+To choose values, start from the memory of the server that is free when the other services run. For `shared_buffers`,
+a quarter of the memory of a server that runs Postgres alone is a common start, and less where it shares the server, as
+in the example. For `work_mem`, divide what is left by the number of sorts and hashes that can run at once: each panel
+of a refresh, times three for a query with two parallel workers, times the sorts and hashes of a query. Keep the product
+well below the free memory, since a server that swaps is slower than a sort on disk.
+
+Postgres is restarted for a change to take effect: `docker compose up -d` makes the container again with the new
+values, and with that restarts Postgres. `docker compose restart` does not read `.env` again.
+
+### Migration 007: the stored attribution
+
+`007-store-attribution.sql` adds the column `usage_event.label_key`, its index, the functions and triggers that keep it
+and the view `usage_scenario_name`, replaces the two views of migration 006, and attributes the events and labels stored
+before. It removes nothing, changes no token count, price, project or label, can be run again, and no device reads or
+ships anything again for it. Syncs and dashboards wait while it runs, and a run that fails, as on a deadlock with a
+sync, leaves nothing changed and is run again. In this order:
+
+1. On the server, make a new dump: `systemctl --user start harness-db-backup`
+2. On a client, pull it: `harness-usage pull-backup`
+3. From the development checkout, with the change merged into `master`, copy the schema and the compose file, then set
+   the [memory settings](#memory-settings-of-postgres) in the server's `.env`, and on the server, in `server/`, run
+   `docker compose up -d`:
+
+   ```sh
+   rsync -av server/postgres server/docker-compose.yml <user>@<server>:<path-to-server>/
+   ```
+
+4. On the server, in `server/`, apply the migration:
+
+   ```sh
+   docker compose exec -T postgres psql -U harness -d harness \
+     < postgres/migrations/007-store-attribution.sql
+   ```
+
+5. Copy the dashboards, as [below](#updating-the-server-stack)
+6. [Update the devices](#updating-the-installation)
+
+A device with the older version keeps shipping against the new schema. One with the new version ships against a database
+without the migration too, but its `doctor` and `harness-usage units` fail there.
+
 ### Updating the server stack
 
 The server's `server/` directory is a copy of this one and not a clone, so a change to the stack reaches it by copying.
@@ -1184,6 +1247,14 @@ From the development checkout, with the change merged into `master`:
 ```sh
 rsync -av server/grafana/ <user>@<server>:<path-to-server>/grafana/
 ```
+
+A change to the schema, its migrations or the services is copied beside `grafana/`, without the server's `.env`:
+
+```sh
+rsync -av server/postgres server/docker-compose.yml <user>@<server>:<path-to-server>/
+```
+
+On the server, `docker compose up -d` then puts a changed `docker-compose.yml` to use.
 
 Grafana scans `grafana/dashboards/` on its own, so a changed or added dashboard shows within a minute and needs no
 restart. A change to `grafana/provisioning/` (the datasource or the dashboard provider) is read at start:
@@ -1312,6 +1383,19 @@ docker compose exec -T postgres sh -c \
 
 Restart the timers. Each device's next `sync` ships anything newer than the dump from its outbox.
 
+A dump made before [migration 007](#migration-007-the-stored-attribution) is restored into an emptied database, and not
+over the new one: `--clean` cannot drop a table that a view the dump does not know reads. In `server/` on the server,
+with the timers stopped as above:
+
+```sh
+docker compose exec -T postgres sh -c \
+  'dropdb -U "$POSTGRES_USER" --force "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+docker compose exec -T postgres sh -c \
+  'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < harness-telemetry-<time>.dump
+```
+
+Then apply migration 007 again, and restart the timers.
+
 **Before fixing data by hand,** run `server/backup/backup.sh` first, and make the change inside `BEGIN` … `COMMIT`
 so you can check it before it sticks. A fix made only in Postgres is overwritten by the next `backfill` from a
 device's outbox. A fix that should last belongs in the outbox, the way `agent/scripts/retag-project.mjs` and
@@ -1343,7 +1427,9 @@ run role home
 table `usage_read`, with a primary key of `(harness, session_id, call_id)`, holds the reads.
 
 `home` is the [home the event was read from](#the-home-of-an-event). The table `usage_label` holds the labels of the
-session traces, keyed by a hash of the fields that divide usage, the view `usage_attributed` gives each event its label,
+session traces, keyed by a hash of the fields that divide usage. `label_key` is the label an event belongs to, which
+[triggers keep](#how-usage-is-divided) and the agent does not write. The view `usage_attributed` gives each event with
+its label, `usage_scenario_name` lists the names of the stored scenarios,
 and `usage_attributed_price` repeats those rows once per price, see [Units](#units).
 
 `project` is **the repository root** the work belongs to: at extraction each event's working directory is resolved to

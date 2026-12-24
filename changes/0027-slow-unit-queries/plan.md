@@ -217,24 +217,24 @@ The test creates the two views of that file under other names, beside the new on
 
 ### The documentation
 
-- [ ] In the README's "How usage is divided" and "Data model", and in its description of the dashboard where that is
+- [x] In the README's "How usage is divided" and "Data model", and in its description of the dashboard where that is
   needed, say that the label of each event is stored in `usage_event.label_key`, that triggers keep it when an event or
   a label is stored, and that it can be worked out again at any time by applying migration 007 again, which is also what
   a label that was changed or deleted by hand needs (R10)
-- [ ] In "Server stack", describe migration 007 and give its steps in this order: a new dump on the server with
+- [x] In "Server stack", describe migration 007 and give its steps in this order: a new dump on the server with
   `systemctl --user start harness-db-backup`, its pull to a client with `harness-usage pull-backup`, the copy of
   `server/postgres/` and `docker-compose.yml` to the server, the migration, the dashboards, and then the devices. Say
   that a device with the older version keeps shipping against the new schema, and that one with the new version ships
   but
   fails `doctor` and `units` without it (R10)
-- [ ] In "Restore", say that a dump made before migration 007 is restored into an emptied database, with the `dropdb`
+- [x] In "Restore", say that a dump made before migration 007 is restored into an emptied database, with the `dropdb`
   and `createdb` commands in the container, and not over the new one: `--clean` cannot drop a table that a view the dump
   does not know reads. "Updating the server stack" names what is copied beside `grafana/` (R10)
-- [ ] Describe the two memory settings with all that requirement 12 lists. Say that `docker compose up -d` puts a change
+- [x] Describe the two memory settings with all that requirement 12 lists. Say that `docker compose up -d` puts a change
   to use, since it makes the container again and with that restarts Postgres, and that `docker compose restart` does not
   read `.env` again (R12)
-- [ ] In "`doctor` checks", add what the check of the schema now covers (R9)
-- [ ] Where a device installs or updates, change `npm ci` to `npm ci --omit=dev`. Where the README says that the suite
+- [x] In "`doctor` checks", add what the check of the schema now covers (R9)
+- [x] Where a device installs or updates, change `npm ci` to `npm ci --omit=dev`. Where the README says that the suite
   has no dependency, say that it needs `npm ci`, starts a Postgres of its own and does not run as root (R11)
 
 ## Verification
@@ -263,4 +263,4 @@ The test creates the two views of that file under other names, beside the new on
 - [x] `bugfix-0027 Store the label of each event`: the schema, the migration, the sink, `doctor` and the dashboard
 - [x] `bugfix-0027 Let the site set the memory of Postgres`: the compose file and the example
 - [x] `bugfix-0027 Add the check against a copy`: `check-copy.mjs`
-- [ ] `bugfix-0027 Document the stored attribution`: `README.md`
+- [x] `bugfix-0027 Document the stored attribution`: `README.md`
