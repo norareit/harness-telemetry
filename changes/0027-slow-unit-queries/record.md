@@ -102,5 +102,10 @@ supersedes:
   `C3`, `C4` and `C5` in `.reviews/0027-slow-unit-queries/review-2026-12-24T152227Z-openai-gpt-6.3-astra.md`. All 788
   tests passed, and the 19 failures at `e053e9d` reproduced. Could not verify the real-copy results and times, the
   original synthetic timings, Compose and its settings in a container, or dump restoration.
+- 2026-12-24T15:23:39Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at
+  `e5804d77fe24cde6baf3a6f52c47cb5cf778cd22` for merging as a full review. Returned `S1`, `P1`, `C1`, `C2` and `C3` in
+  `.reviews/0027-slow-unit-queries/review-2026-12-24T152331Z-openai-gpt-6.2-sol.md`. The 788 tests passed, and the
+  isolated regression run had 19 expected failures. Did not repeat the synthetic benchmark or verify the real-copy
+  results and timings, Docker Compose, or a dump restore.
 
 ## Amendments
