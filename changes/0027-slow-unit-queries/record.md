@@ -141,5 +141,11 @@ supersedes:
   of the review but `S1` settled, `npm test` in `agent/` reported 794 tests passing with `HOME` set to an empty
   directory, and left no `postgres` process and no temporary directory of the tests behind. `S1` is open until the check
   against a copy of the server's database
+- 2026-12-24T15:30:35Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at
+  `e83d33e34675e3139b51972571d7c48effe1e010` for merging as a delta review from
+  `e5804d77fe24cde6baf3a6f52c47cb5cf778cd22`. Returned `S1` and `C7` in
+  `.reviews/0027-slow-unit-queries/review-2026-12-24T153001Z-openai-gpt-6.3-astra.md`. All 794 tests passed and the
+  seven failures at `3b95e9f` reproduced. Could not verify real-copy results and timings, the original synthetic
+  timings, Compose and container settings, or dump restoration.
 
 ## Amendments
