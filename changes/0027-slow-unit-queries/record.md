@@ -153,5 +153,10 @@ supersedes:
   `.reviews/0027-slow-unit-queries/review-2026-12-24T153044Z-openai-gpt-6.2-sol.md`. All 794 tests passed and the
   isolated regression run reproduced seven expected failures. Did not repeat the synthetic benchmark or verify the
   real-copy results and timings, Docker Compose, or a dump restore.
+- 2026-12-24T15:31:12Z [Claude Code, anthropic/claude-sonnet-5-6] as the review-merger, merged the reviews of the unit
+  at `e83d33e` into one. Returned `S1` and `C7`. Blocking findings: `S1`, `C7`. The merged review is
+  `.reviews/0027-slow-unit-queries/merged-2026-12-24T153112Z-anthropic-claude-sonnet-5-6.md`, of the source reviews
+  `review-2026-12-24T153001Z-openai-gpt-6.3-astra.md` and `review-2026-12-24T153044Z-openai-gpt-6.2-sol.md`. No source
+  review was left out.
 
 ## Amendments
