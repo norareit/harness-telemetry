@@ -158,5 +158,9 @@ supersedes:
   `.reviews/0027-slow-unit-queries/merged-2026-12-24T153112Z-anthropic-claude-sonnet-5-6.md`, of the source reviews
   `review-2026-12-24T153001Z-openai-gpt-6.3-astra.md` and `review-2026-12-24T153044Z-openai-gpt-6.2-sol.md`. No source
   review was left out.
+- 2026-12-24T15:34:59Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, accepted `C7` of the merged review
+  of `e83d33e` by the definition of the orchestrator, and restored in the layout table of the README that the tests do
+  not access the home directory. A change of documentation alone, which needs no regression run. `S1` stays open until
+  the check against a copy of the server's database
 
 ## Amendments
