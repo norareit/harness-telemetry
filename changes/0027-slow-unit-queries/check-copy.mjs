@@ -23,22 +23,11 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
+import { filled, parseArguments, quoted } from "./check-copy-query.mjs";
 
 const SINCE = "2026-12-01";
 const DAY = 24 * 60 * 60 * 1000;
-const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
-
-function parseArguments(argv) {
-  const [dsn, root, output] = argv;
-  if (!output) throw new Error("usage: check-copy.mjs <DSN of the copy> <root of a checkout> <output directory>");
-  const url = new URL(dsn);
-  // `host` in the query of a DSN wins over the host before it.
-  if (!LOCAL_HOSTS.includes(url.hostname) || url.searchParams.has("host")) {
-    throw new Error("the DSN must name localhost or 127.0.0.1: this runs against a copy, not the live server");
-  }
-  return { dsn, root: resolve(root), output: resolve(output) };
-}
 
 // Runs one thing alone, prints how long it took and writes what it returned.
 async function measure(output, name, run) {
@@ -63,16 +52,6 @@ function unitsCommand({ dsn, root }, scratch, since) {
   if (result.status !== 0) throw new Error(`units --since ${since} failed: ${result.stderr}`);
   return result.stdout;
 }
-
-const quoted = (value) => `'${String(value).replaceAll("'", "''")}'`;
-
-// A query of the dashboard as Grafana sends it.
-const filled = (sql, { from, to, project, role, cost, unit }) => sql
-  .replaceAll("$__timeFilter(ts)", `ts BETWEEN ${quoted(from)} AND ${quoted(to)}`)
-  .replaceAll("${cost:sqlstring}", quoted(cost))
-  .replaceAll("${unit:sqlstring}", quoted(unit))
-  .replaceAll("$project", project)
-  .replaceAll("$role", role);
 
 async function dashboardQueries({ root, output }, client, newest) {
   const file = join(root, "server", "grafana", "dashboards", "harness-units.json");

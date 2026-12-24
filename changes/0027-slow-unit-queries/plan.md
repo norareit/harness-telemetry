@@ -237,6 +237,21 @@ The test creates the two views of that file under other names, beside the new on
 - [x] Where a device installs or updates, change `npm ci` to `npm ci --omit=dev`. Where the README says that the suite
   has no dependency, say that it needs `npm ci`, starts a Postgres of its own and does not run as root (R11)
 
+### The review of `e5804d7`
+
+- [x] Move the arguments and the filling of a query of `check-copy.mjs` into `check-copy-query.mjs`, unchanged, so that
+  they can be tested (C1)
+- [ ] Write the failing tests: `agent/test/check-copy.test.js` for the filling, the day before the copy, the launcher
+  and
+  the cleanup, and in `stored-attribution.test.js` the form of `usage_run` (S2, S3, C1, C6)
+- [ ] Fill a query in one pass with literal values, take the date of the copy as an argument, time the launcher of the
+  checkout, and remove the scratch directory also when the connection fails (S2, C1, C6)
+- [ ] Add `label_key` in `01-schema.sql` after the views, so that `usage_run` does not depend on it (S3)
+- [ ] In the migration test, leave out `label_key` of `usage_event` alone and store a read (P1)
+- [ ] Stop `psql` at the first error where migration 007 is applied, correct the README on what Postgres adds, and bring
+  the lines of this unit within 120 characters (C2, C3, C4, C5)
+- [ ] Run `check-copy.mjs` on made-up data again and record every time (P2)
+
 ## Verification
 
 - [x] `npm test` in `agent/` passes, also with `HOME` set to an empty directory, and leaves no process and no temporary
