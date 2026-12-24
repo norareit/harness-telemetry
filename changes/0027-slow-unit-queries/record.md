@@ -72,5 +72,30 @@ supersedes:
   back to the form before migration 007 also drops and remakes `usage_run`, whose `SELECT *` takes the new column in a
   fresh schema, so the comparison of the migrated form with a fresh one leaves out `usage_run` and the reference views,
   and the recording pool of `sink-units.test.js` takes a query without parameters
+- 2026-12-24T15:18:59Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, at `e053e9d`, the commit of the
+  tests and before the fix, `npm test` in `agent/` reported 769 passing and 19 failing, all of them tests of new or
+  changed behavior: the stored attribution, migration 007, the two statements that must wait, the schema check, panel 1
+  and the memory settings
+- 2026-12-24T15:18:59Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, at `a7827ba`, `npm test` in
+  `agent/` reported 788 tests passing with `HOME` set to an empty directory, and left no `postgres` process and no
+  `harness-pg-` directory behind. `npm run check-changes` passed. `npm ci --omit=dev` on a copy of the two package files
+  installed 14 packages and none of `embedded-postgres`
+- 2026-12-24T15:18:59Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, ran `check-copy.mjs` on a
+  throwaway Postgres 17 with 256 MB and 16 MB and made-up data of 150,000 events, 3,780 labels and 2,670,276 scenario
+  rows, with `origin/master` before and `a9ca503` after: `diff -r` found the results equal, and migration 007 took 3.1
+  s. Before and after, the command since 2026-12-01 took 15.1 s and 2.3 s, panel 1 1.02 s and 0.16 s with the list price
+  and 1.03 s and 0.22 s with a scenario, and every other query of the dashboard at most 0.14 s after. Two times are
+  above those of the plan by more than half, so that task stays open: the command since 2026-12-01, 2.3 s against 1.2 to
+  1.4 s, and panel 1 with the list price, 0.16 s against 0.1 s. The data is not that of the planner. A first set, with
+  seven models in every session, gave 4.6 s for the command. `EXPLAIN ANALYZE` showed a sort of 2.1 million scenario
+  rows on disk, since Postgres expects 1 row from the join with `entry`; a query with a numbered column in place of that
+  join took 2.1 s against 2.3 s, and was not taken. In the same database a batch of 500 stored events took 43 ms to
+  store again, and one of 500 new labels 206 ms
+- 2026-12-24T15:19:00Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, not verified, and the check of the
+  human: requirements 1 to 3 on a copy of the server's database, since the sandbox has none; `docker compose config` and
+  the two settings in a container, since it has no Docker, where only the `sh` expansion of the `command` is tested; and
+  a restore by `pg_restore` of a dump, before or after migration 007, since the tests have no `pg_dump`. One concern to
+  watch in the check against a copy: Docker gives a container 64 MB of `/dev/shm` by default, which parallel hash joins
+  use, and with 16 MB of `work_mem` a query might ask for more. It did not arise here, outside a container
 
 ## Amendments

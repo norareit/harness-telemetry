@@ -239,7 +239,7 @@ The test creates the two views of that file under other names, beside the new on
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes, also with `HOME` set to an empty directory, and leaves no process and no temporary
+- [x] `npm test` in `agent/` passes, also with `HOME` set to an empty directory, and leaves no process and no temporary
   directory behind. `npm run check-changes` passes
 - [x] At the commit of the failing tests, only the tests of new or changed behavior fail
 - [ ] On a throwaway Postgres 17 with 256 MB and 16 MB, made-up data of the amounts in the approach, and
@@ -252,7 +252,7 @@ The test creates the two views of that file under other names, beside the new on
 - [ ] `docker compose config` in `server/` shows the `command` with and without the two variables, and
   `SHOW shared_buffers` and `SHOW work_mem` give the values in a throwaway container. Where Docker is not available,
   record that, and the check is the human's (R12)
-- [ ] Nothing is applied to the server or the live installation
+- [x] Nothing is applied to the server or the live installation
 
 ## Commit Points
 
