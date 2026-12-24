@@ -180,9 +180,16 @@ test("two devices that sync at the same time leave the attribution of one after 
 
 const TABLES = ["usage_event", "usage_scenario", "usage_read", "usage_label"];
 
-// Every stored column of the tables, without the one the migration adds.
-const stored = async (db) => Promise.all(TABLES.map(async (table) =>
-  (await db.query(`SELECT to_jsonb(t) - 'label_key' AS row FROM ${table} t ORDER BY 1`)).map((entry) => entry.row)));
+// Every stored column of the tables, without the one the migration adds, which `usage_label` had before as its key.
+const stored = async (db) => Promise.all(TABLES.map(async (table) => {
+  const columns = table === "usage_event" ? "to_jsonb(row) - 'label_key'" : "to_jsonb(row)";
+  return (await db.query(`SELECT ${columns} AS stored FROM ${table} row ORDER BY 1`)).map((entry) => entry.stored);
+}));
+
+const read = {
+  harness: "claude-code", device: "d1", session_id: "s1", call_id: "call", run: "run", role: "implementer",
+  ts: "2026-12-02T10:00:00.000Z", project: "/x/alpha", path: "a.md", whole: true, chars: 8, tokens: 2,
+};
 
 const FORM = {
   columns: `SELECT table_name, column_name, data_type, is_nullable, column_default FROM information_schema.columns
@@ -191,10 +198,9 @@ const FORM = {
   triggers: `SELECT tgname, tgenabled, pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal ORDER BY 1`,
   functions: `SELECT proname, pg_get_functiondef(oid) FROM pg_proc WHERE pronamespace = 'public'::regnamespace
     ORDER BY 1`,
-  // The views this unit adds or changes. `usage_run` differs between a fresh and a migrated database by the columns
-  // its `SELECT *` took when it was made.
+  // The views this unit adds or changes, and `usage_run`, whose `SELECT *` takes the columns there when it is made.
   views: `SELECT viewname, definition FROM pg_views WHERE schemaname = 'public'
-    AND viewname IN ('usage_scenario_name', 'usage_attributed', 'usage_attributed_price') ORDER BY 1`,
+    AND viewname IN ('usage_run', 'usage_scenario_name', 'usage_attributed', 'usage_attributed_price') ORDER BY 1`,
 };
 
 async function form(db) {
@@ -209,7 +215,9 @@ test("migration 007 attributes what was stored before it, can be run again and c
   await beforeMigration007(db);
   await createReferenceViews(db);
   await db.load(referenceSet);
+  await (await db.sink()).upsertReads([read]);
   const before = await stored(db);
+  assert.ok(before.every((rows) => rows.length > 0), "a table holds nothing to compare");
   for (const run of ["first run", "second run"]) {
     await db.query(migration("007-store-attribution.sql"));
     await assertAsReference(db, run);
