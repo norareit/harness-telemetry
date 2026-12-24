@@ -162,5 +162,7 @@ supersedes:
   of `e83d33e` by the definition of the orchestrator, and restored in the layout table of the README that the tests do
   not access the home directory. A change of documentation alone, which needs no regression run. `S1` stays open until
   the check against a copy of the server's database
+- 2026-12-24T15:35:17Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, at `204c1c3`, the final tree of
+  this step, `npm test` in `agent/` reported 794 tests passing with `HOME` set to an empty directory
 
 ## Amendments
