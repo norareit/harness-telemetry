@@ -164,5 +164,10 @@ supersedes:
   the check against a copy of the server's database
 - 2026-12-24T15:35:17Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, at `204c1c3`, the final tree of
   this step, `npm test` in `agent/` reported 794 tests passing with `HOME` set to an empty directory
+- 2026-12-24T15:36:04Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at
+  `9d064165c5aad3871917999a46b3c7c84fb61be2` for merging as a delta review from
+  `e83d33e34675e3139b51972571d7c48effe1e010`. Verified the README correction and returned `S1` in
+  `.reviews/0027-slow-unit-queries/review-2026-12-24T153558Z-openai-gpt-6.2-sol.md`. All 794 tests passed. Did not
+  verify the real-copy results and timings, Docker Compose, or a dump restore.
 
 ## Amendments
