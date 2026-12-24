@@ -36,5 +36,9 @@ None
   `f29c166`, 772 tests. The dashboard was not loaded in a Grafana
 - 2026-12-24T14:05:41Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, the human confirmed that the
   dashboard meant is `harness-units`. The record stays as written. The status stays `draft`
+- 2026-12-24T14:07:11Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `9a14d04` as a full
+  review. Returned `C1`. Blocking findings: none. The findings are in
+  `.reviews/0028-no-refresh-and-seven-days-on-harness-units/review-2026-12-24T140650Z-openai-gpt-6.3-astra.md`. Did not
+  verify the controls or refresh behavior in a running Grafana instance.
 
 ## Amendments
