@@ -19,5 +19,9 @@ supersedes:
   human decided: requirement 10 now has the README's steps for the migration begin with a new dump on the server and its
   pull to a client, and the migration name both in its header. A decision records that this is a step of the
   instructions and not a check. The status stays `draft`
+- 2026-12-24T14:37:27Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` in full
+  at `bd540cc10e0086ef9589e74acbcd52c525481ab2`. Returned `F1`, `F2`, `F3`, `F4` and `F5` in
+  `.reviews/0027-slow-unit-queries/spec-review-2026-12-24T143705Z-openai-gpt-6.3-astra.md`. Could not independently
+  verify the server data, settings, query plans, timings or the execution of the queries in Grafana.
 
 ## Amendments
