@@ -169,5 +169,10 @@ supersedes:
   `e83d33e34675e3139b51972571d7c48effe1e010`. Verified the README correction and returned `S1` in
   `.reviews/0027-slow-unit-queries/review-2026-12-24T153558Z-openai-gpt-6.2-sol.md`. All 794 tests passed. Did not
   verify the real-copy results and timings, Docker Compose, or a dump restore.
+- 2026-12-24T15:36:06Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at
+  `9d064165c5aad3871917999a46b3c7c84fb61be2` for merging as a delta review from
+  `e83d33e34675e3139b51972571d7c48effe1e010`. Returned `S1` in
+  `.reviews/0027-slow-unit-queries/review-2026-12-24T153545Z-openai-gpt-6.3-astra.md`. All 794 tests passed. Could not
+  verify the real-copy results and timings, Compose and container settings, or dump restoration.
 
 ## Amendments
