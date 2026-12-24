@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inProcessArea, scratch } from "./helpers.js";
 import { throwawayPostgres } from "./postgres.js";
+import { createReferenceViews, referenceSet } from "./reference.js";
 
 const area = inProcessArea();
 after(area.cleanup);
@@ -108,6 +109,27 @@ test("the query of unitsSince gives whole units, and leaves out one without usag
   assert.deepEqual(document.units.map((unit) => [unit.project, unit.unit, unit.tokens, unit.cost_usd]),
     [["example", "0001-a", 20, 2]]);
   assert.equal(document.units[0].usage[0].started, "2026-11-01T00:00:00Z");
+});
+
+// The query of `unitsSince` as unit 0022 had it, over the views of then.
+const REFERENCE_UNITS = `SELECT project, unit, variant, unit_role AS role, harness, session_id, model, price,
+    sum(tokens) AS tokens, sum(cost_usd) AS cost_usd,
+    count(*) - count(cost_usd) AS events_without_price, min(ts) AS started
+  FROM reference_attributed_price
+  WHERE unit_key IN (SELECT unit_key FROM reference_attributed WHERE unit_key IS NOT NULL AND ts >= $1)
+  GROUP BY unit_key, project, unit, variant, unit_role, harness, session_id, model, price`;
+
+test("the document of the stored attribution is the one of unit 0022's query", async () => {
+  const db = await postgres.database();
+  await createReferenceViews(db);
+  await db.load(referenceSet);
+  const sink = await db.sink();
+  assert.ok(referenceSet.events.some((event) => event.model === null));
+  for (const from of ["2026-12-01T00:00:00Z", "2026-12-02T13:30:00Z", "2026-12-03T00:00:00Z"]) {
+    const time = new Date(from);
+    assert.deepEqual(buildUnitsDocument({ since: time, rows: await sink.unitsSince(time) }),
+      buildUnitsDocument({ since: time, rows: await db.query(REFERENCE_UNITS, [time]) }), from);
+  }
 });
 
 test("units with the flag disabled refuses with status 1 whatever --since holds, and without a connection",

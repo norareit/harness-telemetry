@@ -9,6 +9,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { throwawayPostgres } from "./postgres.js";
+import { createReferenceViews, referenceSet } from "./reference.js";
 
 const postgres = throwawayPostgres();
 after(postgres.stop);
@@ -173,7 +174,9 @@ test("harness-units: every table reads the selected price, and the roles and ran
   const first = sqlOf(dashboard, 1);
   assert.ok(first.includes("IN ($project)"));
   assert.equal(first.match(/\$__timeFilter/g).length, 1);
-  assert.match(first, /HAVING bool_or\(\$__timeFilter\(ts\)\)/);
+  // The units are chosen, by the range, before the price of any scenario is read.
+  assert.match(first, /^WITH usage AS MATERIALIZED \(/);
+  assert.ok(first.indexOf("$__timeFilter") < first.indexOf("usage_scenario"), "panel 1 prices before it chooses");
   const last = sqlOf(dashboard, 4);
   assert.ok(last.includes("$__timeFilter(ts)") && last.includes("IN ($project)"));
 });
@@ -297,4 +300,47 @@ test("harness-units: every table has room for its rows and their total, and the 
     [3, { h: 17, w: 24, x: 0, y: 28 }],
     [4, { h: 10, w: 24, x: 0, y: 45 }],
   ]);
+});
+
+// The queries on the stored attribution (unit 0027)
+
+// Panel 1 as unit 0022 had it, over the views of then.
+const REFERENCE_UNITS = `SELECT project, unit, COALESCE(variant, '(none)') AS variant,
+    count(DISTINCT (harness, session_id)) AS sessions, sum(tokens) AS tokens, sum(cost_usd) AS cost,
+    count(*) - count(cost_usd) AS "events without price"
+  FROM reference_attributed_price
+  WHERE price = \${cost:sqlstring} AND unit_key IS NOT NULL AND project IN ($project) AND unit_role IN ($role)
+  GROUP BY unit_key, project, unit, variant
+  HAVING bool_or($__timeFilter(ts))
+  ORDER BY max(ts) DESC, unit_key`;
+
+// The query as Grafana would send it, over a range that leaves out part of the usage of a unit.
+const filled = (sql, { cost, role, unit = "" }) => sql
+  .replaceAll("$__timeFilter(ts)", "ts BETWEEN '2026-12-02T10:00:00Z' AND '2026-12-02T10:45:00Z'")
+  .replaceAll("${cost:sqlstring}", `'${cost}'`)
+  .replaceAll("${unit:sqlstring}", `'${unit}'`)
+  .replaceAll("$project", "'alpha', 'beta'")
+  .replaceAll("$role", role);
+
+test("harness-units: every selector and panel runs, and panel 1 gives what it gave", async () => {
+  const db = await postgres.database();
+  await createReferenceViews(db);
+  await db.load(referenceSet);
+  const dashboard = units();
+  const { templating: { list } } = dashboard;
+  const selector = async (name, variables) => db.query(filled(list.find((one) => one.name === name).query, variables));
+  const everyRole = "SELECT DISTINCT role FROM usage_label";
+  assert.deepEqual((await selector("cost", { role: everyRole })).map((row) => row.name),
+    ["list price", "p/other", "p/some"]);
+  for (const name of ["project", "role"]) assert.ok((await selector(name, { role: everyRole })).length > 0, name);
+  const [{ __value: unit }] = await selector("unit", { role: everyRole });
+  for (const cost of ["list price", "p/some"]) {
+    for (const role of [everyRole, "'specifier'"]) {
+      const variables = { cost, role, unit };
+      const first = await db.query(filled(sqlOf(dashboard, 1), variables));
+      assert.ok(first.length > 0, `${cost}, ${role}`);
+      assert.deepEqual(first, await db.query(filled(REFERENCE_UNITS, variables)), `${cost}, ${role}`);
+      for (const id of [2, 3, 4]) await db.query(filled(sqlOf(dashboard, id), variables));
+    }
+  }
 });

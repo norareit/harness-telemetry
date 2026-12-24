@@ -9,6 +9,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { redactDsn, overrideDrift, scanTranscripts, CHECKS, CHECK_NAMES } from "../src/doctor.js";
+import { migration, throwawayPostgres } from "./postgres.js";
 import { Pricing } from "../src/pricing.js";
 import { LocalStore } from "../src/local-store.js";
 import { projectRootOf } from "../src/project.js";
@@ -325,17 +326,18 @@ test("check 'no unpriced billable events' ignores zero-token events", (t) => {
 // C1: the postgres schema check must run on its own, via ctx.postgres(), not a
 // side channel populated by the connection check.
 test("check 'postgres schema' reports on its own when the connection works", async () => {
-  const ctx = { config: { postgres: { dsn: "postgres://x" } }, postgres: async () => ({ ok: true, gaps: { missingTables: [], missingColumns: [] } }) };
+  const ctx = { config: { postgres: { dsn: "postgres://x" } }, postgres: async () => ({ ok: true, gaps: { missingTables: [], missingColumns: [], missingAttribution: [] } }) };
   const r = await check("postgres schema")(ctx);
   assert.equal(r.ok, true);
   assert.match(r.detail, /usage_event, usage_scenario complete/);
 });
 
 test("check 'postgres schema' reports gaps", async () => {
-  const ctx = { config: { postgres: { dsn: "postgres://x" } }, postgres: async () => ({ ok: true, gaps: { missingTables: ["usage_scenario"], missingColumns: [{ table: "usage_event", column: "priced_at" }] } }) };
+  const ctx = { config: { postgres: { dsn: "postgres://x" } }, postgres: async () => ({ ok: true, gaps: { missingTables: ["usage_scenario"], missingColumns: [{ table: "usage_event", column: "priced_at" }], missingAttribution: ["trigger usage_event_lock"] } }) };
   const r = await check("postgres schema")(ctx);
   assert.equal(r.ok, false);
-  assert.match(r.detail, /missing tables: usage_scenario; columns: usage_event\.priced_at/);
+  assert.match(r.detail,
+    /missing tables: usage_scenario; columns: usage_event\.priced_at; attribution: trigger usage_event_lock/);
 });
 
 test("check 'postgres schema' is omitted when unconfigured or the connection fails", async () => {
@@ -1330,4 +1332,27 @@ test("unit traces: counts a label once, however many lines give it", (context) =
   const { sandbox } = tracedSandbox(context);
   writeTrace(sandbox.home, [traceLine(), traceLine(), traceLine({ author: "another" }), traceLine({ version: 2 })]);
   assert.match(unitTraces(sandbox).stdout, /~: 1 labels, 1 without stored usage, left out: 1 another version/);
+});
+
+// The stored attribution (unit 0027)
+
+test("doctor on a database without migration 007 fails its schema check, and passes after it", async (context) => {
+  const postgres = throwawayPostgres();
+  context.after(postgres.stop);
+  const sandbox = scratch();
+  context.after(sandbox.cleanup);
+  const db = await postgres.database();
+  await db.query(`
+    DROP VIEW usage_attributed_price, usage_attributed, usage_scenario_name;
+    DROP FUNCTION usage_attribution_lock(), usage_event_attribute(), usage_label_attribute() CASCADE;
+    DROP FUNCTION usage_event_label(text, text, text, text, text, timestamptz);
+    ALTER TABLE usage_event DROP COLUMN label_key;`);
+  await db.query(migration("006-add-unit-labels.sql"));
+  sandbox.writeConfig({ postgres: { dsn: db.dsn } });
+  const without = sandbox.run("doctor", "--only", "postgres schema");
+  assert.equal(without.code, 1, without.stdout);
+  assert.match(without.stdout, /usage_event\.label_key.*trigger usage_label_attribute/);
+  await db.query(migration("007-store-attribution.sql"));
+  const migrated = sandbox.run("doctor", "--only", "postgres schema");
+  assert.equal(migrated.code, 0, migrated.stdout);
 });

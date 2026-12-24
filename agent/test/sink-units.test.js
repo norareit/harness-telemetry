@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { PostgresSink } from "../src/sink-postgres.js";
 import { LABEL_FIELD_ORDER, labelKey } from "../src/record.js";
 import { event } from "./helpers.js";
-import { throwawayPostgres } from "./postgres.js";
+import { migration, throwawayPostgres } from "./postgres.js";
 
 const postgres = throwawayPostgres();
 after(postgres.stop);
@@ -82,4 +82,32 @@ test("a home is set on the row of its own device alone, whichever device ships f
     }
     assert.equal((await db.query("SELECT home FROM usage_event"))[0].home, "/b");
   }
+});
+
+// The stored attribution (unit 0027)
+
+const NOTHING_MISSING = { missingTables: [], missingColumns: [], missingAttribution: [] };
+
+test("the schema check of a database without migration 007 names what the migration adds", async () => {
+  const db = await postgres.database();
+  const sink = await db.sink();
+  assert.deepEqual(await sink.schemaGaps(), NOTHING_MISSING);
+  await db.query(`
+    DROP VIEW usage_attributed_price, usage_attributed, usage_scenario_name;
+    DROP FUNCTION usage_attribution_lock(), usage_event_attribute(), usage_label_attribute() CASCADE;
+    DROP FUNCTION usage_event_label(text, text, text, text, text, timestamptz);
+    ALTER TABLE usage_event DROP COLUMN label_key;`);
+  await db.query(migration("006-add-unit-labels.sql"));
+  assert.deepEqual(await sink.schemaGaps(), {
+    missingTables: ["usage_scenario_name"],
+    missingColumns: [{ table: "usage_event", column: "label_key" }],
+    missingAttribution: [
+      "function usage_event_label", "trigger usage_event_lock", "trigger usage_event_attribute",
+      "trigger usage_label_lock", "trigger usage_label_attribute", "index usage_event_label_idx",
+    ],
+  });
+  await db.query(migration("007-store-attribution.sql"));
+  assert.deepEqual(await sink.schemaGaps(), NOTHING_MISSING);
+  await db.query("ALTER TABLE usage_event DISABLE TRIGGER usage_event_attribute");
+  assert.deepEqual((await sink.schemaGaps()).missingAttribution, ["trigger usage_event_attribute"]);
 });

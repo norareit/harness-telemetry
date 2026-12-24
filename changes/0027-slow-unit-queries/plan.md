@@ -141,38 +141,38 @@ The test creates the two views of that file under other names, beside the new on
 
 ### The failing tests
 
-- [ ] In `stored-attribution.test.js`, write a set of events and labels, made without chance, with: several labels in a
+- [x] In `stored-attribution.test.js`, write a set of events and labels, made without chance, with: several labels in a
   session, two labels of one time, an event at the time of a label, after the last one and before the first, two
   projects, two homes and two devices in one session, an event without a home and one without a project, a variant, and
   a session without labels. With the views of migration 006 beside the new ones, test through `PostgresSink` that
   `usage_attributed` and `usage_attributed_price` equal them, row for row, with a scenario that prices part of the
   events (R3, R11)
-- [ ] Test every order of arrival of one event and three labels, each in a statement of its own, against the same
+- [x] Test every order of arrival of one event and three labels, each in a statement of its own, against the same
   reference after each statement. Include an event that is stored again with another time, project or home, and
   `upsertHomes` on an event whose label is stored (R4, R5, R11)
-- [ ] Test that an event of a session with stored labels is attributed when a `sync` with `features.units` as `false`
+- [x] Test that an event of a session with stored labels is attributed when a `sync` with `features.units` as `false`
   ships it (R6, R11)
-- [ ] Test two connections at the same time. One holds a transaction open after storing an event while the other stores
+- [x] Test two connections at the same time. One holds a transaction open after storing an event while the other stores
   its label, then the reverse: the second waits, and both orders attribute the event. Then two sinks of two devices
   ship several batches of events and labels in parallel, and the rows of `usage_attributed` equal those of the same
   batches shipped one after the other (R7, R11)
-- [ ] Test the migration on a database in the form before it: from `01-schema.sql`, drop the views, the triggers, the
+- [x] Test the migration on a database in the form before it: from `01-schema.sql`, drop the views, the triggers, the
   functions, the index and the column of this unit, and apply migration 006 again. With events, labels and scenarios
   stored, apply 007 twice. After each run the attribution equals that of the old views, and every stored column of the
   four tables is unchanged. The columns, the indexes, the triggers, the functions and the `pg_get_viewdef` of the views
   equal those of a fresh database (R8, R11)
-- [ ] In `units-contract.test.js`, test that the document from `unitsSince` equals the one built from unit 0022's query
+- [x] In `units-contract.test.js`, test that the document from `unitsSince` equals the one built from unit 0022's query
   over the reference views, on the set above, with an event without a model (R3)
-- [ ] In `dashboards.test.js`, run the SQL of every selector and panel of `harness-units`, with the macros and variables
+- [x] In `dashboards.test.js`, run the SQL of every selector and panel of `harness-units`, with the macros and variables
   replaced, for the list price and a scenario, for all roles and one. Panel 1 equals its old query, kept in the test,
   over the reference views. Change the assertion on `HAVING bool_or` to the choice of the units before the price (R3)
-- [ ] In `schema-parity.test.js`, expect `label_key` as a column of `usage_event` that the sink does not write, add
+- [x] In `schema-parity.test.js`, expect `label_key` as a column of `usage_event` that the sink does not write, add
   migration 007 to the migrations whose columns the schema holds, and compare the text of the three views, the functions
   and the triggers of the schema with 007 in place of 006 (R8)
-- [ ] In `sink-units.test.js` and `doctor.test.js`, test that a database without the migration fails the check of the
+- [x] In `sink-units.test.js` and `doctor.test.js`, test that a database without the migration fails the check of the
   schema and names the column, the view, the triggers, the function and the index. In a real database without 007,
   `doctor --only "postgres schema"` fails, and after 007 it passes (R9)
-- [ ] In `server-stack.test.js`, run the `command` of the service `postgres` through `sh`, whose `${NAME:+...}` is that
+- [x] In `server-stack.test.js`, run the `command` of the service `postgres` through `sh`, whose `${NAME:+...}` is that
   of Compose: with both variables unset or empty it is `postgres` alone, with one it holds that setting, with both it
   holds both. `.env.example` holds 256 MB and 16 MB (R12)
 
@@ -241,7 +241,7 @@ The test creates the two views of that file under other names, beside the new on
 
 - [ ] `npm test` in `agent/` passes, also with `HOME` set to an empty directory, and leaves no process and no temporary
   directory behind. `npm run check-changes` passes
-- [ ] At the commit of the failing tests, only the tests of new or changed behavior fail
+- [x] At the commit of the failing tests, only the tests of new or changed behavior fail
 - [ ] On a throwaway Postgres 17 with 256 MB and 16 MB, made-up data of the amounts in the approach, and
   `check-copy.mjs`: the results are equal before and after, and no time is above that of the approach by more than half.
   Record the times (R1, R2, R3)
@@ -259,7 +259,7 @@ The test creates the two views of that file under other names, beside the new on
 - [x] `bugfix-0027 Write the plan`: this plan and its log entry
 - [x] `bugfix-0027 Run the tests of SQL on a real Postgres`: the dependency, the helper, the five test files and the
   README's lines on `npm ci`. All tests pass
-- [ ] `bugfix-0027 Test the stored attribution and the memory settings`: the failing tests
+- [x] `bugfix-0027 Test the stored attribution and the memory settings`: the failing tests
 - [ ] `bugfix-0027 Store the label of each event`: the schema, the migration, the sink, `doctor` and the dashboard
 - [ ] `bugfix-0027 Let the site set the memory of Postgres`: the compose file and the example
 - [ ] `bugfix-0027 Add the check against a copy`: `check-copy.mjs`

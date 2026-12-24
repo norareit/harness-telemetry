@@ -33,8 +33,9 @@ function columnsOf(sql, tableName) {
 
 const setEq = (a, b) => assert.deepEqual([...new Set(a)].sort(), [...new Set(b)].sort());
 
-test("usage_event columns == FIELD_ORDER ∪ {synced_at}", () => {
-  setEq(columnsOf(schema, "usage_event"), [...FIELD_ORDER, "synced_at"]);
+// `label_key` is kept by the triggers of Postgres (unit 0027), and the sink does not write it.
+test("usage_event columns == FIELD_ORDER ∪ {synced_at, label_key}", () => {
+  setEq(columnsOf(schema, "usage_event"), [...FIELD_ORDER, "synced_at", "label_key"]);
 });
 
 test("usage_scenario columns == SCENARIO_COLUMNS ∪ {synced_at}", () => {
@@ -45,6 +46,7 @@ test("every column the migrations add exists in the fresh-install schema", () =>
   const present = new Set([...columnsOf(schema, "usage_event"), ...columnsOf(schema, "usage_scenario")]);
   const migrations = [
     "001-add-rates.sql", "002-add-priced-at.sql", "003-add-run-and-role.sql", "006-add-unit-labels.sql",
+    "007-store-attribution.sql",
   ];
   for (const file of migrations) {
     const sql = readFileSync(join(PG, "migrations", file), "utf8");
@@ -88,12 +90,20 @@ test("usage_label columns == LABEL_FIELD_ORDER ∪ {label_key, synced_at}, in th
   setEq(columnsOf(migration006(), "usage_label"), expected);
 });
 
-test("the two views of attribution are the same text in the schema and in migration 006", () => {
-  for (const name of ["usage_attributed", "usage_attributed_price"]) {
-    const definition = new RegExp(`CREATE OR REPLACE VIEW ${name} AS\\n[\\s\\S]*?;\\n`);
+test("the views, functions and triggers of attribution are the same text in the schema and in migration 007", () => {
+  const sql = readFileSync(join(PG, "migrations", "007-store-attribution.sql"), "utf8");
+  const definitions = [
+    ...["usage_scenario_name", "usage_attributed", "usage_attributed_price"].map((name) =>
+      new RegExp(`CREATE OR REPLACE VIEW ${name} AS\\n[\\s\\S]*?;\\n`)),
+    ...["usage_event_label", "usage_attribution_lock", "usage_event_attribute", "usage_label_attribute"].map((name) =>
+      new RegExp(`CREATE OR REPLACE FUNCTION ${name}\\([\\s\\S]*?\\n\\$\\$;\\n`)),
+    ...["usage_event_lock", "usage_event_attribute", "usage_label_lock", "usage_label_attribute"].map((name) =>
+      new RegExp(`CREATE OR REPLACE TRIGGER ${name}\\n[\\s\\S]*?;\\n`)),
+  ];
+  for (const definition of definitions) {
     const fresh = schema.match(definition)?.[0];
-    assert.ok(fresh, `01-schema.sql has no view ${name}`);
-    assert.equal(migration006().match(definition)?.[0], fresh, name);
+    assert.ok(fresh, `01-schema.sql lacks ${definition.source}`);
+    assert.equal(sql.match(definition)?.[0], fresh, definition.source);
   }
 });
 
