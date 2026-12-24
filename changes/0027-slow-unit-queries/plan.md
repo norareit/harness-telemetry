@@ -204,14 +204,14 @@ The test creates the two views of that file under other names, beside the new on
 
 ### The check against a copy
 
-- [ ] Write `check-copy.mjs`. It takes a DSN of a copy, the root of a checkout and an output directory. From that
+- [x] Write `check-copy.mjs`. It takes a DSN of a copy, the root of a checkout and an output directory. From that
   checkout it runs `harness-usage units` through the CLI, with a temporary configuration that has `features.units` as
   `true` and a statement timeout of 10 minutes, once since 2026-12-01 and once since the day before the newest event.
   It then runs each selector and panel of `harness-units.json` alone, for the list price and one scenario, over the 7
   days that end at the newest event, with all projects and roles and one unit, the same in both runs. It writes each
   result to a file and prints each time. It refuses a DSN whose host is not `localhost` or `127.0.0.1`, so that it
   cannot run against the live server (R1, R2, R3, R11)
-- [ ] Give its use in its header: restore a dump into a throwaway Postgres 17 with the values of the example, run
+- [x] Give its use in its header: restore a dump into a throwaway Postgres 17 with the values of the example, run
   `ANALYZE`, run the script with a worktree of the default branch, apply 007, run it with the unit's checkout into a
   second directory, and compare the two with `diff -r` (R1, R2, R3, R11)
 
@@ -262,5 +262,5 @@ The test creates the two views of that file under other names, beside the new on
 - [x] `bugfix-0027 Test the stored attribution and the memory settings`: the failing tests
 - [x] `bugfix-0027 Store the label of each event`: the schema, the migration, the sink, `doctor` and the dashboard
 - [x] `bugfix-0027 Let the site set the memory of Postgres`: the compose file and the example
-- [ ] `bugfix-0027 Add the check against a copy`: `check-copy.mjs`
+- [x] `bugfix-0027 Add the check against a copy`: `check-copy.mjs`
 - [ ] `bugfix-0027 Document the stored attribution`: `README.md`
