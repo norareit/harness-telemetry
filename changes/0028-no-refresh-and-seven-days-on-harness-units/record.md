@@ -40,5 +40,8 @@ None
   review. Returned `C1`. Blocking findings: none. The findings are in
   `.reviews/0028-no-refresh-and-seven-days-on-harness-units/review-2026-12-24T140650Z-openai-gpt-6.3-astra.md`. Did not
   verify the controls or refresh behavior in a running Grafana instance.
+- 2026-12-24T14:11:13Z [Claude Code, anthropic/claude-opus-5-6] as the implementer, accepted `C1` and settled it with
+  this entry: the specifier's entry of 2026-12-24T14:05:41Z is mistaken in saying that the status stays `draft`. The
+  unit was approved and `in-progress` by then, and it still is `in-progress`. That entry is left as written
 
 ## Amendments
