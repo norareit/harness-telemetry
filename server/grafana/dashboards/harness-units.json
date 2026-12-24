@@ -37,7 +37,7 @@
         "label": "Cost",
         "type": "query",
         "datasource": {"type": "postgres", "uid": "harness-pg"},
-        "query": "SELECT name FROM (SELECT 'list price' AS name, 0 AS position UNION ALL SELECT DISTINCT scenario, 1 FROM usage_scenario) prices ORDER BY position, name",
+        "query": "SELECT name FROM (SELECT 'list price' AS name, 0 AS position UNION ALL SELECT name, 1 FROM usage_scenario_name) prices ORDER BY position, name",
         "refresh": 1,
         "includeAll": false,
         "multi": false,
@@ -89,7 +89,7 @@
           "refId": "A",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  project,\n  unit,\n  COALESCE(variant, '(none)') AS variant,\n  count(DISTINCT (harness, session_id)) AS sessions,\n  sum(tokens) AS tokens,\n  sum(cost_usd) AS cost,\n  count(*) - count(cost_usd) AS \"events without price\"\nFROM usage_attributed_price\nWHERE price = ${cost:sqlstring} AND unit_key IS NOT NULL AND project IN ($project) AND unit_role IN ($role)\nGROUP BY unit_key, project, unit, variant\nHAVING bool_or($__timeFilter(ts))\nORDER BY max(ts) DESC, unit_key"
+          "rawSql": "WITH usage AS MATERIALIZED (\n  SELECT unit_key, project, unit, variant, harness, session_id, message_id, ts, tokens, cost_usd\n  FROM usage_attributed\n  WHERE unit_role IN ($role) AND unit_key IN (\n    SELECT unit_key FROM usage_attributed\n    WHERE unit_key IS NOT NULL AND $__timeFilter(ts) AND project IN ($project) AND unit_role IN ($role)\n  )\n), priced AS (\n  SELECT unit_key, project, unit, variant, harness, session_id, ts, tokens, 'list price' AS price, cost_usd\n  FROM usage\n  UNION ALL\n  SELECT u.unit_key, u.project, u.unit, u.variant, u.harness, u.session_id, u.ts, u.tokens, s.name, p.cost_usd\n  FROM usage u\n  CROSS JOIN usage_scenario_name s\n  LEFT JOIN usage_scenario p ON p.harness = u.harness AND p.session_id = u.session_id AND p.message_id = u.message_id\n    AND p.scenario = s.name AND p.priced_by <> 'none'\n)\nSELECT\n  project,\n  unit,\n  COALESCE(variant, '(none)') AS variant,\n  count(DISTINCT (harness, session_id)) AS sessions,\n  sum(tokens) AS tokens,\n  sum(cost_usd) AS cost,\n  count(*) - count(cost_usd) AS \"events without price\"\nFROM priced\nWHERE price = ${cost:sqlstring}\nGROUP BY unit_key, project, unit, variant\nORDER BY max(ts) DESC, unit_key"
         }
       ]
     },

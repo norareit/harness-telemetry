@@ -6,6 +6,7 @@ import { PostgresSink } from "../src/sink-postgres.js";
 import { LABEL_FIELD_ORDER, labelKey } from "../src/record.js";
 import { event } from "./helpers.js";
 import { migration, throwawayPostgres } from "./postgres.js";
+import { beforeMigration007 } from "./reference.js";
 
 const postgres = throwawayPostgres();
 after(postgres.stop);
@@ -56,7 +57,7 @@ test("homes are set in batches, per home, and only where a row has none", async 
 
 test("the schema check expects the label table with its columns, the two views and the home", async () => {
   const absent = new Set(["usage_label", "usage_attributed_price"]);
-  const { sink } = await recordingSink((sql, [first]) => {
+  const { sink } = await recordingSink((sql, [first] = []) => {
     if (sql.includes("information_schema.tables")) {
       return first.filter((name) => !absent.has(name)).map((table_name) => ({ table_name }));
     }
@@ -92,12 +93,7 @@ test("the schema check of a database without migration 007 names what the migrat
   const db = await postgres.database();
   const sink = await db.sink();
   assert.deepEqual(await sink.schemaGaps(), NOTHING_MISSING);
-  await db.query(`
-    DROP VIEW usage_attributed_price, usage_attributed, usage_scenario_name;
-    DROP FUNCTION usage_attribution_lock(), usage_event_attribute(), usage_label_attribute() CASCADE;
-    DROP FUNCTION usage_event_label(text, text, text, text, text, timestamptz);
-    ALTER TABLE usage_event DROP COLUMN label_key;`);
-  await db.query(migration("006-add-unit-labels.sql"));
+  await beforeMigration007(db);
   assert.deepEqual(await sink.schemaGaps(), {
     missingTables: ["usage_scenario_name"],
     missingColumns: [{ table: "usage_event", column: "label_key" }],

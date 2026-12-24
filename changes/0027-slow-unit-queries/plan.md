@@ -178,22 +178,22 @@ The test creates the two views of that file under other names, beside the new on
 
 ### The attribution
 
-- [ ] Add the column, the index, the functions, the triggers and the view of the scenarios to `01-schema.sql`, and
+- [x] Add the column, the index, the functions, the triggers and the view of the scenarios to `01-schema.sql`, and
   change the two views, as the approach says. Correct the comments there that say the label is stored nowhere (R4, R5,
   R6, R7, R8)
-- [ ] Write `007-store-attribution.sql`, in one transaction that first locks `usage_label` and `usage_event`. It adds
+- [x] Write `007-store-attribution.sql`, in one transaction that first locks `usage_label` and `usage_event`. It adds
   the
   same with `IF NOT EXISTS` and `OR REPLACE`, then sets `label_key` on every event where it differs from what the
   function gives, and after the transaction runs `ANALYZE usage_event`. It drops nothing (R8)
-- [ ] Give 007 the header of the earlier migrations: what it is, that it goes before the dashboard and the devices, that
+- [x] Give 007 the header of the earlier migrations: what it is, that it goes before the dashboard and the devices, that
   it can be run again, that a run that fails, as on a deadlock with a sync, leaves nothing changed and is run again, and
   that 006 applied after it needs 007 once more. Under how it is applied, name first the new dump on the server and its
   pull to a client (R8, R10)
-- [ ] Let `missingTables` expect `usage_scenario_name`, and `schemaGaps` the column `usage_event.label_key` and, as
+- [x] Let `missingTables` expect `usage_scenario_name`, and `schemaGaps` the column `usage_event.label_key` and, as
   `missingAttribution`, the function, the enabled triggers and the index by their names. `checkPostgresSchema` names
   them with the rest. `COLUMNS` stays as it is, since the agent does not write the column (R9)
-- [ ] Rewrite `unitsSince` as the approach gives it. `units-contract.js` and the document stay as they are (R1, R3)
-- [ ] Change panel 1 and the selector of the cost in `harness-units.json`, by hand and in place (R2, R3)
+- [x] Rewrite `unitsSince` as the approach gives it. `units-contract.js` and the document stay as they are (R1, R3)
+- [x] Change panel 1 and the selector of the cost in `harness-units.json`, by hand and in place (R2, R3)
 
 ### The memory settings
 
@@ -260,7 +260,7 @@ The test creates the two views of that file under other names, beside the new on
 - [x] `bugfix-0027 Run the tests of SQL on a real Postgres`: the dependency, the helper, the five test files and the
   README's lines on `npm ci`. All tests pass
 - [x] `bugfix-0027 Test the stored attribution and the memory settings`: the failing tests
-- [ ] `bugfix-0027 Store the label of each event`: the schema, the migration, the sink, `doctor` and the dashboard
+- [x] `bugfix-0027 Store the label of each event`: the schema, the migration, the sink, `doctor` and the dashboard
 - [ ] `bugfix-0027 Let the site set the memory of Postgres`: the compose file and the example
 - [ ] `bugfix-0027 Add the check against a copy`: `check-copy.mjs`
 - [ ] `bugfix-0027 Document the stored attribution`: `README.md`

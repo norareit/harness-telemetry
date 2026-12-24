@@ -54,6 +54,8 @@ CREATE TABLE IF NOT EXISTS usage_event (
     priced_at               timestamptz,
 
     synced_at               timestamptz NOT NULL DEFAULT now(),
+    -- The label the event belongs to (unit 0027). Triggers keep it, and the agent does not write it, see "Units".
+    label_key               text,
 
     PRIMARY KEY (harness, session_id, message_id)
 );
@@ -322,8 +324,10 @@ CREATE INDEX IF NOT EXISTS usage_read_ts_idx  ON usage_read (ts);
 --
 -- A label is one line of AgentRite's session trace: from which session, in which
 -- home, work on which unit was logged in which role. Which label an event belongs
--- to is stored nowhere and computed by the views below, so that a label that
--- arrives late attributes usage already shipped.
+-- to is kept in usage_event.label_key by the triggers below, when an event or a
+-- label is stored, so that a label that arrives late attributes usage already
+-- shipped (unit 0027). It follows from the two, and migration 007 works it out
+-- again.
 
 CREATE TABLE IF NOT EXISTS usage_label (
     label_key       text        NOT NULL,   -- SHA-256 over the fields that divide usage, see record.js
@@ -344,9 +348,94 @@ CREATE TABLE IF NOT EXISTS usage_label (
 
 CREATE INDEX IF NOT EXISTS usage_label_session_idx ON usage_label (harness, session_id);
 
--- Each event with the label it belongs to, or NULL: the first label of its
--- session, device, home and project at or after its time, else the last one.
--- `project` is the last segment of the stored project, as on the dashboards.
+CREATE INDEX IF NOT EXISTS usage_event_label_idx ON usage_event (label_key);
+
+-- The label of an event: the first label of its session, device, home and project at or after its time, else the
+-- last one, or NULL. The one place that holds the rule.
+CREATE OR REPLACE FUNCTION usage_event_label(
+    harness text, session_id text, device text, home text, project text, ts timestamptz
+) RETURNS text
+LANGUAGE sql STABLE
+AS $$
+    SELECT l.label_key
+    FROM usage_label l
+    WHERE l.harness = $1 AND l.session_id = $2 AND l.device = $3 AND l.home = $4 AND l.project = $5
+    ORDER BY l.ts < $6,
+             CASE WHEN l.ts >= $6 THEN l.ts END,
+             CASE WHEN l.ts < $6 THEN l.ts END DESC,
+             l.label_key
+    LIMIT 1
+$$;
+
+-- An event and its label that are stored at the same time would not see each other, and the event would stay
+-- unattributed. So every transaction that stores either waits for one lock, taken before it locks any row: a lock per
+-- session, taken row by row, can end in a deadlock.
+CREATE OR REPLACE FUNCTION usage_attribution_lock() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    PERFORM pg_advisory_xact_lock(hashtext('usage_attribution'));
+    RETURN NULL;
+END
+$$;
+
+-- Volatile, as by default, so that the query of the label sees what was committed while the statement waited.
+CREATE OR REPLACE FUNCTION usage_event_attribute() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    NEW.label_key := usage_event_label(NEW.harness, NEW.session_id, NEW.device, NEW.home, NEW.project, NEW.ts);
+    RETURN NEW;
+END
+$$;
+
+-- A new label can take events from another one of its session. `synced_at` stays: no device shipped the event.
+CREATE OR REPLACE FUNCTION usage_label_attribute() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE usage_event e
+    SET label_key = usage_event_label(e.harness, e.session_id, e.device, e.home, e.project, e.ts)
+    FROM (SELECT DISTINCT harness, session_id FROM inserted) session
+    WHERE e.harness = session.harness AND e.session_id = session.session_id
+      AND e.label_key IS DISTINCT FROM
+          usage_event_label(e.harness, e.session_id, e.device, e.home, e.project, e.ts);
+    RETURN NULL;
+END
+$$;
+
+CREATE OR REPLACE TRIGGER usage_event_lock
+    BEFORE INSERT OR UPDATE ON usage_event
+    FOR EACH STATEMENT EXECUTE FUNCTION usage_attribution_lock();
+
+CREATE OR REPLACE TRIGGER usage_event_attribute
+    BEFORE INSERT OR UPDATE OF harness, session_id, device, home, project, ts ON usage_event
+    FOR EACH ROW EXECUTE FUNCTION usage_event_attribute();
+
+CREATE OR REPLACE TRIGGER usage_label_lock
+    BEFORE INSERT ON usage_label
+    FOR EACH STATEMENT EXECUTE FUNCTION usage_attribution_lock();
+
+CREATE OR REPLACE TRIGGER usage_label_attribute
+    AFTER INSERT ON usage_label
+    REFERENCING NEW TABLE AS inserted
+    FOR EACH STATEMENT EXECUTE FUNCTION usage_label_attribute();
+
+-- The names of the stored scenarios, each found by one step through the index on the scenario: `SELECT DISTINCT`
+-- reads an entry for every event and scenario.
+CREATE OR REPLACE VIEW usage_scenario_name AS
+WITH RECURSIVE found AS (
+    SELECT min(scenario) AS name FROM usage_scenario
+    UNION ALL
+    SELECT (SELECT min(scenario) FROM usage_scenario WHERE scenario > found.name)
+    FROM found
+    WHERE found.name IS NOT NULL
+)
+SELECT name FROM found WHERE name IS NOT NULL;
+
+-- Each event with the label it belongs to, or NULL. `project` is the last segment of the stored project, as on the
+-- dashboards. `unit_key` is computed over the labels alone, from the label's project, which is that of its events, so
+-- that a reader of one unit finds its labels first and its events by their index.
 CREATE OR REPLACE VIEW usage_attributed AS
 SELECT
     event.harness,
@@ -354,32 +443,21 @@ SELECT
     event.message_id,
     event.ts,
     event.model,
-    event.project,
+    regexp_replace(COALESCE(event.project, '(unknown)'), '^.*/', '') AS project,
     label.unit,
     label.variant,
     label.role AS unit_role,
-    CASE WHEN label.unit IS NOT NULL
-         THEN CAST(jsonb_build_array(event.project, label.unit, label.variant) AS text) END AS unit_key,
-    event.tokens,
+    label.unit_key,
+    event.input_tokens + event.output_tokens + event.reasoning_tokens
+      + event.cache_read_tokens + event.cache_write_5m_tokens + event.cache_write_1h_tokens AS tokens,
     event.cost_usd
-FROM (
-    SELECT
-        e.harness, e.session_id, e.message_id, e.ts, e.model, e.cost_usd,
-        regexp_replace(COALESCE(e.project, '(unknown)'), '^.*/', '') AS project,
-        e.input_tokens + e.output_tokens + e.reasoning_tokens
-          + e.cache_read_tokens + e.cache_write_5m_tokens + e.cache_write_1h_tokens AS tokens,
-        (SELECT l.label_key
-         FROM usage_label l
-         WHERE l.harness = e.harness AND l.session_id = e.session_id
-           AND l.device = e.device AND l.home = e.home AND l.project = e.project
-         ORDER BY l.ts < e.ts,
-                  CASE WHEN l.ts >= e.ts THEN l.ts END,
-                  CASE WHEN l.ts < e.ts THEN l.ts END DESC,
-                  l.label_key
-         LIMIT 1) AS label_key
-    FROM usage_event e
-) event
-LEFT JOIN usage_label label ON label.label_key = event.label_key;
+FROM usage_event event
+LEFT JOIN (
+    SELECT label_key, unit, variant, role,
+           CAST(jsonb_build_array(regexp_replace(COALESCE(project, '(unknown)'), '^.*/', ''), unit, variant)
+                AS text) AS unit_key
+    FROM usage_label
+) label ON label.label_key = event.label_key;
 
 -- The same rows once per price: the list price and every stored scenario, with
 -- a NULL cost where a scenario has no price for the event.
@@ -396,7 +474,7 @@ SELECT
     scenario.name AS price,
     priced.cost_usd
 FROM usage_attributed a
-CROSS JOIN (SELECT DISTINCT scenario AS name FROM usage_scenario) scenario
+CROSS JOIN usage_scenario_name scenario
 LEFT JOIN usage_scenario priced
   ON priced.harness = a.harness AND priced.session_id = a.session_id AND priced.message_id = a.message_id
  AND priced.scenario = scenario.name AND priced.priced_by <> 'none';

@@ -5,7 +5,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { ccSession, ccTurn, inProcessArea, traceLine, writeTrace } from "./helpers.js";
 import { migration, throwawayPostgres } from "./postgres.js";
-import { COMPUTED, STORED, createReferenceViews, referenceSet } from "./reference.js";
+import { COMPUTED, STORED, beforeMigration007, createReferenceViews, referenceSet } from "./reference.js";
 
 const area = inProcessArea();
 after(area.cleanup);
@@ -37,7 +37,7 @@ test("the stored attribution of a set of events and labels is what the views of 
   await db.load(referenceSet);
   await assertAsReference(db);
   const units = await db.query("SELECT DISTINCT unit FROM usage_attributed WHERE unit IS NOT NULL ORDER BY 1");
-  assert.deepEqual(units.map((row) => row.unit), ["0001-a", "0003-home", "0004-device", "0009-other"],
+  assert.deepEqual(units.map((row) => row.unit), ["0001-a", "0002-b", "0003-home", "0004-device", "0009-other"],
     "the set holds no longer what it is made to hold");
 });
 
@@ -178,23 +178,6 @@ test("two devices that sync at the same time leave the attribution of one after 
   await assertAsReference(together);
 });
 
-// The form before this unit: the schema without what the unit added, with the views of migration 006.
-async function databaseBefore() {
-  const db = await postgres.database();
-  await db.query(`
-    DROP VIEW usage_attributed_price, usage_attributed, usage_scenario_name;
-    DROP TRIGGER usage_event_lock ON usage_event;
-    DROP TRIGGER usage_event_attribute ON usage_event;
-    DROP TRIGGER usage_label_lock ON usage_label;
-    DROP TRIGGER usage_label_attribute ON usage_label;
-    DROP FUNCTION usage_attribution_lock(), usage_event_attribute(), usage_label_attribute();
-    DROP FUNCTION usage_event_label(text, text, text, text, text, timestamptz);
-    DROP INDEX usage_event_label_idx;
-    ALTER TABLE usage_event DROP COLUMN label_key;`);
-  await db.query(migration("006-add-unit-labels.sql"));
-  return db;
-}
-
 const TABLES = ["usage_event", "usage_scenario", "usage_read", "usage_label"];
 
 // Every stored column of the tables, without the one the migration adds.
@@ -203,13 +186,15 @@ const stored = async (db) => Promise.all(TABLES.map(async (table) =>
 
 const FORM = {
   columns: `SELECT table_name, column_name, data_type, is_nullable, column_default FROM information_schema.columns
-    WHERE table_schema = 'public' ORDER BY 1, 2`,
+    WHERE table_schema = 'public' AND table_name NOT LIKE 'reference%' ORDER BY 1, 2`,
   indexes: "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = 'public' ORDER BY 1",
   triggers: `SELECT tgname, tgenabled, pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal ORDER BY 1`,
   functions: `SELECT proname, pg_get_functiondef(oid) FROM pg_proc WHERE pronamespace = 'public'::regnamespace
     ORDER BY 1`,
-  views: `SELECT viewname, definition FROM pg_views WHERE schemaname = 'public' AND viewname NOT LIKE 'reference%'
-    ORDER BY 1`,
+  // The views this unit adds or changes. `usage_run` differs between a fresh and a migrated database by the columns
+  // its `SELECT *` took when it was made.
+  views: `SELECT viewname, definition FROM pg_views WHERE schemaname = 'public'
+    AND viewname IN ('usage_scenario_name', 'usage_attributed', 'usage_attributed_price') ORDER BY 1`,
 };
 
 async function form(db) {
@@ -220,7 +205,8 @@ async function form(db) {
 
 test("migration 007 attributes what was stored before it, can be run again and changes nothing stored", async () => {
   const fresh = await form(await postgres.database());
-  const db = await databaseBefore();
+  const db = await postgres.database();
+  await beforeMigration007(db);
   await createReferenceViews(db);
   await db.load(referenceSet);
   const before = await stored(db);

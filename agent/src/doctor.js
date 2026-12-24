@@ -729,12 +729,13 @@ async function checkPostgresSchema(ctx) {
   } catch {
     return null;
   }
-  const { missingTables, missingColumns } = pg.gaps;
+  const { missingTables, missingColumns, missingAttribution } = pg.gaps;
   const gaps = [];
   if (missingTables.length) gaps.push(`tables: ${missingTables.join(", ")}`);
   if (missingColumns.length) {
     gaps.push(`columns: ${missingColumns.map((m) => `${m.table}.${m.column}`).join(", ")}`);
   }
+  if (missingAttribution.length) gaps.push(`attribution: ${missingAttribution.join(", ")}`);
   return {
     ok: gaps.length === 0,
     detail:

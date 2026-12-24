@@ -67,5 +67,10 @@ supersedes:
 - 2026-12-24T15:05:22Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, began the work. The status is
   `in-progress`. `embedded-postgres`, added as the plan says, requires `pg` 8.23.1 or newer, so the lock file moves
   `pg`, which the devices run, from 8.23.0 to 8.23.1
+- 2026-12-24T15:09:00Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, corrected four things in the tests
+  of `e053e9d` while making them pass: two units of one time are both taken by some event of the reference set, the way
+  back to the form before migration 007 also drops and remakes `usage_run`, whose `SELECT *` takes the new column in a
+  fresh schema, so the comparison of the migrated form with a fresh one leaves out `usage_run` and the reference views,
+  and the recording pool of `sink-units.test.js` takes a query without parameters
 
 ## Amendments

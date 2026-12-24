@@ -33,6 +33,14 @@ export const UPDATE_READ_SET = READ_COLUMNS.filter((column) => !["harness", "ses
 
 const LABEL_COLUMNS = ["label_key", ...LABEL_FIELD_ORDER];
 
+// What Postgres needs to keep usage_event.label_key (unit 0027), by kind and name.
+const ATTRIBUTION = [
+  "function usage_event_label",
+  "trigger usage_event_lock", "trigger usage_event_attribute",
+  "trigger usage_label_lock", "trigger usage_label_attribute",
+  "index usage_event_label_idx",
+];
+
 export class PostgresSink {
   constructor(config) {
     const pgCfg = config.postgres || {};
@@ -70,7 +78,7 @@ export class PostgresSink {
   async missingTables() {
     const expected = [
       "usage_event", "usage_scenario", "usage_read", "usage_run",
-      "usage_label", "usage_attributed", "usage_attributed_price",
+      "usage_label", "usage_attributed", "usage_attributed_price", "usage_scenario_name",
     ];
     const { rows } = await this.pool.query(
       `SELECT table_name FROM information_schema.tables
@@ -82,7 +90,7 @@ export class PostgresSink {
   }
 
   /**
-   * Missing tables AND missing columns. Columns matter for the same reason
+   * Missing tables, missing columns and what is missing of the stored attribution. Columns matter for the same reason
    * tables do: postgres/init only runs on an empty volume, so a database
    * created before a schema addition looks healthy right up until a write
    * fails on an unknown column — halfway through, after the events committed.
@@ -90,7 +98,8 @@ export class PostgresSink {
   async schemaGaps() {
     const missingTables = await this.missingTables();
     const expected = {
-      usage_event: COLUMNS,
+      // label_key is not the sink's to write, but its query reads it.
+      usage_event: [...COLUMNS, "label_key"],
       usage_scenario: SCENARIO_COLUMNS,
       usage_read: READ_COLUMNS,
       usage_label: LABEL_COLUMNS,
@@ -106,7 +115,21 @@ export class PostgresSink {
       const present = new Set(rows.map((r) => r.column_name));
       for (const c of cols) if (!present.has(c)) missingColumns.push({ table, column: c });
     }
-    return { missingTables, missingColumns };
+    return { missingTables, missingColumns, missingAttribution: await this.missingAttribution() };
+  }
+
+  /** What of the function, the enabled triggers and the index of the stored attribution is absent. */
+  async missingAttribution() {
+    const { rows } = await this.pool.query(
+      `SELECT 'function ' || proname AS name FROM pg_proc WHERE pronamespace = 'public'::regnamespace
+       UNION ALL
+       SELECT 'trigger ' || t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+         WHERE c.relnamespace = 'public'::regnamespace AND t.tgenabled IN ('O', 'A')
+       UNION ALL
+       SELECT 'index ' || indexname FROM pg_indexes WHERE schemaname = 'public'`,
+    );
+    const present = new Set(rows.map((row) => row.name));
+    return ATTRIBUTION.filter((name) => !present.has(name));
   }
 
   /**
@@ -196,13 +219,40 @@ export class PostgresSink {
    * its usage per role, harness, session, model and price. One query, so that the figures are of one moment.
    */
   async unitsSince(since) {
+    // Three steps, so that the prices of the scenarios are read for the chosen units alone, and summed under the number
+    // of their entry and not under its eight texts.
     const { rows } = await this.pool.query(
-      `SELECT project, unit, variant, unit_role AS role, harness, session_id, model, price,
-         sum(tokens) AS tokens, sum(cost_usd) AS cost_usd,
-         count(*) - count(cost_usd) AS events_without_price, min(ts) AS started
-       FROM usage_attributed_price
-       WHERE unit_key IN (SELECT unit_key FROM usage_attributed WHERE unit_key IS NOT NULL AND ts >= $1)
-       GROUP BY unit_key, project, unit, variant, unit_role, harness, session_id, model, price`,
+      `WITH usage AS MATERIALIZED (
+         SELECT unit_key, project, unit, variant, unit_role, harness, session_id, message_id, model, ts, tokens,
+           cost_usd
+         FROM usage_attributed
+         WHERE unit_key IN (SELECT unit_key FROM usage_attributed WHERE unit_key IS NOT NULL AND ts >= $1)
+       ), entry AS MATERIALIZED (
+         SELECT row_number() OVER () AS id, unit_key, project, unit, variant, unit_role, harness, session_id, model,
+           sum(tokens) AS tokens, sum(cost_usd) AS cost_usd, count(*) AS events, count(cost_usd) AS priced,
+           min(ts) AS started
+         FROM usage
+         GROUP BY unit_key, project, unit, variant, unit_role, harness, session_id, model
+       ), priced AS (
+         SELECT entry.id, scenario.scenario, sum(scenario.cost_usd) AS cost_usd, count(*) AS events
+         FROM usage
+         JOIN entry ON entry.unit_key = usage.unit_key AND entry.unit_role = usage.unit_role
+           AND entry.harness = usage.harness AND entry.session_id = usage.session_id
+           AND entry.model IS NOT DISTINCT FROM usage.model
+         JOIN usage_scenario scenario ON scenario.harness = usage.harness
+           AND scenario.session_id = usage.session_id AND scenario.message_id = usage.message_id
+         WHERE scenario.priced_by <> 'none'
+         GROUP BY entry.id, scenario.scenario
+       )
+       SELECT project, unit, variant, unit_role AS role, harness, session_id, model, 'list price' AS price,
+         tokens, cost_usd, entry.events - entry.priced AS events_without_price, started
+       FROM entry
+       UNION ALL
+       SELECT project, unit, variant, unit_role, harness, session_id, model, name.name,
+         tokens, priced.cost_usd, entry.events - COALESCE(priced.events, 0), started
+       FROM entry
+       CROSS JOIN usage_scenario_name name
+       LEFT JOIN priced ON priced.id = entry.id AND priced.scenario = name.name`,
       [since],
     );
     return rows;

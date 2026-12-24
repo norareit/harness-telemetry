@@ -10,6 +10,7 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { redactDsn, overrideDrift, scanTranscripts, CHECKS, CHECK_NAMES } from "../src/doctor.js";
 import { migration, throwawayPostgres } from "./postgres.js";
+import { beforeMigration007 } from "./reference.js";
 import { Pricing } from "../src/pricing.js";
 import { LocalStore } from "../src/local-store.js";
 import { projectRootOf } from "../src/project.js";
@@ -1342,12 +1343,7 @@ test("doctor on a database without migration 007 fails its schema check, and pas
   const sandbox = scratch();
   context.after(sandbox.cleanup);
   const db = await postgres.database();
-  await db.query(`
-    DROP VIEW usage_attributed_price, usage_attributed, usage_scenario_name;
-    DROP FUNCTION usage_attribution_lock(), usage_event_attribute(), usage_label_attribute() CASCADE;
-    DROP FUNCTION usage_event_label(text, text, text, text, text, timestamptz);
-    ALTER TABLE usage_event DROP COLUMN label_key;`);
-  await db.query(migration("006-add-unit-labels.sql"));
+  await beforeMigration007(db);
   sandbox.writeConfig({ postgres: { dsn: db.dsn } });
   const without = sandbox.run("doctor", "--only", "postgres schema");
   assert.equal(without.code, 1, without.stdout);
