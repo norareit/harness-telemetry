@@ -5,35 +5,30 @@ import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { attributionDatabase, ccSession, ccTurn, inProcessArea, traceLine, writeTrace } from "./helpers.js";
+import { ccSession, ccTurn, inProcessArea, traceLine, writeTrace } from "./helpers.js";
+import { throwawayPostgres } from "./postgres.js";
 
 const area = inProcessArea();
 after(area.cleanup);
+const postgres = throwawayPostgres();
+after(postgres.stop);
 beforeEach(() => area.wipe());
 
 const { runSync } = await import("../src/sync.js");
-const { FIELD_ORDER, LABEL_FIELD_ORDER } = await import("../src/record.js");
-const { SCENARIO_COLUMNS } = await import("../src/sink-postgres.js");
-
 const sync = () => runSync({ noShip: true });
-const columns = {
-  usage_event: FIELD_ORDER,
-  usage_label: ["label_key", ...LABEL_FIELD_ORDER],
-  usage_scenario: SCENARIO_COLUMNS,
-};
 
-function database({ scenarios = [], reverseLabels = false } = {}) {
-  const labels = area.rows("SELECT pk, payload FROM outbox_label ORDER BY pk")
-    .map((row) => ({ label_key: row.pk, ...JSON.parse(row.payload) }));
-  if (reverseLabels) labels.reverse();
-  return attributionDatabase({ columns, events: area.events(), labels, scenarios });
+async function database({ events = area.events(), labels, scenarios = [], reverseLabels = false } = {}) {
+  const stored = labels ?? area.rows("SELECT payload FROM outbox_label ORDER BY pk").map((row) =>
+    JSON.parse(row.payload));
+  const db = await postgres.database();
+  await db.load({ events, scenarios, labels: reverseLabels ? stored.toReversed() : stored });
+  return db;
 }
 
 // The unit, variant and role of each event, by message id.
-function attributed(options) {
-  const db = database(options);
-  const rows = db.prepare("SELECT message_id, unit, variant, unit_role FROM usage_attributed").all();
-  db.close();
+async function attributed(options) {
+  const db = await database(options);
+  const rows = await db.query("SELECT message_id, unit, variant, unit_role FROM usage_attributed");
   return Object.fromEntries(rows.map((row) =>
     [row.message_id, row.unit === null ? null : [row.unit, row.variant, row.unit_role]]));
 }
@@ -48,7 +43,7 @@ test("an event belongs to the first label at or after its time, and after the la
   ]);
   writeTrace(area.home, [line("10:00:00", { role: "specifier" }), line("11:00:00", { role: "planner" })]);
   await sync();
-  assert.deepEqual(attributed(), {
+  assert.deepEqual(await attributed(), {
     before: ["0001-export", null, "specifier"], at: ["0001-export", null, "specifier"],
     between: ["0001-export", null, "planner"], last: ["0001-export", null, "planner"],
   });
@@ -58,10 +53,9 @@ test("of two labels of one time the same one is taken, in either order of insert
   ccSession(area.home, [ccTurn("event", at("09:00:00"))]);
   writeTrace(area.home, [line("10:00:00", { role: "specifier" }), line("10:00:00", { role: "planner" })]);
   await sync();
-  assert.deepEqual(attributed(), attributed({ reverseLabels: true }));
-  const db = database();
-  assert.equal(db.prepare("SELECT count(*) AS count FROM usage_attributed").get().count, 1);
-  db.close();
+  assert.deepEqual(await attributed(), await attributed({ reverseLabels: true }));
+  const db = await database();
+  assert.equal((await db.query("SELECT count(*) AS count FROM usage_attributed"))[0].count, "1");
 });
 
 test("one session with labels of two units and of two projects", async () => {
@@ -76,7 +70,7 @@ test("one session with labels of two units and of two projects", async () => {
     line("10:50:00", { unit: "0009-other", project: other }),
   ]);
   await sync();
-  assert.deepEqual(attributed(), {
+  assert.deepEqual(await attributed(), {
     first: ["0001-a", null, "implementer"], second: ["0002-b", null, "implementer"],
     elsewhere: ["0009-other", null, "implementer"],
   });
@@ -89,7 +83,7 @@ test("a line of an extra home that names a session of the user's own labels noth
     ccSession(area.box, [ccTurn("boxed", { sessionId: "sess2", ...at("09:00:00") })], "sess2");
     writeTrace(area.box, [line("10:00:00"), line("10:00:00", { session: "sess2" })]);
     await sync();
-    assert.deepEqual(attributed(), { own: null, boxed: ["0001-export", null, "implementer"] });
+    assert.deepEqual(await attributed(), { own: null, boxed: ["0001-export", null, "implementer"] });
   });
 
 test("a label of another device, or an event without a home, attributes nothing", async () => {
@@ -97,13 +91,11 @@ test("a label of another device, or an event without a home, attributes nothing"
   writeTrace(area.home, [line("10:00:00")]);
   await sync();
   const events = area.events();
-  const labels = area.rows("SELECT pk, payload FROM outbox_label").map((row) =>
-    ({ label_key: row.pk, ...JSON.parse(row.payload) }));
+  const labels = area.rows("SELECT payload FROM outbox_label").map((row) => JSON.parse(row.payload));
   for (const change of [{ events, labels: labels.map((label) => ({ ...label, device: "other" })) },
     { events: events.map((event) => ({ ...event, home: null })), labels }]) {
-    const db = attributionDatabase({ columns, ...change });
-    assert.equal(db.prepare("SELECT unit FROM usage_attributed").get().unit, null);
-    db.close();
+    const db = await database(change);
+    assert.equal((await db.query("SELECT unit FROM usage_attributed"))[0].unit, null);
   }
 });
 
@@ -111,10 +103,10 @@ test("a label that arrives after the usage attributes it, and no stored event ch
   ccSession(area.home, [ccTurn("event", at("09:00:00"))]);
   await sync();
   const before = area.events();
-  assert.deepEqual(attributed(), { event: null });
+  assert.deepEqual(await attributed(), { event: null });
   writeTrace(area.home, [line("10:00:00")]);
   await sync();
-  assert.deepEqual(attributed(), { event: ["0001-export", null, "implementer"] });
+  assert.deepEqual(await attributed(), { event: ["0001-export", null, "implementer"] });
   assert.deepEqual(area.events(), before);
 });
 
@@ -122,9 +114,8 @@ test("a variant and the shared work are two units, each with its own usage", asy
   ccSession(area.home, [ccTurn("shared", at("09:00:00")), ccTurn("opus", at("10:30:00"))]);
   writeTrace(area.home, [line("10:00:00", { role: "specifier" }), line("11:00:00", { variant: "opus" })]);
   await sync();
-  const db = database();
-  const keys = db.prepare("SELECT unit_key FROM usage_attributed ORDER BY ts").all().map((row) => row.unit_key);
-  db.close();
+  const db = await database();
+  const keys = (await db.query("SELECT unit_key FROM usage_attributed ORDER BY ts")).map((row) => row.unit_key);
   assert.deepEqual(keys, ['["p", "0001-export", null]', '["p", "0001-export", "opus"]']);
 });
 
@@ -134,15 +125,16 @@ test("a scenario prices each event it has a price for, and the sum over the rows
     writeTrace(area.home, [line("10:00:00")]);
     await sync();
     const scenario = (message_id, scenario, cost_usd, priced_by = "table") =>
-      ({ harness: "claude-code", session_id: "sess1", message_id, scenario, cost_usd, priced_by });
-    const db = database({ scenarios: [
+      ({ harness: "claude-code", session_id: "sess1", message_id, scenario, cost_usd, priced_by, cache_model: "none" });
+    const db = await database({ scenarios: [
       scenario("one", "some", 2), scenario("one", "none", 0, "none"), scenario("two", "none", 0, "none"),
     ] });
-    const sums = db.prepare(`SELECT price, count(*) AS events, count(*) - count(cost_usd) AS unpriced,
-      sum(cost_usd) AS cost, sum(tokens) AS tokens FROM usage_attributed_price GROUP BY price ORDER BY price`).all();
-    db.close();
+    const sums = await db.query(`SELECT price, count(*) AS events, count(*) - count(cost_usd) AS unpriced,
+      sum(cost_usd) AS cost, sum(tokens) AS tokens FROM usage_attributed_price GROUP BY price ORDER BY price`);
     const actual = area.events().reduce((sum, event) => sum + event.cost_usd, 0);
-    assert.deepEqual(sums.map((row) => ({ ...row })), [
+    // Postgres gives a count and a sum as text.
+    assert.deepEqual(sums.map((row) => Object.fromEntries(Object.entries(row).map(([name, value]) =>
+      [name, name === "price" || value === null ? value : Number(value)]))), [
       { price: "list price", events: 2, unpriced: 0, cost: actual, tokens: 220 },
       { price: "none", events: 2, unpriced: 2, cost: null, tokens: 220 },
       { price: "some", events: 2, unpriced: 1, cost: 2, tokens: 220 },

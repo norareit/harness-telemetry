@@ -1,11 +1,14 @@
 // sink-units.test.js: what the Postgres sink sends for unit 0022, on a pool that records it.
 
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
 import { PostgresSink } from "../src/sink-postgres.js";
 import { LABEL_FIELD_ORDER, labelKey } from "../src/record.js";
-import { sqliteQuery } from "./helpers.js";
+import { event } from "./helpers.js";
+import { throwawayPostgres } from "./postgres.js";
+
+const postgres = throwawayPostgres();
+after(postgres.stop);
 
 async function recordingSink(answer = () => []) {
   const sink = new PostgresSink({ postgres: { dsn: "postgres://u:p@127.0.0.1:1/db" } });
@@ -70,15 +73,13 @@ test("the schema check expects the label table with its columns, the two views a
 
 test("a home is set on the row of its own device alone, whichever device ships first", async () => {
   for (const [first, second] of [["a", "b"], ["b", "a"]]) {
-    const db = new DatabaseSync(":memory:");
-    db.exec("CREATE TABLE usage_event (harness, device, session_id, message_id, home)");
-    db.exec("INSERT INTO usage_event VALUES ('codex', 'b', 's', '1', NULL)");
-    const { sink } = await recordingSink();
-    sink.pool.query = sqliteQuery(db);
+    const db = await postgres.database();
+    const sink = await db.sink();
+    await sink.upsert([event({ harness: "codex", device: "b", session_id: "s", message_id: "1", home: null, cost_usd: 0, billing: "free",
+      priced_by: "none" })]);
     for (const device of [first, second]) {
       await sink.upsertHomes([{ harness: "codex", device, session_id: "s", message_id: "1", home: `/${device}` }]);
     }
-    assert.equal(db.prepare("SELECT home FROM usage_event").get().home, "/b");
-    db.close();
+    assert.equal((await db.query("SELECT home FROM usage_event"))[0].home, "/b");
   }
 });

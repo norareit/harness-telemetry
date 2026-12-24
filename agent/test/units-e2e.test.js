@@ -1,25 +1,24 @@
 // units-e2e.test.js: from the traces and transcripts through `sync` and the shipping to the document of
-// `harness-usage units` (unit 0022), by the command line, with a SQLite file in the place of Postgres.
+// `harness-usage units` (unit 0022), by the command line, against a throwaway Postgres.
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
-import { pathToFileURL, fileURLToPath } from "node:url";
 import { CLI, ccSession, ccTurn, inProcessArea, traceLine, writeTrace } from "./helpers.js";
+import { throwawayPostgres } from "./postgres.js";
 
 const area = inProcessArea();
 after(area.cleanup);
 
-const PRELOAD = pathToFileURL(fileURLToPath(new URL("./fixtures/sqlite-postgres.js", import.meta.url))).href;
-const run = (...argv) =>
-  execFileSync(process.execPath, ["--no-warnings", "--import", PRELOAD, CLI, ...argv], {
-    env: { ...process.env, HARNESS_TEST_DATABASE: join(area.root, "postgres.sqlite") },
-    encoding: "utf8",
-  });
+const postgres = throwawayPostgres();
+after(postgres.stop);
 
-test("a sync ships usage and labels, and units prints each unit with what it used", () => {
-  const config = { postgres: { dsn: "postgres://u:p@server/db" }, scenarios: ["anthropic/claude-sonnet-5"] };
+const run = (...argv) =>
+  execFileSync(process.execPath, ["--no-warnings", CLI, ...argv], { env: process.env, encoding: "utf8" });
+
+test("a sync ships usage and labels, and units prints each unit with what it used", async () => {
+  const { dsn } = await postgres.database();
+  const config = { postgres: { dsn }, scenarios: ["anthropic/claude-sonnet-5"] };
   area.writeConfig(config);
   ccSession(area.home, [ccTurn("one"), ccTurn("two", { timestamp: "2026-12-02T10:30:00Z" })]);
   ccSession(area.box, [ccTurn("boxed", { sessionId: "sess2" })], "sess2");

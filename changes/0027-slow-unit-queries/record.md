@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: approved
+status: in-progress
 timestamp: 2026-12-24T13:54:31Z
 supersedes:
 ---
@@ -64,5 +64,8 @@ supersedes:
   to 14. The tests of SQL move from SQLite to a real Postgres, by the npm package `embedded-postgres` as a new
   development dependency. No copy of the server's database and no Docker were at hand, so the times of requirements 1
   and 2 on real data are not yet known
+- 2026-12-24T15:05:22Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, began the work. The status is
+  `in-progress`. `embedded-postgres`, added as the plan says, requires `pg` 8.23.1 or newer, so the lock file moves
+  `pg`, which the devices run, from 8.23.0 to 8.23.1
 
 ## Amendments

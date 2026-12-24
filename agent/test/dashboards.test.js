@@ -2,13 +2,16 @@
 // The dashboards are hand-formatted JSON, so a structural test is the only guard against a panel
 // that lost its filters or a release list that lost its order.
 
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
-import { sinkDatabase } from "./helpers.js";
+import { throwawayPostgres } from "./postgres.js";
+
+const postgres = throwawayPostgres();
+after(postgres.stop);
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DASHBOARDS = join(HERE, "..", "..", "server", "grafana", "dashboards");
@@ -208,30 +211,27 @@ const at = (time) => `2026-12-14T${time}.000Z`;
 // The rows of the query of panel 2 for one unit, run on the schema's views. `events` are
 // [role, harness, model, time of day].
 async function rowsPerRole(events) {
-  const db = await sinkDatabase(":memory:");
-  db.function("md5", (value) => createHash("md5").update(value).digest("hex"));
-  const insert = (table, row) => db.prepare(
-    `INSERT INTO ${table} (${Object.keys(row).join(", ")}) VALUES (${Object.keys(row).map(() => "?").join(", ")})`,
-  ).run(...Object.values(row));
+  const db = await postgres.database();
+  const insert = (table, row) => db.query(
+    `INSERT INTO ${table} (${Object.keys(row).join(", ")}) VALUES (${Object.keys(row).map((_, i) => `$${i + 1}`)})`,
+    Object.values(row),
+  );
   const sessions = new Set();
   for (const [index, [role, harness, model, time]] of events.entries()) {
     const session = { harness, device: "d", home: "/h", session_id: `${role} ${harness}`, project: "p" };
-    insert("usage_event", {
-      ...session, message_id: String(index), ts: at(time), model, cost_usd: 1, input_tokens: 1, output_tokens: 0,
-      reasoning_tokens: 0, cache_read_tokens: 0, cache_write_5m_tokens: 0, cache_write_1h_tokens: 0,
+    await insert("usage_event", {
+      ...session, message_id: String(index), ts: at(time), model, cost_usd: 1, input_tokens: 1,
     });
     if (sessions.has(session.session_id)) continue;
     sessions.add(session.session_id);
-    insert("usage_label", { ...session, label_key: session.session_id, ts: at("23:00:00"), unit: "0001-a", role });
+    await insert("usage_label", { ...session, label_key: session.session_id, ts: at("23:00:00"), unit: "0001-a", role });
   }
-  const { unit_key } = db.prepare("SELECT unit_key FROM usage_attributed LIMIT 1").get();
+  const [{ unit_key }] = await db.query("SELECT unit_key FROM usage_attributed LIMIT 1");
   const sql = sqlOf(units(), 2)
     .replaceAll("${cost:sqlstring}", "'list price'")
     .replaceAll("${unit:sqlstring}", `'${createHash("md5").update(unit_key).digest("hex")}'`)
     .replaceAll("$role", "SELECT DISTINCT role FROM usage_label");
-  const rows = db.prepare(sql).all();
-  db.close();
-  return rows;
+  return db.query(sql);
 }
 
 test("harness-units: the rows per role, harness and model are ordered by when they began, then by name", async () => {
@@ -246,7 +246,7 @@ test("harness-units: the rows per role, harness and model are ordered by when th
   ]);
   assert.deepEqual(Object.keys(rows[0]),
     ["role", "harness", "model", "started", "tokens", "cost", "events without price"]);
-  assert.deepEqual(rows.map((row) => [row.role, row.harness, row.model, row.started]), [
+  assert.deepEqual(rows.map((row) => [row.role, row.harness, row.model, row.started.toISOString()]), [
     ["verifier", "claude", "m1", at("10:42:31")],
     ["planner", "claude", "m1", at("11:17:05")],
     ["reviewer", "claude", "m1", at("11:17:05")],
@@ -254,7 +254,7 @@ test("harness-units: the rows per role, harness and model are ordered by when th
     ["reviewer", "codex", "m2", at("11:17:05")],
     ["architect", "claude", "m1", at("13:08:56")],
   ]);
-  // SQLite emits the tied rows by name also without the later keys, so the rows above do not hold them.
+  // A database may emit the tied rows by name also without the later keys, so the rows above do not hold them.
   assert.match(sqlOf(units(), 2), /\nORDER BY started, role, harness, model$/);
 });
 

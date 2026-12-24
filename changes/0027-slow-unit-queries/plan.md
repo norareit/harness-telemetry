@@ -130,12 +130,12 @@ The test creates the two views of that file under other names, beside the new on
 
 ### The tests on a real Postgres
 
-- [ ] Add `embedded-postgres` `17.12.0-beta.19` to `agent/` with `npm install --save-dev --save-exact`, and check that
+- [x] Add `embedded-postgres` `17.12.0-beta.19` to `agent/` with `npm install --save-dev --save-exact`, and check that
   the lock file holds the binaries of every platform and that `npm ci --omit=dev` installs none of them (R11)
-- [ ] Write `agent/test/postgres.js`. It starts one Postgres per test file, on `127.0.0.1` and a free port, with its
+- [x] Write `agent/test/postgres.js`. It starts one Postgres per test file, on `127.0.0.1` and a free port, with its
   data and socket in a temporary directory, and gives new databases made from `01-schema.sql`, each with its DSN. It
   stops the server and removes the directory after the file, also when a test fails (R11)
-- [ ] Move the five test files named above to it, and remove the SQLite stand-ins. Every assertion on behavior stays,
+- [x] Move the five test files named above to it, and remove the SQLite stand-ins. Every assertion on behavior stays,
   and only the forms change that `pg` gives a number or a time in. `units-e2e.test.js` runs the CLI with the DSN of the
   database and without a preload. `npm test` passes with the schema unchanged (R4, R11)
 
@@ -256,8 +256,8 @@ The test creates the two views of that file under other names, beside the new on
 
 ## Commit Points
 
-- [ ] `bugfix-0027 Write the plan`: this plan and its log entry
-- [ ] `bugfix-0027 Run the tests of SQL on a real Postgres`: the dependency, the helper, the five test files and the
+- [x] `bugfix-0027 Write the plan`: this plan and its log entry
+- [x] `bugfix-0027 Run the tests of SQL on a real Postgres`: the dependency, the helper, the five test files and the
   README's lines on `npm ci`. All tests pass
 - [ ] `bugfix-0027 Test the stored attribution and the memory settings`: the failing tests
 - [ ] `bugfix-0027 Store the label of each event`: the schema, the migration, the sink, `doctor` and the dashboard

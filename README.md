@@ -445,7 +445,7 @@ its usage. `--since` takes what [`harness-usage reads`](#harness-usage-reads) ta
 | `agent/` | the per-device sync agent (Node ≥22.13, one dependency: `pg`) |
 | `agent/scripts/` | one-off repairs for already-recorded state — see its README |
 | `server/` | `docker compose` stack for the server: Postgres + Grafana, provisioned |
-| `agent/test/` | `node --test` suite: `npm test` (no dependency, no network, no home access) |
+| `agent/test/` | `node --test` suite: `npm test` (needs `npm ci`; its own Postgres; no network, no home access; not as root) |
 | `changes/` | the AgentRite change units; `history-NNN-*` are the earlier plans 001 to 026, each self-contained |
 | `docs/harness-checklist.md` | what a unit that adds or changes a harness source answers in its spec |
 
@@ -580,7 +580,7 @@ Always open it `{readOnly: true}` — the timer may be mid-sync, and SQLite read
 ```sh
 # on a device without a development checkout, clone the remote's URL instead
 git clone --branch master ~/projects/harness-telemetry ~/.local/lib/harness-telemetry
-(cd ~/.local/lib/harness-telemetry/agent && npm ci)      # pulls `pg`; SQLite is built into Node
+(cd ~/.local/lib/harness-telemetry/agent && npm ci --omit=dev)   # pulls `pg`; SQLite is built into Node
 mkdir -p ~/.local/bin
 ln -sfn ~/.local/lib/harness-telemetry/agent/bin/harness-usage ~/.local/bin/harness-usage   # or anywhere on PATH
 
@@ -667,7 +667,7 @@ harness-usage units --since 2026-12-01  # units with usage since a time, as JSON
 
 harness-usage sync --no-ship   # write the local archive only, skip Postgres
 
-npm test                   # the unit suite (node:test; no deps, no network, no ~ access)
+npm test                   # the unit suite (node:test; no network, no ~ access), see below
 ```
 
 A `backfill` corrects what the harness reports, such as token counts, and prices an event again when they change. It
@@ -680,6 +680,10 @@ stored yet is derived from its working directory or its extra home, as before.
 and for each event that would change its key and every field whose value would differ, with the stored value and the
 value a backfill would store, then the counts of a backfill and how many events would change in each field. Run it on
 the device that holds the data directory, with no sync running, to check a backfill before it runs.
+
+`npm test`, in `agent/`, needs `npm ci` there, which also installs the development dependency `embedded-postgres`. The
+suite starts a throwaway Postgres 17 of its own from it, on Linux and macOS, needs no Docker and no network, and does
+not run as root, since Postgres refuses to.
 
 `npm test` checks the code before it lands; `doctor` checks this machine's live data. They are complements, not
 substitutes — keep both.
@@ -876,7 +880,7 @@ git -C ~/.local/lib/harness-telemetry pull --ff-only
 git -C ~/.local/lib/harness-telemetry diff --stat ORIG_HEAD HEAD -- agent/package-lock.json agent/install
 ```
 
-The diff shows what changed. When `agent/package-lock.json` did, run `npm ci` in the clone's `agent/`. When
+The diff shows what changed. When `agent/package-lock.json` did, run `npm ci --omit=dev` in the clone's `agent/`. When
 `agent/install/` did, re-copy the units, run `systemctl --user daemon-reload` and `systemctl --user restart
 harness-usage.timer`. On macOS, run `launchctl bootout gui/$(id -u)/com.ritenoar.harness-usage` first, then the `sed`
 copy and the `launchctl bootstrap` of "Scheduling", since a loaded LaunchAgent keeps the plist it was bootstrapped
@@ -889,7 +893,7 @@ A device installed from the development checkout moves like this. On Linux:
 ```sh
 systemctl --user stop harness-usage.timer harness-db-pull.timer
 git clone --branch master ~/projects/harness-telemetry ~/.local/lib/harness-telemetry
-(cd ~/.local/lib/harness-telemetry/agent && npm ci)
+(cd ~/.local/lib/harness-telemetry/agent && npm ci --omit=dev)
 cp ~/.local/lib/harness-telemetry/agent/install/harness-usage.{service,timer} ~/.config/systemd/user/
 cp ~/.local/lib/harness-telemetry/agent/install/harness-db-pull.{service,timer} ~/.config/systemd/user/
 systemctl --user daemon-reload

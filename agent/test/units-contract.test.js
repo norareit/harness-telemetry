@@ -6,14 +6,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { attributionDatabase, inProcessArea, scratch, sqliteQuery } from "./helpers.js";
+import { inProcessArea, scratch } from "./helpers.js";
+import { throwawayPostgres } from "./postgres.js";
 
 const area = inProcessArea();
 after(area.cleanup);
+const postgres = throwawayPostgres();
+after(postgres.stop);
 
 const { buildUnitsDocument } = await import("../src/units-contract.js");
-const { PostgresSink, SCENARIO_COLUMNS } = await import("../src/sink-postgres.js");
-const { FIELD_ORDER, LABEL_FIELD_ORDER } = await import("../src/record.js");
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SPEC = join(HERE, "..", "..", "changes", "0022-cost-per-unit-and-role", "spec.md");
@@ -88,26 +89,22 @@ test("the query of unitsSince gives whole units, and leaves out one without usag
   const event = (message_id, ts, session_id) => ({
     harness: "claude-code", device: "d", session_id, message_id, ts, model: "m", project: "/x/example", home: "/h",
     input_tokens: 10, output_tokens: 0, reasoning_tokens: 0, cache_read_tokens: 0, cache_write_5m_tokens: 0,
-    cache_write_1h_tokens: 0, cost_usd: 1,
+    cache_write_1h_tokens: 0, cost_usd: 1, is_sidechain: false, billing: "free", priced_by: "table",
   });
-  const label = (label_key, session_id, unit) => ({
-    label_key, harness: "claude-code", device: "d", home: "/h", session_id, ts: "2026-12-31T00:00:00.000Z",
+  const label = (session_id, unit) => ({
+    harness: "claude-code", device: "d", home: "/h", session_id, ts: "2026-12-31T00:00:00.000Z",
     project: "/x/example", unit, variant: null, role: "reviewer", logged_project: "/x/example",
   });
-  const db = attributionDatabase({
-    columns: { usage_event: FIELD_ORDER, usage_label: ["label_key", ...LABEL_FIELD_ORDER],
-      usage_scenario: SCENARIO_COLUMNS },
+  const db = await postgres.database();
+  await db.load({
     events: [
       event("old", "2026-11-01T00:00:00.000Z", "s1"), event("new", "2026-12-02T00:00:00.000Z", "s1"),
       event("gone", "2026-11-02T00:00:00.000Z", "s2"), event("loose", "2026-12-02T00:00:00.000Z", "s3"),
     ],
-    labels: [label("a", "s1", "0001-a"), label("b", "s2", "0002-b")],
+    labels: [label("s1", "0001-a"), label("s2", "0002-b")],
   });
-  const sink = new PostgresSink({ postgres: { dsn: "postgres://u:p@127.0.0.1:1/db" } });
-  await sink.close();
-  sink.pool = { query: sqliteQuery(db) };
+  const sink = await db.sink();
   const document = buildUnitsDocument({ since, rows: await sink.unitsSince(since) });
-  db.close();
   assert.deepEqual(document.units.map((unit) => [unit.project, unit.unit, unit.tokens, unit.cost_usd]),
     [["example", "0001-a", 20, 2]]);
   assert.equal(document.units[0].usage[0].started, "2026-11-01T00:00:00Z");
