@@ -34,5 +34,7 @@ None
   values and failed on the old refresh before the dashboard was changed. The README changed nowhere, since its
   description of the dashboard names neither the old refresh nor the old range. `npm test` in `agent/` passes on
   `f29c166`, 772 tests. The dashboard was not loaded in a Grafana
+- 2026-12-24T14:05:41Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, the human confirmed that the
+  dashboard meant is `harness-units`. The record stays as written. The status stays `draft`
 
 ## Amendments
