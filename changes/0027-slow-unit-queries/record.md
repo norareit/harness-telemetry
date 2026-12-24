@@ -52,5 +52,9 @@ supersedes:
 - 2026-12-24T14:47:53Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, the human decided that requirement 1
   holds its times with the values of the example of R12, 256 MB of `shared_buffers` and 16 MB of `work_mem`, and
   accepted the spec at 2,202 words. The spec stays as written. The status stays `draft`
+- 2026-12-24T14:48:09Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, corrected the spec after the delta
+  spec review at `f61d5189`, at the request of the human. F7 is fixed in R12: `work_mem` limits each sort, and a step
+  that hashes may use twice as much by Postgres's default, 32 MB with the example. The values of the example do not
+  change. The status stays `draft`
 
 ## Amendments

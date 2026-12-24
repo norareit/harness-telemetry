@@ -90,9 +90,10 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
 12. The site's configuration of the server stack can set two memory settings of Postgres, `shared_buffers` and
     `work_mem`. A site that sets neither runs with Postgres's own defaults, as now. The example of the site's
     configuration holds them with values for a server of 4 GB that runs other services too, 256 MB and 16 MB, and says
-    that they are an example. The README says what each one does, that `work_mem` is a limit for each sort and join of
-    a query and of each of its parallel workers and not for the query, how to choose a value from the memory of the
-    server, and that Postgres is restarted for a change to take effect. (was BTR2)
+    that they are an example. The README says what each one does, that `work_mem` is a limit for each sort of a query
+    and of each of its parallel workers and not for the query, that a step that hashes, a join or a grouping, may use
+    twice as much by Postgres's default, 32 MB with the example, how to choose a value from the memory of the server,
+    and that Postgres is restarted for a change to take effect. (was BTR2)
 
 ## Decisions
 
