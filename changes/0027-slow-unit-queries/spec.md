@@ -3,9 +3,11 @@
 ## Context
 
 Unit 0022 divides the stored usage among the units of AgentRite. Which label a usage event belongs to is stored nowhere:
-every query of the dashboard `harness-units` and of `harness-usage units` works it out again, for every stored event.
+the query of `harness-usage units`, and every query of the dashboard `harness-units` but those of its selectors of the
+project, the role and the cost, works it out again, for every stored event.
 The stored usage has grown from some 5,000 events a week to some 30,000 a week since 2026-12-07, and the database holds
-18 scenarios for each event. The command now ends in a timeout, and the dashboard is slow.
+up to 18 scenarios for each event: 6 of the 18 are not stored for 4,954 older events. The command now ends in a timeout,
+and the dashboard is slow.
 
 ### Observed behavior
 
@@ -25,7 +27,7 @@ figures as now, and stay so as usage is added.
 ### Steps to reproduce
 
 1. On a database with the amounts of data above, run `harness-usage units --since 2026-12-01` from a client whose
-   `postgres.statementTimeoutMillis` is 30000.
+   `features.units` is `true` and whose `postgres.statementTimeoutMillis` is 30000.
 2. Open the dashboard `harness-units`, and read the time of each query in the query inspector.
 
 ### Root cause
@@ -56,10 +58,13 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
    Postgres the server stack sets, `harness-usage units --since 2026-12-01` prints its document within 10 seconds, and
    `harness-usage units` with `--since` set to the day before the copy within 5 seconds.
 2. On the same copy, every query of the dashboard `harness-units`, its selectors included, takes under 1 second with the
-   list price and under 2 seconds with a scenario, each run alone, with all projects and roles selected and the
-   dashboard's default time range.
+   list price and under 2 seconds with a scenario, each run alone, with all projects and roles selected. The time range
+   is that of the dashboard's default, 7 days, ending at the newest
+   usage event of the copy.
 3. The figures do not change. On the same copy, the document of `harness-usage units` is equal before and after this
-   unit, and so are the rows of every panel of `harness-units`, with the list price and with one scenario.
+   unit, and so are the rows of every panel of `harness-units`, with the list price and with one scenario, over the time
+   range
+   of requirement 2.
 4. Requirements 5, 6 and 7 of unit 0022 hold as before. A label that arrives after its usage attributes that usage, an
    event that arrives after its labels is attributed, and a label that arrives between two others takes from them the
    events that requirement 6 of unit 0022 gives it.
@@ -67,7 +72,8 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
    step on a device or on the server.
 6. The attribution of an event does not depend on `features.units` of the device that ships it: an event of a session
    with stored labels is attributed also when its device has the flag disabled, as now.
-7. Syncs of two devices at the same time leave the same attribution as the same syncs one after the other.
+7. Syncs of two devices at the same time, of which no event has the key of an event of the other, leave the same
+   attribution as the same syncs one after the other.
 8. A migration brings an existing database to the new form, and attributes the events and labels stored before it. It
    can be run again and removes nothing stored. No device reads or ships anything again for it, and no stored token
    count, price, project or label changes by it. A fresh database gets the same form from the schema of the server
@@ -103,6 +109,12 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
 * **The backup before the migration is a step of the instructions and not a check.** The migration is SQL that is
   applied by hand, and cannot tell whether a dump was made or pulled. The nightly dump can be a day old, so the steps
   ask for a new one. The copy that requirements 1 to 3 are checked on is restored from such a dump.
+* **Limitation: an event that two devices both ship.** The key of an event holds no device, so two devices that read
+  the same session, as with a home copied from another device, write the same row, each with its own device and home,
+  in batches that can fall between each other's. That is so before this unit and stays. Requirement 7 does not cover
+  it: the attribution of such an event is that of requirement 4 for the row as it is stored in the end, which can
+  match neither order of the two syncs. Rejected: a requirement that one whole sync wins, since it changes how every
+  sync writes, for a case this unit did not cause.
 * **No new feature flag.** What the tool knows of AgentRite does not grow. Whatever this unit adds to the agent that
   requires AgentRite is behind `features.units`, the flag of unit 0022. What it adds to the server is in the schema, as
   the labels of unit 0022 are, and bothers no one without labels.

@@ -23,5 +23,12 @@ supersedes:
   at `bd540cc10e0086ef9589e74acbcd52c525481ab2`. Returned `F1`, `F2`, `F3`, `F4` and `F5` in
   `.reviews/0027-slow-unit-queries/spec-review-2026-12-24T143705Z-openai-gpt-6.3-astra.md`. Could not independently
   verify the server data, settings, query plans, timings or the execution of the queries in Grafana.
+- 2026-12-24T14:41:23Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, corrected the spec after the spec
+  review at `bd540cc1`, as the human decided on its findings. F1 is recorded as a limitation: requirement 7 covers syncs
+  that share no event key, and a decision says that an event two devices both ship is attributed by the row as it is
+  stored in the end. F2 is fixed in requirements 2 and 3: the time range is the 7 days that end at the newest event of
+  the copy. F3 is fixed in the context: up to 18 scenarios for each event. F4 is fixed in the context: the selectors of
+  the project, the role and the cost do not compute the attribution. F5 is fixed in the steps to reproduce:
+  `features.units` is `true`. The spec has 1,983 words, against 1,797 before. The status stays `draft`
 
 ## Amendments
