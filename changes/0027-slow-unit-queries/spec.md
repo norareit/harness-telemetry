@@ -59,12 +59,10 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
    `harness-usage units` with `--since` set to the day before the copy within 5 seconds.
 2. On the same copy, every query of the dashboard `harness-units`, its selectors included, takes under 1 second with the
    list price and under 2 seconds with a scenario, each run alone, with all projects and roles selected. The time range
-   is that of the dashboard's default, 7 days, ending at the newest
-   usage event of the copy.
+   is that of the dashboard's default, 7 days, ending at the newest usage event of the copy.
 3. The figures do not change. On the same copy, the document of `harness-usage units` is equal before and after this
    unit, and so are the rows of every panel of `harness-units`, with the list price and with one scenario, over the time
-   range
-   of requirement 2.
+   range of requirement 2.
 4. Requirements 5, 6 and 7 of unit 0022 hold as before. A label that arrives after its usage attributes that usage, an
    event that arrives after its labels is attributed, and a label that arrives between two others takes from them the
    events that requirement 6 of unit 0022 gives it.
