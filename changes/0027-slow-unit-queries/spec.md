@@ -75,7 +75,10 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
 9. `doctor`'s check of the Postgres schema covers what this unit adds to it, so that an agent of this unit against a
    database without the migration fails `doctor` and names what is missing.
 10. The README says what the migration is, when to apply it and in which order with the update of the devices, and
-    describes how the attribution is kept where it now says that it is computed.
+    describes how the attribution is kept where it now says that it is computed. Its steps for this migration begin
+    with a new dump of the database on the server and the pull of that dump to a client, by the commands the README's
+    "Backups" gives, before the migration is applied. The migration names the same two steps in its header, where the
+    earlier migrations say how they are applied.
 11. Tests cover requirement 4 on labels and events that arrive in every order, requirement 6, requirement 7, and the
     migration of requirement 8 on a database that holds events and labels, run twice. A test holds that the stored
     attribution of a set of events and labels equals what the views of unit 0022 gave for it. Requirements 1 to 3 are
@@ -97,6 +100,9 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
   schedule, since requirement 5 would not hold between two refreshes, and the server stack has nothing that runs on a
   schedule in the database. Rejected: more memory for Postgres alone, since the measurement above shows that it does
   not bring the command under the timeout, and the cause would stay.
+* **The backup before the migration is a step of the instructions and not a check.** The migration is SQL that is
+  applied by hand, and cannot tell whether a dump was made or pulled. The nightly dump can be a day old, so the steps
+  ask for a new one. The copy that requirements 1 to 3 are checked on is restored from such a dump.
 * **No new feature flag.** What the tool knows of AgentRite does not grow. Whatever this unit adds to the agent that
   requires AgentRite is behind `features.units`, the flag of unit 0022. What it adds to the server is in the schema, as
   the labels of unit 0022 are, and bothers no one without labels.
