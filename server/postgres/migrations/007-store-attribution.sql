@@ -14,8 +14,9 @@
 -- Apply on the server, after a new dump of the database and the pull of that dump to a client:
 --   on the server:  systemctl --user start harness-db-backup
 --   on a client:    harness-usage pull-backup
---   on the server:  docker compose exec -T postgres psql -U harness -d harness \
+--   on the server:  docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U harness -d harness \
 --                     < postgres/migrations/007-store-attribution.sql
+-- Go on only when that succeeds: without ON_ERROR_STOP, psql can report success for a run that was rolled back.
 
 BEGIN;
 

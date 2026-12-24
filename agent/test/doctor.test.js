@@ -326,15 +326,21 @@ test("check 'no unpriced billable events' ignores zero-token events", (t) => {
 
 // C1: the postgres schema check must run on its own, via ctx.postgres(), not a
 // side channel populated by the connection check.
+const NO_GAPS = { missingTables: [], missingColumns: [], missingAttribution: [] };
+
 test("check 'postgres schema' reports on its own when the connection works", async () => {
-  const ctx = { config: { postgres: { dsn: "postgres://x" } }, postgres: async () => ({ ok: true, gaps: { missingTables: [], missingColumns: [], missingAttribution: [] } }) };
+  const ctx = { config: { postgres: { dsn: "postgres://x" } }, postgres: async () => ({ ok: true, gaps: NO_GAPS }) };
   const r = await check("postgres schema")(ctx);
   assert.equal(r.ok, true);
   assert.match(r.detail, /usage_event, usage_scenario complete/);
 });
 
 test("check 'postgres schema' reports gaps", async () => {
-  const ctx = { config: { postgres: { dsn: "postgres://x" } }, postgres: async () => ({ ok: true, gaps: { missingTables: ["usage_scenario"], missingColumns: [{ table: "usage_event", column: "priced_at" }], missingAttribution: ["trigger usage_event_lock"] } }) };
+  const gaps = {
+    missingTables: ["usage_scenario"], missingColumns: [{ table: "usage_event", column: "priced_at" }],
+    missingAttribution: ["trigger usage_event_lock"],
+  };
+  const ctx = { config: { postgres: { dsn: "postgres://x" } }, postgres: async () => ({ ok: true, gaps }) };
   const r = await check("postgres schema")(ctx);
   assert.equal(r.ok, false);
   assert.match(r.detail,

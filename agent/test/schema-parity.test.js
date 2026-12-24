@@ -34,8 +34,10 @@ function columnsOf(sql, tableName) {
 const setEq = (a, b) => assert.deepEqual([...new Set(a)].sort(), [...new Set(b)].sort());
 
 // `label_key` is kept by the triggers of Postgres (unit 0027), and the sink does not write it.
+const added = (sql) => [...sql.matchAll(/ADD COLUMN IF NOT EXISTS\s+(\w+)/g)].map((match) => match[1]);
+
 test("usage_event columns == FIELD_ORDER ∪ {synced_at, label_key}", () => {
-  setEq(columnsOf(schema, "usage_event"), [...FIELD_ORDER, "synced_at", "label_key"]);
+  setEq([...columnsOf(schema, "usage_event"), ...added(schema)], [...FIELD_ORDER, "synced_at", "label_key"]);
 });
 
 test("usage_scenario columns == SCENARIO_COLUMNS ∪ {synced_at}", () => {
@@ -43,15 +45,16 @@ test("usage_scenario columns == SCENARIO_COLUMNS ∪ {synced_at}", () => {
 });
 
 test("every column the migrations add exists in the fresh-install schema", () => {
-  const present = new Set([...columnsOf(schema, "usage_event"), ...columnsOf(schema, "usage_scenario")]);
+  const present = new Set(
+    [...columnsOf(schema, "usage_event"), ...columnsOf(schema, "usage_scenario"), ...added(schema)]);
   const migrations = [
     "001-add-rates.sql", "002-add-priced-at.sql", "003-add-run-and-role.sql", "006-add-unit-labels.sql",
     "007-store-attribution.sql",
   ];
   for (const file of migrations) {
     const sql = readFileSync(join(PG, "migrations", file), "utf8");
-    for (const m of sql.matchAll(/ADD COLUMN IF NOT EXISTS\s+(\w+)/g)) {
-      assert.ok(present.has(m[1]), `${file} adds ${m[1]} but 01-schema.sql lacks it`);
+    for (const column of added(sql)) {
+      assert.ok(present.has(column), `${file} adds ${column} but 01-schema.sql lacks it`);
     }
   }
 });

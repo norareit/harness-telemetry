@@ -16,15 +16,14 @@ export async function createReferenceViews(db) {
 }
 
 // Takes a database back to the form before migration 007: the schema without what unit 0027 added, with the views of
-// migration 006. `usage_run` is dropped and made again too, since in a fresh schema it depends on the column.
+// migration 006.
 export async function beforeMigration007(db) {
   await db.query(`
-    DROP VIEW usage_attributed_price, usage_attributed, usage_scenario_name, usage_run;
+    DROP VIEW usage_attributed_price, usage_attributed, usage_scenario_name;
     DROP FUNCTION usage_attribution_lock(), usage_event_attribute(), usage_label_attribute() CASCADE;
     DROP FUNCTION usage_event_label(text, text, text, text, text, timestamptz);
     DROP INDEX usage_event_label_idx;
     ALTER TABLE usage_event DROP COLUMN label_key;`);
-  await db.query(migration("005-add-run-model.sql"));
   await db.query(migration("006-add-unit-labels.sql"));
 }
 

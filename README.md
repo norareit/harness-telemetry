@@ -450,7 +450,7 @@ its usage. `--since` takes what [`harness-usage reads`](#harness-usage-reads) ta
 | `agent/` | the per-device sync agent (Node ≥22.13, one dependency: `pg`) |
 | `agent/scripts/` | one-off repairs for already-recorded state — see its README |
 | `server/` | `docker compose` stack for the server: Postgres + Grafana, provisioned |
-| `agent/test/` | `node --test` suite: `npm test` (needs `npm ci`; its own Postgres; no network, no home access; not as root) |
+| `agent/test/` | `node --test` suite: `npm test` (`npm ci` first; own Postgres; no network; not as root) |
 | `changes/` | the AgentRite change units; `history-NNN-*` are the earlier plans 001 to 026, each self-contained |
 | `docs/harness-checklist.md` | what a unit that adds or changes a harness source answers in its spec |
 
@@ -496,8 +496,8 @@ The `rate_*` columns store exactly those multipliers, so any row can be re-deriv
 ### Is the JSONL line the Postgres row?
 
 Yes. `record()` builds one JSON string and writes it to *both* the archive and the outbox; shipping parses that same
-string, and `COLUMNS = FIELD_ORDER`, so every field is a column in the same order. Postgres adds one thing of its own:
-`synced_at`.
+string, and `COLUMNS = FIELD_ORDER`, so every field the agent sends is a column in the same order. Postgres adds two
+columns of its own, which the agent does not send: `synced_at` and `label_key`.
 
 ### How the modules relate
 
@@ -1192,7 +1192,7 @@ services too. They are an example, and not a default of the tool.
 
 | In `.env` | Example | What it does |
 |---|---|---|
-| `POSTGRES_SHARED_BUFFERS` | `256MB` | `shared_buffers`: the memory Postgres keeps pages of the database in, taken once |
+| `POSTGRES_SHARED_BUFFERS` | `256MB` | `shared_buffers`: memory that holds pages of the database, taken once |
 | `POSTGRES_WORK_MEM` | `16MB` | `work_mem`: the memory a sort may use before it writes to disk |
 
 `work_mem` is a limit for each sort of a query and of each of its parallel workers, not for the query. A step that
@@ -1229,9 +1229,12 @@ sync, leaves nothing changed and is run again. In this order:
 4. On the server, in `server/`, apply the migration:
 
    ```sh
-   docker compose exec -T postgres psql -U harness -d harness \
+   docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U harness -d harness \
      < postgres/migrations/007-store-attribution.sql
    ```
+
+   Go on only when the command succeeds. `ON_ERROR_STOP` makes `psql` stop at the first error and fail; without
+   it, it can report success for a migration that was rolled back.
 
 5. Copy the dashboards, as [below](#updating-the-server-stack)
 6. [Update the devices](#updating-the-installation)

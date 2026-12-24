@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
+import { filled } from "../../changes/0027-slow-unit-queries/check-copy-query.mjs";
 import { throwawayPostgres } from "./postgres.js";
 import { createReferenceViews, referenceSet } from "./reference.js";
 
@@ -215,10 +216,10 @@ const at = (time) => `2026-12-14T${time}.000Z`;
 // [role, harness, model, time of day].
 async function rowsPerRole(events) {
   const db = await postgres.database();
-  const insert = (table, row) => db.query(
-    `INSERT INTO ${table} (${Object.keys(row).join(", ")}) VALUES (${Object.keys(row).map((_, i) => `$${i + 1}`)})`,
-    Object.values(row),
-  );
+  const insert = (table, row) => {
+    const places = Object.keys(row).map((_, index) => `$${index + 1}`);
+    return db.query(`INSERT INTO ${table} (${Object.keys(row).join(", ")}) VALUES (${places})`, Object.values(row));
+  };
   const sessions = new Set();
   for (const [index, [role, harness, model, time]] of events.entries()) {
     const session = { harness, device: "d", home: "/h", session_id: `${role} ${harness}`, project: "p" };
@@ -227,7 +228,8 @@ async function rowsPerRole(events) {
     });
     if (sessions.has(session.session_id)) continue;
     sessions.add(session.session_id);
-    await insert("usage_label", { ...session, label_key: session.session_id, ts: at("23:00:00"), unit: "0001-a", role });
+    const label = { label_key: session.session_id, ts: at("23:00:00"), unit: "0001-a", role };
+    await insert("usage_label", { ...session, ...label });
   }
   const [{ unit_key }] = await db.query("SELECT unit_key FROM usage_attributed LIMIT 1");
   const sql = sqlOf(units(), 2)
@@ -315,12 +317,9 @@ const REFERENCE_UNITS = `SELECT project, unit, COALESCE(variant, '(none)') AS va
   ORDER BY max(ts) DESC, unit_key`;
 
 // The query as Grafana would send it, over a range that leaves out part of the usage of a unit.
-const filled = (sql, { cost, role, unit = "" }) => sql
-  .replaceAll("$__timeFilter(ts)", "ts BETWEEN '2026-12-02T10:00:00Z' AND '2026-12-02T10:45:00Z'")
-  .replaceAll("${cost:sqlstring}", `'${cost}'`)
-  .replaceAll("${unit:sqlstring}", `'${unit}'`)
-  .replaceAll("$project", "'alpha', 'beta'")
-  .replaceAll("$role", role);
+const sent = (sql, { cost, role, unit = "" }) => filled(sql, {
+  from: "2026-12-02T10:00:00Z", to: "2026-12-02T10:45:00Z", project: "'alpha', 'beta'", cost, role, unit,
+});
 
 test("harness-units: every selector and panel runs, and panel 1 gives what it gave", async () => {
   const db = await postgres.database();
@@ -328,7 +327,7 @@ test("harness-units: every selector and panel runs, and panel 1 gives what it ga
   await db.load(referenceSet);
   const dashboard = units();
   const { templating: { list } } = dashboard;
-  const selector = async (name, variables) => db.query(filled(list.find((one) => one.name === name).query, variables));
+  const selector = async (name, variables) => db.query(sent(list.find((one) => one.name === name).query, variables));
   const everyRole = "SELECT DISTINCT role FROM usage_label";
   assert.deepEqual((await selector("cost", { role: everyRole })).map((row) => row.name),
     ["list price", "p/other", "p/some"]);
@@ -337,10 +336,10 @@ test("harness-units: every selector and panel runs, and panel 1 gives what it ga
   for (const cost of ["list price", "p/some"]) {
     for (const role of [everyRole, "'specifier'"]) {
       const variables = { cost, role, unit };
-      const first = await db.query(filled(sqlOf(dashboard, 1), variables));
+      const first = await db.query(sent(sqlOf(dashboard, 1), variables));
       assert.ok(first.length > 0, `${cost}, ${role}`);
-      assert.deepEqual(first, await db.query(filled(REFERENCE_UNITS, variables)), `${cost}, ${role}`);
-      for (const id of [2, 3, 4]) await db.query(filled(sqlOf(dashboard, id), variables));
+      assert.deepEqual(first, await db.query(sent(REFERENCE_UNITS, variables)), `${cost}, ${role}`);
+      for (const id of [2, 3, 4]) await db.query(sent(sqlOf(dashboard, id), variables));
     }
   }
 });

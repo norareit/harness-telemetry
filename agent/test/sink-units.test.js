@@ -76,8 +76,8 @@ test("a home is set on the row of its own device alone, whichever device ships f
   for (const [first, second] of [["a", "b"], ["b", "a"]]) {
     const db = await postgres.database();
     const sink = await db.sink();
-    await sink.upsert([event({ harness: "codex", device: "b", session_id: "s", message_id: "1", home: null, cost_usd: 0, billing: "free",
-      priced_by: "none" })]);
+    const stored = { harness: "codex", device: "b", session_id: "s", message_id: "1", home: null };
+    await sink.upsert([event({ ...stored, cost_usd: 0, billing: "free", priced_by: "none" })]);
     for (const device of [first, second]) {
       await sink.upsertHomes([{ harness: "codex", device, session_id: "s", message_id: "1", home: `/${device}` }]);
     }

@@ -54,9 +54,6 @@ CREATE TABLE IF NOT EXISTS usage_event (
     priced_at               timestamptz,
 
     synced_at               timestamptz NOT NULL DEFAULT now(),
-    -- The label the event belongs to (unit 0027). Triggers keep it, and the agent does not write it, see "Units".
-    label_key               text,
-
     PRIMARY KEY (harness, session_id, message_id)
 );
 
@@ -347,6 +344,11 @@ CREATE TABLE IF NOT EXISTS usage_label (
 );
 
 CREATE INDEX IF NOT EXISTS usage_label_session_idx ON usage_label (harness, session_id);
+
+-- The label the event belongs to (unit 0027). The triggers below keep it, and the agent does not write it. Added here
+-- and not in the table above, so that `usage_run`, whose `SELECT *` takes the columns there when it is made, does not
+-- depend on it, as in a database that migration 007 brought to this form.
+ALTER TABLE usage_event ADD COLUMN IF NOT EXISTS label_key text;
 
 CREATE INDEX IF NOT EXISTS usage_event_label_idx ON usage_event (label_key);
 
