@@ -97,5 +97,10 @@ supersedes:
   a restore by `pg_restore` of a dump, before or after migration 007, since the tests have no `pg_dump`. One concern to
   watch in the check against a copy: Docker gives a container 64 MB of `/dev/shm` by default, which parallel hash joins
   use, and with 16 MB of `work_mem` a query might ask for more. It did not arise here, outside a container
+- 2026-12-24T15:23:21Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at
+  `e5804d77fe24cde6baf3a6f52c47cb5cf778cd22` for merging as a full review. Returned `S1`, `S2`, `P1`, `P2`, `C1`, `C2`,
+  `C3`, `C4` and `C5` in `.reviews/0027-slow-unit-queries/review-2026-12-24T152227Z-openai-gpt-6.3-astra.md`. All 788
+  tests passed, and the 19 failures at `e053e9d` reproduced. Could not verify the real-copy results and times, the
+  original synthetic timings, Compose and its settings in a container, or dump restoration.
 
 ## Amendments
