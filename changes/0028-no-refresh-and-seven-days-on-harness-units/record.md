@@ -29,5 +29,10 @@ None
 - 2026-12-24T14:04:54Z [human] approved the record. The status is `approved`
 - 2026-12-24T14:05:27Z [Claude Code, anthropic/claude-opus-5-6] as the implementer, began the work, on the default
   branch rather than on a branch of the unit, as the human asked. The status is `in-progress`
+- 2026-12-24T14:05:39Z [Claude Code, anthropic/claude-opus-5-6] as the implementer, set `refresh` of `harness-units` to
+  empty, which is off in Grafana, and its default range to `now-7d`, in `f29c166`. The test of the dashboard holds both
+  values and failed on the old refresh before the dashboard was changed. The README changed nowhere, since its
+  description of the dashboard names neither the old refresh nor the old range. `npm test` in `agent/` passes on
+  `f29c166`, 772 tests. The dashboard was not loaded in a Grafana
 
 ## Amendments
