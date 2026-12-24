@@ -197,9 +197,9 @@ The test creates the two views of that file under other names, beside the new on
 
 ### The memory settings
 
-- [ ] Give the service `postgres` a `command` that adds `-c shared_buffers=...` and `-c work_mem=...` only when
+- [x] Give the service `postgres` a `command` that adds `-c shared_buffers=...` and `-c work_mem=...` only when
   `POSTGRES_SHARED_BUFFERS` and `POSTGRES_WORK_MEM` are set, with Compose's `${NAME:+...}` and no default value (R12)
-- [ ] Add both to `.env.example`, as `256MB` and `16MB`, with a comment that they are an example for a server of 4 GB
+- [x] Add both to `.env.example`, as `256MB` and `16MB`, with a comment that they are an example for a server of 4 GB
   that runs other services too, and that without them Postgres's own defaults hold (R12)
 
 ### The check against a copy
@@ -261,6 +261,6 @@ The test creates the two views of that file under other names, beside the new on
   README's lines on `npm ci`. All tests pass
 - [x] `bugfix-0027 Test the stored attribution and the memory settings`: the failing tests
 - [x] `bugfix-0027 Store the label of each event`: the schema, the migration, the sink, `doctor` and the dashboard
-- [ ] `bugfix-0027 Let the site set the memory of Postgres`: the compose file and the example
+- [x] `bugfix-0027 Let the site set the memory of Postgres`: the compose file and the example
 - [ ] `bugfix-0027 Add the check against a copy`: `check-copy.mjs`
 - [ ] `bugfix-0027 Document the stored attribution`: `README.md`
