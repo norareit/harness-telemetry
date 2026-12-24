@@ -1,6 +1,6 @@
 ---
 kind: task
-status: approved
+status: in-progress
 timestamp: 2026-12-24T13:54:31Z
 supersedes:
 ---
@@ -27,5 +27,7 @@ None
   range of 7 days, as a task apart from unit 0027. That the dashboard meant is `harness-units` is the specifier's
   reading of the request. The status is `draft`
 - 2026-12-24T14:04:54Z [human] approved the record. The status is `approved`
+- 2026-12-24T14:05:27Z [Claude Code, anthropic/claude-opus-5-6] as the implementer, began the work, on the default
+  branch rather than on a branch of the unit, as the human asked. The status is `in-progress`
 
 ## Amendments
