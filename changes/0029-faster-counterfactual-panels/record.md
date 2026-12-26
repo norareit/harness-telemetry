@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-24T14:38:16Z
 supersedes:
 ---
@@ -57,5 +57,6 @@ supersedes:
   findings. The review is in
   `.reviews/0029-faster-counterfactual-panels/spec-review-2026-12-26T145731Z-openai-gpt-6.3-astra.md`. Could not
   independently verify the live counts.
+- 2026-12-26T14:58:33Z [human] approved the spec. The status is `approved`
 
 ## Amendments
