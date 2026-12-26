@@ -393,7 +393,8 @@ const SPREAD = `
   FROM generate_series(0, 5200) n;
   INSERT INTO usage_scenario (harness, session_id, message_id, scenario, cost_usd, cache_model, priced_by)
   SELECT harness, session_id, message_id, scenario,
-    input_tokens % 89 * factor * 0.000101, named.cache_model, CASE WHEN input_tokens % 13 = 0 THEN 'none' ELSE 'table' END
+    input_tokens % 89 * factor * 0.000101, named.cache_model,
+    CASE WHEN input_tokens % 13 = 0 THEN 'none' ELSE 'table' END
   FROM usage_event
   CROSS JOIN (VALUES ('p/one', 'full', 1), ('p/two', 'read-only', 3)) AS named (scenario, cache_model, factor);
   ANALYZE;`;
@@ -435,7 +436,8 @@ async function assertAsBefore(client, selection) {
 test("panels 40, 41 and 42 give what they gave over the join", async () => {
   const db = await spread();
   const client = await db.connect();
-  const [first, last] = (await db.query("SELECT ts FROM usage_event WHERE message_id IN ('m3000', 'm3200') ORDER BY ts"))
+  const [first, last] = (await db.query(
+    "SELECT ts FROM usage_event WHERE message_id IN ('m3000', 'm3200') ORDER BY ts"))
     .map((row) => row.ts.toISOString());
   const ranges = [
     ...await selected(db),
@@ -460,7 +462,7 @@ test("panel 40 gives its first bucket the start of the range in whole seconds", 
 
 const nodesOf = (node) => [node, ...(node.Plans ?? []).flatMap(nodesOf)];
 
-test("panels 41 and 42 read no events or scenario rows, and panel 40 only those of the hours its ends cut", async () => {
+test("panels 41 and 42 read no events or scenario rows, panel 40 only those of the hours its ends cut", async () => {
   const db = await spread();
   const client = await db.connect();
   await client.query("SET enable_seqscan = off");

@@ -110,7 +110,7 @@ test("the views, functions and triggers of attribution are the same text in the 
   }
 });
 
-test("the table, index, functions and triggers of the sums are the same text in the schema and in migration 008", () => {
+test("the table, index, functions and triggers of the sums are one text in the schema and in migration 008", () => {
   const sql = readFileSync(join(PG, "migrations", "008-store-scenario-sums.sql"), "utf8");
   const functions = [
     "usage_scenario_hour_part", "usage_scenario_hour_add", "usage_scenario_hour_of_scenarios",

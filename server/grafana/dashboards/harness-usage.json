@@ -377,7 +377,7 @@
           "refId": "B",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "-- Filters on the event ts, not usage_scenario_daily.day: a midnight day bucket falls outside any sub-day time range.\nSELECT GREATEST(date_trunc(CASE WHEN $__unixEpochTo() - $__unixEpochFrom() <= 86400 THEN 'hour' ELSE 'day' END, e.ts, 'Europe/Brussels'), to_timestamp($__unixEpochFrom())) AS time, s.scenario || ' [' || s.cache_model || ']' AS metric, SUM(s.cost_usd) AS value\nFROM usage_event e\nJOIN usage_scenario s ON s.harness = e.harness AND s.session_id = e.session_id AND s.message_id = e.message_id\nWHERE $__timeFilter(e.ts) AND s.priced_by <> 'none' AND e.device IN ($device) AND e.harness IN ($harness) AND COALESCE(e.model, '(unknown)') IN ($model)\nGROUP BY 1, 2 ORDER BY 1"
+          "rawSql": "-- Filters on the event ts, not usage_scenario_daily.day: a midnight day bucket falls outside any sub-day time range.\n-- Whole hours come from the sums, the hours that the ends of the range cut from the rows themselves.\nWITH bounds AS NOT MATERIALIZED (\n  SELECT date_trunc('hour', $__timeFrom()::timestamptz + interval '1 hour' - interval '1 microsecond', 'UTC') AS first_whole,\n    date_trunc('hour', $__timeTo()::timestamptz, 'UTC') AS after_whole\n)\nSELECT GREATEST(date_trunc(CASE WHEN $__unixEpochTo() - $__unixEpochFrom() <= 86400 THEN 'hour' ELSE 'day' END, ts, 'Europe/Brussels'), to_timestamp($__unixEpochFrom())) AS time, scenario || ' [' || cache_model || ']' AS metric, SUM(cost_usd) AS value\nFROM (\n  SELECT hour AS ts, scenario, cache_model, scenario_cost_usd AS cost_usd\n  FROM usage_scenario_hour\n  CROSS JOIN bounds\n  WHERE hour >= first_whole AND hour < after_whole AND device IN ($device) AND harness IN ($harness) AND COALESCE(model, '(unknown)') IN ($model)\n  UNION ALL\n  SELECT e.ts, s.scenario, s.cache_model, s.cost_usd\n  FROM usage_event e\n  JOIN usage_scenario s ON s.harness = e.harness AND s.session_id = e.session_id AND s.message_id = e.message_id\n  CROSS JOIN bounds\n  WHERE $__timeFilter(e.ts) AND e.ts < first_whole\n    AND s.priced_by <> 'none' AND e.device IN ($device) AND e.harness IN ($harness) AND COALESCE(e.model, '(unknown)') IN ($model)\n  UNION ALL\n  SELECT e.ts, s.scenario, s.cache_model, s.cost_usd\n  FROM usage_event e\n  JOIN usage_scenario s ON s.harness = e.harness AND s.session_id = e.session_id AND s.message_id = e.message_id\n  CROSS JOIN bounds\n  WHERE $__timeFilter(e.ts) AND e.ts >= GREATEST(first_whole, after_whole)\n    AND s.priced_by <> 'none' AND e.device IN ($device) AND e.harness IN ($harness) AND COALESCE(e.model, '(unknown)') IN ($model)\n) parts\nGROUP BY 1, 2 ORDER BY 1"
         }
       ]
     },
@@ -401,7 +401,7 @@
           "refId": "A",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  s.scenario,\n  s.cache_model,\n  e.device,\n  count(*) AS responses,\n  sum(e.input_tokens + e.output_tokens + e.reasoning_tokens) AS tokens,\n  sum(s.cost_usd) AS would_have_cost_usd\nFROM usage_event e\nJOIN usage_scenario s ON s.harness = e.harness AND s.session_id = e.session_id AND s.message_id = e.message_id\nWHERE e.billing = 'local' AND s.priced_by <> 'none'\n  AND e.device IN ($device) AND e.harness IN ($harness) AND COALESCE(e.model, '(unknown)') IN ($model)\nGROUP BY 1, 2, 3\nORDER BY would_have_cost_usd ASC"
+          "rawSql": "SELECT\n  scenario,\n  cache_model,\n  device,\n  sum(responses)::bigint AS responses,\n  sum(tokens) AS tokens,\n  sum(scenario_cost_usd) AS would_have_cost_usd\nFROM usage_scenario_hour\nWHERE billing = 'local'\n  AND device IN ($device) AND harness IN ($harness) AND COALESCE(model, '(unknown)') IN ($model)\nGROUP BY 1, 2, 3\nORDER BY would_have_cost_usd ASC"
         }
       ]
     },
@@ -426,7 +426,7 @@
           "refId": "A",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT DISTINCT ON (project)\n  regexp_replace(project, '^.*/', '') AS project,\n  scenario,\n  cache_model,\n  actual_cost_usd,\n  scenario_cost_usd,\n  delta_usd\nFROM (\n  SELECT\n    COALESCE(e.project, '(unknown)') AS project,\n    s.scenario,\n    s.cache_model,\n    sum(e.cost_usd) AS actual_cost_usd,\n    sum(s.cost_usd) AS scenario_cost_usd,\n    sum(s.cost_usd) - sum(e.cost_usd) AS delta_usd\n  FROM usage_event e\n  JOIN usage_scenario s ON s.harness = e.harness AND s.session_id = e.session_id AND s.message_id = e.message_id\n  WHERE s.priced_by <> 'none'\n    AND e.device IN ($device) AND e.harness IN ($harness) AND COALESCE(e.model, '(unknown)') IN ($model)\n  GROUP BY 1, 2, 3\n) p\nORDER BY project, scenario_cost_usd ASC"
+          "rawSql": "SELECT DISTINCT ON (project)\n  regexp_replace(project, '^.*/', '') AS project,\n  scenario,\n  cache_model,\n  actual_cost_usd,\n  scenario_cost_usd,\n  delta_usd\nFROM (\n  SELECT\n    COALESCE(project, '(unknown)') AS project,\n    scenario,\n    cache_model,\n    sum(actual_cost_usd) AS actual_cost_usd,\n    sum(scenario_cost_usd) AS scenario_cost_usd,\n    sum(scenario_cost_usd) - sum(actual_cost_usd) AS delta_usd\n  FROM usage_scenario_hour\n  WHERE device IN ($device) AND harness IN ($harness) AND COALESCE(model, '(unknown)') IN ($model)\n  GROUP BY 1, 2, 3\n) p\nORDER BY project, scenario_cost_usd ASC"
         }
       ]
     },

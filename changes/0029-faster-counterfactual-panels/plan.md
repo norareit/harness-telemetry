@@ -188,17 +188,17 @@ modes:
 
 ### The sums
 
-- [ ] Add the table, the index, the functions and the triggers to `01-schema.sql`, with a comment on why the delete of
+- [x] Add the table, the index, the functions and the triggers to `01-schema.sql`, with a comment on why the delete of
   an event deletes its scenario rows first, why the lock comes before any row and why the guard refuses what it does
   (R5, R6, R7, R11)
-- [ ] Write `008-store-scenario-sums.sql` as the approach says, with the header of the earlier migrations: what it is,
+- [x] Write `008-store-scenario-sums.sql` as the approach says, with the header of the earlier migrations: what it is,
   that it needs 007, that it goes on the server alone and before the dashboard, that it can be run again and is the
   repair of the sums, and that a run that fails leaves nothing changed. Under how it is applied, name first the new dump
   on the server and its pull to a client, by the commands of the header of 007 (R9, R10, R13)
 
 ### The panels
 
-- [ ] Change query B of panel 40 and the queries of panels 41 and 42 in `harness-usage.json`, by hand and in place. Keep
+- [x] Change query B of panel 40 and the queries of panels 41 and 42 in `harness-usage.json`, by hand and in place. Keep
   a comment in panel 40 on why it filters on the time of the event and not on a day (R1, R2, R3, R4, R12)
 
 ### The check against a copy
@@ -251,6 +251,6 @@ modes:
 - [x] `feature-0029 Write the plan`: this plan and its log entry
 - [x] `feature-0029 Share the Postgres test helpers`: the move of `waits` and `form`, with the start of the work
 - [x] `feature-0029 Test the sums of the scenarios`: the failing tests, with `check-copy-query.mjs`
-- [ ] `feature-0029 Store the sums of the scenarios`: the schema, the migration and the three panels
+- [x] `feature-0029 Store the sums of the scenarios`: the schema, the migration and the three panels
 - [ ] `feature-0029 Add the check against a copy`: `check-copy.mjs` and its test
 - [ ] `feature-0029 Document the sums of the scenarios`: `README.md`
