@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-24T14:38:16Z
 supersedes:
 ---
@@ -234,5 +234,6 @@ supersedes:
   above read committed, a change or deletion of an event and a write of a scenario row are refused, and a plain insert
   of an event is stored, as the migration and the README have it. No requirement changes, and nothing outside the unit's
   directory
+- 2026-12-26T21:56:23Z [human] set the unit to implemented, on the review at `4b91bf3`. The status is `implemented`
 
 ## Amendments
