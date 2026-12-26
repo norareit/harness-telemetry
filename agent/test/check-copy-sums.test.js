@@ -132,3 +132,12 @@ test("the scenario mode refuses a name that is taken, and keeps its rows", async
   assert.throws(() => run("scenario", db.dsn.replace("127.0.0.1", "localhost"), ROOT), /is stored already/);
   assert.equal((await db.query("SELECT cost_usd FROM usage_scenario"))[0].cost_usd, "2.000000");
 });
+
+test("the rows a plan reads of a table count those its filters removed, in every loop", () => {
+  const scan = (table, rows, loops, removed) => ({
+    "Relation Name": table, "Actual Rows": rows, "Actual Loops": loops, "Rows Removed by Filter": removed,
+  });
+  const plan = { Plans: [scan("a", 2, 4, 3), scan("b", 7, 1), { Plans: [scan("a", 1, 2)] }] };
+  assert.equal(query.rowsRead(plan, "a"), 22);
+  assert.equal(query.rowsRead(plan, "none"), 0);
+});
