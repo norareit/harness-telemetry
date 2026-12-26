@@ -758,7 +758,8 @@ Do this **on each device** that contributes usage (for example, both a desktop a
    ```
 
    Repeat for each updated device. A device still configured with the old targets can continue shipping them.
-   The dashboard reads scenario names from Postgres, so no Grafana edit or restart is needed.
+   The dashboard reads scenario names from Postgres, so no Grafana edit or restart is needed. The
+   [sums per hour](#data-model) that three of its panels read follow the `DELETE` by themselves.
 
 Exit codes are split between the agent and its launcher (`bin/harness-usage`) so a launch failure can never be mistaken
 for a healthy run — it once was, silently, for 13 hours (plans/007):
@@ -1150,7 +1151,8 @@ docker compose logs -f grafana
   `usage_run`) goes on the server before the `harness-runs` dashboard is loaded. Migration `006-add-unit-labels.sql`
   (the home of an event, the table `usage_label` and the views of [Units](#units)) goes on the server before a device
   runs this version, whether it enables `units` or not, and before the `harness-units` dashboard is loaded. Migration
-  `007-store-attribution.sql` has [steps of its own](#migration-007-the-stored-attribution).
+  `007-store-attribution.sql` has [steps of its own](#migration-007-the-stored-attribution), and so has
+  [`008-store-scenario-sums.sql`](#migration-008-the-sums-of-the-scenarios).
 * `grafana/grafana:11.4.0`: datasource and three dashboards, `harness-usage`, `harness-runs` and `harness-units`, are
   provisioned from
   `grafana/provisioning/` and `grafana/dashboards/`, so it comes up populated. The top row's **Minutes since last ship,
@@ -1241,6 +1243,40 @@ sync, leaves nothing changed and is run again. In this order:
 
 A device with the older version keeps shipping against the new schema. One with the new version ships against a database
 without the migration too, but its `doctor` and `harness-usage units` fail there.
+
+### Migration 008: the sums of the scenarios
+
+`008-store-scenario-sums.sql` adds the table `usage_scenario_hour`, its index, the functions and triggers that keep it,
+and sums the events and scenario rows stored before. The panels "Counterfactual cost over time", "What the local model
+is
+saving" and "Cheapest alternative per project" of `harness-usage` read it. The migration removes nothing, changes no
+stored event or scenario row, and no device is updated or reads or ships anything again for it. It goes on the server
+alone, after [migration 007](#migration-007-the-stored-attribution) and before the changed dashboard is copied there.
+Syncs wait while it runs, and dashboards can read. A sync that waits longer than its statement timeout fails and ships
+again with its next run. A run of the migration that fails, as on a deadlock with a sync, leaves nothing changed and is
+run again. It can be run again at any time, which works the sums out anew and is their repair. In this order:
+
+1. On the server, make a new dump: `systemctl --user start harness-db-backup`
+2. On a client, pull it: `harness-usage pull-backup`
+3. From the development checkout, with the change merged into `master`, copy the schema to the server:
+
+   ```sh
+   rsync -av server/postgres <user>@<server>:<path-to-server>/
+   ```
+
+4. On the server, in `server/`, apply the migration:
+
+   ```sh
+   docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U harness -d harness \
+     < postgres/migrations/008-store-scenario-sums.sql
+   ```
+
+   Go on only when the command succeeds.
+
+5. Copy the dashboards, as [below](#updating-the-server-stack)
+
+A dashboard that is copied before the migration shows an error in the three panels, which names the missing relation,
+until the migration is applied.
 
 ### Updating the server stack
 
@@ -1399,6 +1435,10 @@ docker compose exec -T postgres sh -c \
 
 Then apply migration 007 again, and restart the timers.
 
+A dump made before [migration 008](#migration-008-the-sums-of-the-scenarios) is restored into an emptied database in the
+same way, since `--clean` cannot drop a table that a function the dump does not know takes as an argument. Then apply
+migration 008, after 007 where the dump is older than that one too, and restart the timers.
+
 **Before fixing data by hand,** run `server/backup/backup.sh` first, and make the change inside `BEGIN` … `COMMIT`
 so you can check it before it sticks. A fix made only in Postgres is overwritten by the next `backfill` from a
 device's outbox. A fix that should last belongs in the outbox, the way `agent/scripts/retag-project.mjs` and
@@ -1434,6 +1474,19 @@ session traces, keyed by a hash of the fields that divide usage. `label_key` is 
 [triggers keep](#how-usage-is-divided) and the agent does not write. The view `usage_attributed` gives each event with
 its label, `usage_scenario_name` lists the names of the stored scenarios,
 and `usage_attributed_price` repeats those rows once per price, see [Units](#units).
+
+The table `usage_scenario_hour` holds sums of the scenario rows that have a price, per hour, device, harness, model,
+project, billing, scenario and cache model: the number of rows, their input, output and reasoning tokens, the cost of
+their events and the cost under the scenario. The dashboard's counterfactual panels read it in place of the rows.
+Triggers keep it within every write that changes an event or a scenario row, a statement entered by hand included, and
+the agent does not write it. It follows from `usage_event` and `usage_scenario` alone, so
+[migration 008](#migration-008-the-sums-of-the-scenarios) can work it out again at any time. Two kinds of statement
+cannot be kept right, and are refused with an error so that nothing of them is stored:
+
+* One statement that changes or deletes events and also writes scenario rows, as with a `WITH`. Make two statements in
+  one transaction
+* A change or deletion of events, or a write of scenario rows, in a transaction at `REPEATABLE READ` or `SERIALIZABLE`.
+  Make it at the default isolation
 
 `project` is **the repository root** the work belongs to: at extraction each event's working directory is resolved to
 its nearest `.git` ancestor (a directory or a file, so a submodule counts), so subdirectories of one repo no longer

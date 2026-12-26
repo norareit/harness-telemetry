@@ -219,17 +219,17 @@ modes:
 
 ### The documentation
 
-- [ ] In the README's "Data model", say that `usage_scenario_hour` holds the sums per hour, what they are grouped by,
+- [x] In the README's "Data model", say that `usage_scenario_hour` holds the sums per hour, what they are grouped by,
   that triggers keep them, and that they can be worked out again at any time by migration 008. Name the two kinds of
   statement that are refused, and what to do instead: two statements in one transaction, at the default isolation (R13)
-- [ ] In "Server stack", name migration 008 beside 007, and add a section "Migration 008: the sums of the scenarios"
+- [x] In "Server stack", name migration 008 beside 007, and add a section "Migration 008: the sums of the scenarios"
   with its steps in this order: a new dump with `systemctl --user start harness-db-backup`, its pull with
   `harness-usage pull-backup`, the copy of `server/postgres` to the server, the migration with `ON_ERROR_STOP`, and the
   dashboards. Say that 007 comes before it, that no device is updated, and that the three panels show an error where the
   dashboard is copied first (R13)
-- [ ] In "Restore", say that a dump made before migration 008 is, like one from before 007, restored into an emptied
+- [x] In "Restore", say that a dump made before migration 008 is, like one from before 007, restored into an emptied
   database, and that 008 is applied after it (R13)
-- [ ] In "Changing the dashboard models", say that the sums follow the `DELETE` of a retired scenario by themselves
+- [x] In "Changing the dashboard models", say that the sums follow the `DELETE` of a retired scenario by themselves
   (R13)
 
 ## Verification
@@ -253,4 +253,4 @@ modes:
 - [x] `feature-0029 Test the sums of the scenarios`: the failing tests, with `check-copy-query.mjs`
 - [x] `feature-0029 Store the sums of the scenarios`: the schema, the migration and the three panels
 - [x] `feature-0029 Add the check against a copy`: `check-copy.mjs` and its test
-- [ ] `feature-0029 Document the sums of the scenarios`: `README.md`
+- [x] `feature-0029 Document the sums of the scenarios`: `README.md`
