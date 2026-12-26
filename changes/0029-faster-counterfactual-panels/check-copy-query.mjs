@@ -62,3 +62,11 @@ export function filled(sql, { from, to, devices, harnesses, models }) {
   return sql.replace(macros,
     (name, column) => column ? `${column} BETWEEN ${quoted(from)} AND ${quoted(to)}` : values[name]());
 }
+
+/** A node of a plan of `EXPLAIN (ANALYZE, FORMAT JSON)` and every node below it. */
+export const nodesOf = (node) => [node, ...(node.Plans ?? []).flatMap(nodesOf)];
+
+// The rows the scans of a table read, those their filter removed included.
+export const rowsRead = (plan, table) => nodesOf(plan).filter((node) => node["Relation Name"] === table)
+  .reduce((sum, node) =>
+    sum + (node["Actual Rows"] + (node["Rows Removed by Filter"] ?? 0)) * node["Actual Loops"], 0);

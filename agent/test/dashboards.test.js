@@ -460,34 +460,28 @@ test("panel 40 gives its first bucket the start of the range in whole seconds", 
   }
 });
 
-const nodesOf = (node) => [node, ...(node.Plans ?? []).flatMap(nodesOf)];
-
-// The rows the scans of a table read, those their filter removed included.
-const rowsRead = (nodes, table) => nodes.filter((node) => node["Relation Name"] === table).reduce((sum, node) =>
-  sum + (node["Actual Rows"] + (node["Rows Removed by Filter"] ?? 0)) * node["Actual Loops"], 0);
-
 test("panels 41 and 42 read no events or scenario rows, panel 40 only those of the hours its ends cut", async () => {
   const db = await spread();
   const client = await db.connect();
   await client.query("SET enable_seqscan = off");
-  const nodes = async (id, selection) => {
+  const planOf = async (id, selection) => {
     const sql = `EXPLAIN (ANALYZE, FORMAT JSON) ${copy.filled(scenarioQuery(id), selection)}`;
     const [{ "QUERY PLAN": [{ Plan }] }] = (await client.query(sql)).rows;
-    return nodesOf(Plan);
+    return Plan;
   };
-  const relations = (list) => list.map((node) => node["Relation Name"]).filter(Boolean);
+  const relations = (plan) => copy.nodesOf(plan).map((node) => node["Relation Name"]).filter(Boolean);
   const selection = range("cut", "2026-11-05T10:20:00.000Z", "2026-11-20T15:40:00.000Z");
 
   for (const id of [41, 42]) {
-    assert.deepEqual([...new Set(relations(await nodes(id, selection)))], ["usage_scenario_hour"], `panel ${id}`);
+    assert.deepEqual([...new Set(relations(await planOf(id, selection)))], ["usage_scenario_hour"], `panel ${id}`);
   }
   const [{ cut }] = await db.query(`SELECT count(*)::int AS cut FROM usage_event
     WHERE (ts >= '2026-11-05T10:20:00Z' AND ts < '2026-11-05T11:00:00Z')
        OR (ts >= '2026-11-20T15:00:00Z' AND ts <= '2026-11-20T15:40:00Z')`);
   assert.ok(cut > 0, "the cut hours hold nothing");
-  const plan = await nodes(40, selection);
-  assert.equal(rowsRead(plan, "usage_event"), cut);
-  assert.ok(rowsRead(plan, "usage_scenario") <= 2 * cut, `${rowsRead(plan, "usage_scenario")} scenario rows`);
+  const plan = await planOf(40, selection);
+  assert.equal(copy.rowsRead(plan, "usage_event"), cut);
+  assert.ok(copy.rowsRead(plan, "usage_scenario") <= 2 * cut, `${copy.rowsRead(plan, "usage_scenario")} scenario rows`);
 });
 
 // 10,000 events in the first hour that the range cuts, of 100 models, so that a plan made at the planner's default
@@ -521,8 +515,8 @@ test("panel 40 reads only the scenario rows of a dense cut hour, at the planner'
   };
   const [{ "QUERY PLAN": [{ Plan }] }] = await db.query(
     `EXPLAIN (ANALYZE, FORMAT JSON) ${copy.filled(scenarioQuery(40), selection)}`);
-  assert.equal(rowsRead(nodesOf(Plan), "usage_scenario"), 30000);
-  assert.equal(rowsRead(nodesOf(Plan), "usage_event"), 10000);
+  assert.equal(copy.rowsRead(Plan, "usage_scenario"), 30000);
+  assert.equal(copy.rowsRead(Plan, "usage_event"), 10000);
 });
 
 // The dashboard without the three queries of unit 0029, as it was before that unit.

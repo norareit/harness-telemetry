@@ -38,7 +38,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { filled, parseArguments, selections } from "./check-copy-query.mjs";
+import { filled, parseArguments, rowsRead, selections } from "./check-copy-query.mjs";
 
 const SCENARIO = "check-copy/new";
 // What ties an order of a panel's query leaves open, by panel.
@@ -85,13 +85,9 @@ async function selectionsOf(client) {
   return selections({ newest, all, one, clockChange: await clockChange(client) });
 }
 
-const nodesOf = (node) => [node, ...(node.Plans ?? []).flatMap(nodesOf)];
-
-async function rowsRead(client, sql) {
+async function scansOf(client, sql) {
   const [{ "QUERY PLAN": [{ Plan }] }] = await rowsOf(client, `EXPLAIN (ANALYZE, FORMAT JSON) ${sql}`);
-  const of = (table) => nodesOf(Plan).filter((node) => node["Relation Name"] === table).reduce((sum, node) =>
-    sum + (node["Actual Rows"] + (node["Rows Removed by Filter"] ?? 0)) * node["Actual Loops"], 0);
-  return { events: of("usage_event"), scenarios: of("usage_scenario") };
+  return { events: rowsRead(Plan, "usage_event"), scenarios: rowsRead(Plan, "usage_scenario") };
 }
 
 async function cutHours(client, { from, to }) {
@@ -116,7 +112,7 @@ async function measurePanel(client, output, selection, panel, target) {
   await client.query(sql);
   const name = `${selection.name}, panel ${panel.id} ${target.refId}`;
   console.log(`${seconds(start).padStart(8)} s  ${name}`);
-  const read = await rowsRead(client, sql);
+  const read = await scansOf(client, sql);
   const cut = panel.id === 40 ? await cutHours(client, selection) : { events: 0, scenarios: 0 };
   console.log(`            reads ${read.events} events and ${read.scenarios} scenario rows, ` +
     `the cut hours hold ${cut.events} and ${cut.scenarios}`);
