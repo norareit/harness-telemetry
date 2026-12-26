@@ -89,5 +89,10 @@ supersedes:
   insert has `ON CONFLICT DO UPDATE` and which writes scenario rows is refused too, also where nothing conflicts, since
   Postgres fires the update triggers for it. The agent sends no such statement. Nothing was applied to the server or the
   live installation. The status stays `in-progress`
+- 2026-12-26T15:26:26Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at
+  `e9d6ef7acc92b7cf965442dac0044495654205b8` for merging as a full review. Returned `S1`, `S2`, `S3`, `S4`, `P1` and
+  `C1`. The findings are in
+  `.reviews/0029-faster-counterfactual-panels/review-2026-12-26T152612Z-openai-gpt-6.2-sol.md`. Did not verify the
+  checks on the server copy or a restore from a dump made after migration 008.
 
 ## Amendments
