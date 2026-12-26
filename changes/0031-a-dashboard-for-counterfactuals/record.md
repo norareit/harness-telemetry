@@ -29,5 +29,9 @@ supersedes:
   cost stored for each scenario, a retired one whose rows are still stored included, and not that of the configured
   scenarios. No requirement changes. The spec has 1,088 words, against 1,024. The status stays `draft`
 - 2026-12-26T22:12:27Z [human] approved the spec. The status is `approved`
+- 2026-12-26T22:14:01Z [Claude Code, anthropic/claude-opus-5-6] as the planner, wrote `plan.md` against `63da414`. The
+  panels move as text, two digests of `harness-usage.json` taken before the move hold that nothing else changes, and
+  every requirement has a task. The suite passes on that tree, with 823 tests and none skipped. The status stays
+  `approved`
 
 ## Amendments
