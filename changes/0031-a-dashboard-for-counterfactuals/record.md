@@ -18,5 +18,9 @@ supersedes:
   spec already holds, so the spec stays as written: the new dashboard does not refresh on its own, the tests that run
   the `panels` mode of the check of unit 0029 against the tree are removed, and items 1 and 2 of "Beyond the request"
   are declined and stay as written. The spec has 1,024 words. The status stays `draft`
+- 2026-12-26T22:10:28Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` in full
+  at `decdb4b`. Returned `F1` and `F2`. The findings are in
+  `.reviews/0031-a-dashboard-for-counterfactuals/spec-review-2026-12-26T221000Z-openai-gpt-6.3-astra.md`. Could not
+  verify refresh, selector state or provisioning latency in a running Grafana.
 
 ## Amendments
