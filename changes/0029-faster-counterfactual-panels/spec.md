@@ -33,17 +33,23 @@ stores on each event the label it belongs to, kept by triggers in the database, 
 ## Requirements
 
 "The copy" below is a copy of the server's database of 2026-12-24 or later, restored on the server or on a machine no
-faster, with the settings of Postgres the server stack sets. "The sums" are what this unit stores, see the decisions.
+faster, with the memory settings of the example of the site's configuration, 256 MB of `shared_buffers` and 16 MB of
+`work_mem`. "The sums" are what this unit stores, see the decisions.
 
 1. On the copy, each query of panels 40, 41 and 42 takes under 0.5 seconds, run alone, with all devices, harnesses
-   and models selected: panel 40 over 30 days and over 24 hours, panels 41 and 42 as they are, without a time range.
+   and models selected: panel 40 over the 30 days and over the 24 hours that end at the newest usage event of the
+   copy, panels 41 and 42 as they are, without a time range. The times are of a query whose data is in the cache: of
+   a run after one that read the same tables.
    These bounds are targets and are not yet achieved: as measured, the scenario query of panel 40 takes 2.2 seconds
    over 30 days and that of panel 42 takes 1.3 seconds. Panel 40 over 24 hours and panel 41 were not timed.
 2. The queries of panels 41 and 42 read neither `usage_event` nor `usage_scenario`. The scenario query of panel 40
    reads them only for the hours that the ends of the time range cut, and never for a whole hour inside the range.
 3. The figures do not change. On the copy, the rows of each of the three panels are equal before and after this
    unit, in their values, their columns and their order, for each of these selections, each with fixed ends of the
-   time range and not with `now`:
+   time range and not with `now`. Where the queries of today leave the result open, any result they allow is equal:
+   rows that tie in what a panel orders by may come in any order, and for a project whose cheapest scenarios cost the
+   same, panel 42 may show any one of them. The ranges of selections 1 to 3 end at the newest usage event of the
+   copy:
     1. All devices, harnesses and models over 30 days
     2. All devices, harnesses and models over 24 hours, where panel 40 buckets by hour
     3. One device, one harness and one model, each chosen so that the panels are not empty, over 30 days
@@ -65,7 +71,8 @@ faster, with the settings of Postgres the server stack sets. "The sums" are what
 6. Requirement 5 holds whichever writer made the write: the agent of this version, the agent of any earlier version
    that the schema still accepts, and a statement entered by hand. No step on a device or on the server follows a
    write, and no device is updated for this unit.
-7. Syncs of two devices at the same time leave the same sums as the same syncs one after the other.
+7. Syncs of two devices at the same time that share no event key leave the same sums as the same syncs one after the
+   other.
 8. On the copy, with the sums in place, a sync that adds one scenario for every stored event, in the batches the agent
    sends, completes without a statement reaching the client's default statement timeout of 30 seconds. The record
    holds how long it took before and after this unit.
@@ -100,11 +107,27 @@ faster, with the settings of Postgres the server stack sets. "The sums" are what
   server, with one such query running at a time. Requirement 7 holds for the syncs of the agent. A statement by hand
   that runs at the same time as a sync is kept right by requirement 5, and may wait for the sync or make it fail and
   be shipped again by the next run.
+* **Limitation: an event that two devices both ship.** The key of an event holds no device, so two devices that read
+  the same session, as with a home copied from another device, write the same row and the same scenario rows, in
+  statements that can fall between each other's. The stored rows can then be as neither order of the two syncs leaves
+  them. That is so before this unit and stays, as unit 0027 recorded for its own requirement. Requirement 7 does not
+  cover it. Requirement 5 does: the sums equal the join of the rows as they are stored in the end. Rejected: a
+  requirement that one whole sync wins, since it changes how every sync writes, for a case this unit did not cause.
+* **Ties stay as open as they are.** The queries of today do not order rows of equal cost, and for a project with
+  several cheapest scenarios Postgres may show any of them. This unit adds no order to break a tie, since that could
+  change which scenario a project shows today. Requirement 3 compares accordingly.
+* **The conditions of the times are those of unit 0027.** The ranges end at the newest event of the copy, so that
+  they hold the busiest weeks and not a quiet stretch. The memory settings are those of the example, which the
+  server runs with. The cache is warm, since on the server the first run after a restore took two to three times as
+  long as a later one in the check of unit 0027, and a dashboard that refreshes every 5 minutes is seldom cold.
 * **How the bounds were arrived at.** They are chosen and not measured. 0.5 seconds is well under the 1.3 and 2.2
   seconds measured for panels 42 and 40 and several times the 0.07 seconds of a panel that reads `usage_event` alone,
   since the sums are
-  still read for 18 scenarios and are expected to be far fewer rows than the events. How many rows the sums hold on
-  the real data has not been counted. When the bounds turn out not to be reachable within the other requirements,
+  still read for 18 scenarios and are far fewer rows than the events. A count on the server on 2026-12-26, reading
+  only, found 4,320 combinations of hour, device, harness, model, project and billing in 162,502 events, over 1,168
+  hours, of which 2,513 in the last 30 days. With up to 18 scenarios each that is some 78,000 sums, against some 2.9
+  million scenario rows. No query was timed on sums, so the bounds stay targets. When the bounds turn out not to be
+  reachable within the other requirements,
   the spec is corrected with the human, and the bounds are not loosened in the plan or in the work.
 * **The times are bounds on a copy and not a law of growth.** After this unit the time of the three panels grows
   with the number of sums: the hours with usage, times the combinations of device, harness, model, project and

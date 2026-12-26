@@ -30,5 +30,15 @@ supersedes:
   for each configured scenario; F9, requirement 1 names the two times that were measured and what was not timed; F10,
   requirement 12 and the decision on the order of the migrations name no path. F1, F2 and F3 are open for the human to
   decide. The spec has 2,863 words, against 2,740. The status stays `draft`
+- 2026-12-26T14:49:53Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, corrected the spec after the spec
+  review at `780fd054`, as the human decided on its three open findings. F1 is recorded as a limitation: requirement 7
+  covers syncs that share no event key, and for an event that two devices both ship the sums equal the join of the rows
+  as they are stored in the end. F2 is fixed in requirement 3 without a change to the queries: rows that tie may come in
+  any order, and panel 42 may show any of a project's cheapest scenarios. F3 is fixed in requirement 1 with the
+  conditions of unit 0027: ranges that end at the newest event of the copy, the memory settings of the example, and a
+  warm cache. The human declined items 1 to 4 of "Beyond the request", which stay as written, and allowed one count on
+  the live database, reading only: 4,320 combinations of hour, device, harness, model, project and billing in 162,502
+  events, some 78,000 sums with 18 scenarios, which the decision on the bounds now holds. The spec has 3,293 words,
+  against 2,740 at first, which the human has not yet accepted. The status stays `draft`
 
 ## Amendments
