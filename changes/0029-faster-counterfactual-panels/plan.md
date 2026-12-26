@@ -261,7 +261,7 @@ modes:
 - [x] `check-copy.mjs` on made-up data of the size of the copy: the results of `panels` are equal, `scenario` stays
   under 30 seconds for each statement, and the times are in the record (R1, R2, R3, R8)
 - [x] The migration on that data while `scenario` runs, after which the sums equal the join (R10)
-- [ ] `check-copy.mjs` on a copy of the server's database, on the server or a machine no faster, with every time in the
+- [x] `check-copy.mjs` on a copy of the server's database, on the server or a machine no faster, with every time in the
   record. Where no copy is at hand, as in the sandbox, record that, and the check is the human's. A time over its bound
   or a result that differs is a defect of this unit and not of the bound (R1, R2, R3, R8, R10)
 - [x] Nothing is applied to the server or the live installation

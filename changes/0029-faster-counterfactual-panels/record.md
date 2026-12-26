@@ -156,5 +156,25 @@ supersedes:
   remedy, and requirements 5 and 6 do not promise that they are accepted; and a cost is a finite number, so that
   requirement 5 does not cover a `NaN` entered by hand, which applying the migration again repairs. No requirement
   changes. The spec has 3,567 words, against 3,328
+- 2026-12-26T18:32:48Z [Claude Code, anthropic/claude-fable-5-2] at the request of the human, ran `check-copy.mjs` for
+  `S7` on the server, rpi5: a throwaway container of Postgres 17 beside the live one, with 256 MB and 16 MB, a memory
+  limit of 1.5 GB and Docker's 64 MB of `/dev/shm`, with the server's dump of 2026-12-26T14:25Z, 162,420 events and
+  2,893,836 scenario rows. The dump held no migration 007, so that of `master` was applied to the copy first. The script
+  ran on the desktop client through an SSH tunnel, with `master` at `ab38d54` for the run before and the branch at
+  `7d5e2fd` for the run after, so the work of Postgres was the server's. The times are of a second run, in seconds,
+  before and after migration 008. Over the 30 days: panel 40 actual 0.07 and 0.08, panel 40 scenarios 3.20 and 0.08,
+  panel 41 0.13 and 0.02, panel 42 2.14 and 0.09. Over the 24 hours: panel 40 scenarios 0.23 and 0.01, panel 42 2.14 and
+  0.09. In all five selections of requirement 3, the one with a change of the clock included, no query took more than
+  0.11 after, so requirement 1 holds. After, panels 41 and 42 read no row of `usage_event` or `usage_scenario`, and the
+  scenario query of panel 40 only those of the cut hours, 69 events and 1,242 scenario rows over the 30 days against
+  162,420 and 1,991,592 before, so requirement 2 holds. `diff -r` found the 20 results equal before and after, and again
+  after a second application of migration 008, so requirement 3 holds. A new scenario for every event took 21.1 s
+  before, slowest batch 0.51 s, and 24.6 s after, slowest 0.33 s, after which the sums equalled the join, so requirement
+  8 holds. Migration 008 left 76,305 sums. Its first application was not timed, by a slip in the command, and its second
+  took 38.6 s. Applied a third time 4 seconds into such a scenario sync, it took 43.3 s, and the batch that waited for
+  it was cancelled at the statement timeout of 30 seconds, so that sync failed, which requirement 10 allows. After both,
+  the sums differed from the join in 0 rows. So on the server a sync that meets the migration can fail once, and ships
+  at the device's next run. Ticked the task of the check against a copy in `plan.md`. The copy was removed, and the live
+  installation was not touched
 
 ## Amendments
