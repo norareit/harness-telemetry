@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: approved
+status: in-progress
 timestamp: 2026-12-26T22:06:24Z
 supersedes:
 ---
@@ -33,5 +33,7 @@ supersedes:
   panels move as text, two digests of `harness-usage.json` taken before the move hold that nothing else changes, and
   every requirement has a task. The suite passes on that tree, with 823 tests and none skipped. The status stays
   `approved`
+- 2026-12-26T22:14:44Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments

@@ -37,7 +37,7 @@ test("harness-usage no longer holds the run and read panels, and keeps its other
     assert.ok(!titles.includes(moved), `${moved} is still on harness-usage`);
   }
   const ids = usage.panels.map((candidate) => candidate.id);
-  assert.deepEqual(ids, [1, 2, 3, 4, 50, 10, 13, 11, 20, 21, 22, 23, 12, 30, 40, 41, 42, 43]);
+  assert.deepEqual(ids, [1, 2, 3, 4, 50, 10, 13, 11, 20, 21, 22, 23, 12, 30]);
 });
 
 test("harness-runs has the uid and the five panels", () => {
@@ -345,6 +345,49 @@ test("harness-units: every selector and panel runs, and panel 1 gives what it ga
   }
 });
 
+// harness-counterfactuals (unit 0031)
+
+const counterfactuals = () => load("harness-counterfactuals.json");
+const digest = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+
+test("harness-counterfactuals has its uid and title, the last 30 days in the browser's time, and no refresh", () => {
+  const dashboard = counterfactuals();
+  assert.equal(dashboard.uid, "harness-counterfactuals");
+  assert.equal(dashboard.title, "Harness Counterfactuals");
+  assert.deepEqual(dashboard.time, { from: "now-30d", to: "now" });
+  assert.equal(dashboard.timezone, "browser");
+  assert.equal(dashboard.refresh, "");
+});
+
+test("harness-counterfactuals holds panels 40 to 43 in their order, each in its place", () => {
+  assert.deepEqual(counterfactuals().panels.map((candidate) => [candidate.id, candidate.gridPos]), [
+    [40, { h: 10, w: 24, x: 0, y: 0 }],
+    [41, { h: 9, w: 12, x: 0, y: 10 }],
+    [42, { h: 9, w: 12, x: 12, y: 10 }],
+    [43, { h: 8, w: 24, x: 0, y: 19 }],
+  ]);
+});
+
+// Panels 40, 41, 42 and 43 of harness-usage without their places, as they were before they moved.
+const MOVED_PANELS = "8d86b375e310097f1063bfbc3a9aaa2e675be4c858d0a421cc5896a587a45db6";
+
+test("harness-counterfactuals holds the panels as they were on harness-usage, but for their places", () => {
+  const unplaced = counterfactuals().panels.map(({ gridPos, ...rest }) => rest);
+  assert.equal(digest(unplaced), MOVED_PANELS);
+});
+
+test("harness-counterfactuals has the selectors of harness-usage, and every query filters on them", () => {
+  const dashboard = counterfactuals();
+  assert.deepEqual(dashboard.templating, usage.templating);
+  for (const candidate of dashboard.panels) {
+    for (const sql of queries(candidate)) {
+      for (const name of ["device", "harness", "model"]) {
+        assert.ok(sql.includes(`IN ($${name})`), `panel ${candidate.id} lacks the ${name} filter`);
+      }
+    }
+  }
+});
+
 // The counterfactual panels on the sums (unit 0029)
 
 const JOIN = `FROM usage_event e
@@ -379,7 +422,7 @@ const BEFORE = {
 // What each panel orders its rows by.
 const ORDERED_BY = { 40: "time", 41: "would_have_cost_usd", 42: "project" };
 
-const scenarioQuery = (id) => queries(panel(usage, id)).at(-1);
+const scenarioQuery = (id) => queries(panel(counterfactuals(), id)).at(-1);
 
 // An event every 17 minutes over the two months that hold the change of the clock of 2026-10-25, each with two
 // scenario rows, some of them without a price.
@@ -519,11 +562,9 @@ test("panel 40 reads only the scenario rows of a dense cut hour, at the planner'
   assert.equal(copy.rowsRead(Plan, "usage_event"), 10000);
 });
 
-// The dashboard without the three queries of unit 0029, as it was before that unit.
-const REST_OF_USAGE = "9e3f763782843f8547e87e73ffee42a651e5df5e5b796dc97d84f8b6079ef5bc";
+// All of harness-usage as it was before panels 40 to 43 moved to harness-counterfactuals (unit 0031), without them.
+const USAGE_WITHOUT_MOVED = "20b8177bec9e334a05223bf46362aa0f9b1df8c5124cceaf7d06659a95fc56be";
 
-test("harness-usage is unchanged but for the queries of the scenarios of panels 40, 41 and 42", () => {
-  const rest = load("harness-usage.json");
-  for (const id of [40, 41, 42]) delete panel(rest, id).targets.at(-1).rawSql;
-  assert.equal(createHash("sha256").update(JSON.stringify(rest)).digest("hex"), REST_OF_USAGE);
+test("harness-usage is unchanged but for the four panels that moved", () => {
+  assert.equal(digest(usage), USAGE_WITHOUT_MOVED);
 });

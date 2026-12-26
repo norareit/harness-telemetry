@@ -1,11 +1,9 @@
 // check-copy-sums.test.js: the script of unit 0029 that checks its requirements 1, 2, 3, 8 and 10 on a copy of the
-// server's database.
+// server's database. Its `panels` mode is not run here: it reads the dashboard of a checkout from before unit 0031.
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as query from "../../changes/0029-faster-counterfactual-panels/check-copy-query.mjs";
@@ -18,8 +16,6 @@ const LOCAL = "postgres://u:p@localhost:5432/db";
 
 const postgres = throwawayPostgres();
 after(postgres.stop);
-const scratch = mkdtempSync(join(tmpdir(), "harness-check-copy-"));
-after(() => rmSync(scratch, { recursive: true, force: true }));
 
 test("the arguments of each mode", () => {
   assert.deepEqual(query.parseArguments(["panels", LOCAL, "/checkout", "/out"]),
@@ -65,7 +61,7 @@ test("the selections end at the newest event, and leave out a change of the cloc
 
 const run = (...args) => execFileSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
 
-test("both modes run against a database, and leave it as it was", async () => {
+test("the scenario mode runs against a database, and leaves it as it was", async () => {
   const db = await postgres.database();
   const rows = ["2026-10-25T10:10:00Z", "2026-12-19T10:20:00Z", "2026-12-20T10:30:00Z"].map((ts, index) =>
     event({ message_id: `m${index}`, ts, billing: "local", priced_by: "table", cost_usd: 1, input_tokens: 5 }));
@@ -75,47 +71,10 @@ test("both modes run against a database, and leave it as it was", async () => {
       ({ harness, session_id, message_id, scenario: "p/one", cost_usd: 2, cache_model: "full", priced_by: "table" })),
   });
   const dsn = db.dsn.replace("127.0.0.1", "localhost");
-  const output = join(scratch, "result");
-  const printed = run("panels", dsn, ROOT, output);
-  // 5 selections of the 4 queries of the 3 panels.
-  assert.equal(readdirSync(output).length, 20);
-  assert.match(printed, /30 days, panel 42 A/);
-  const result = JSON.parse(readFileSync(join(output, "30-days-panel-41-A.json"), "utf8"));
-  assert.equal(result.columns[0][0], "scenario");
-  assert.equal(result.rows.length, 1);
-
   const stored = () => db.query("SELECT * FROM usage_scenario_hour ORDER BY hour, scenario");
   const before = await stored();
   assert.match(run("scenario", dsn, ROOT), /1 batches, the slowest [\s\S]*the sums equal the join/);
   assert.deepEqual(await stored(), before);
-});
-
-// A database whose local events are mostly of a model that has no price under the scenario.
-async function mostlyUnpriced({ priced }) {
-  const db = await postgres.database();
-  const local = (message_id, model) => event({
-    message_id, model, ts: "2026-12-20T10:30:00Z", billing: "local", priced_by: "table", cost_usd: 1,
-  });
-  const rows = [local("a1", "unpriced"), local("a2", "unpriced"), local("b1", "priced")];
-  await db.load({
-    events: rows,
-    scenarios: rows.map(({ harness, session_id, message_id, model }) => ({
-      harness, session_id, message_id, scenario: "p/one", cost_usd: 2, cache_model: "full",
-      priced_by: priced && model === "priced" ? "table" : "none",
-    })),
-  });
-  return db.dsn.replace("127.0.0.1", "localhost");
-}
-
-test("selection 3 is one whose panels hold rows, and the script fails where there is none", async () => {
-  const output = join(scratch, "unpriced");
-  run("panels", await mostlyUnpriced({ priced: true }), ROOT, output);
-  for (const name of ["40-B", "41-A", "42-A"]) {
-    const result = JSON.parse(readFileSync(join(output, `one-of-each-panel-${name}.json`), "utf8"));
-    assert.ok(result.rows.length > 0, `panel ${name} is empty`);
-  }
-  const dsn = await mostlyUnpriced({ priced: false });
-  assert.throws(() => run("panels", dsn, ROOT, join(scratch, "none")), /no local usage with a priced scenario/);
 });
 
 test("the scenario mode refuses a name that is taken, and keeps its rows", async () => {

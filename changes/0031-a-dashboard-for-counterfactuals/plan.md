@@ -55,22 +55,22 @@ once the dashboards are copied as the README's "Updating the server stack" says.
 
 ### The failing tests
 
-- [ ] In `dashboards.test.js`, take 40, 41, 42 and 43 out of the panel numbers that the test "harness-usage no longer
+- [x] In `dashboards.test.js`, take 40, 41, 42 and 43 out of the panel numbers that the test "harness-usage no longer
   holds the run and read panels, and keeps its other panels" expects (R1, R6, R8)
-- [ ] There, add `counterfactuals()`, which loads `harness-counterfactuals.json`, and test that its `uid` and `title`
+- [x] There, add `counterfactuals()`, which loads `harness-counterfactuals.json`, and test that its `uid` and `title`
   are those of the approach, its `time` is `now-30d` to `now`, its `timezone` is `browser` and its `refresh` is `""`
   (R1, R5, R8)
-- [ ] Test that its panels are 40, 41, 42 and 43 in that order, each with the `gridPos` of the approach (R1, R3, R8)
-- [ ] Test that the panels without `gridPos` have the second digest of the approach (R2, R8)
-- [ ] Test that its `templating` equals that of `harness-usage`, and that every query of its panels holds
+- [x] Test that its panels are 40, 41, 42 and 43 in that order, each with the `gridPos` of the approach (R1, R3, R8)
+- [x] Test that the panels without `gridPos` have the second digest of the approach (R2, R8)
+- [x] Test that its `templating` equals that of `harness-usage`, and that every query of its panels holds
   `IN ($device)`, `IN ($harness)` and `IN ($model)` (R4, R8)
-- [ ] Replace `REST_OF_USAGE` and its test, "harness-usage is unchanged but for the queries of the scenarios of panels
+- [x] Replace `REST_OF_USAGE` and its test, "harness-usage is unchanged but for the queries of the scenarios of panels
   40, 41 and 42", by a test that all of `harness-usage.json` as loaded has the first digest of the approach, with a
   comment that says it was taken before the four panels moved (R6, R8)
-- [ ] Make `scenarioQuery` read the panel from `counterfactuals()`, so that the four tests of unit 0029 that run the
+- [x] Make `scenarioQuery` read the panel from `counterfactuals()`, so that the four tests of unit 0029 that run the
   queries of panels 40 to 42 against a database take them from the new dashboard. Their expectations do not change (R2,
   R8)
-- [ ] In `check-copy-sums.test.js`, remove the test "selection 3 is one whose panels hold rows, and the script fails
+- [x] In `check-copy-sums.test.js`, remove the test "selection 3 is one whose panels hold rows, and the script fails
   where there is none" with its helper `mostlyUnpriced`, and from "both modes run against a database, and leave it as it
   was" the part that runs `panels`, renaming it to the `scenario` mode. Remove `scratch` and the imports that nothing
   uses any more, and say in the header that the `panels` mode is not run here, since it reads the dashboard of a
@@ -98,7 +98,7 @@ once the dashboards are copied as the README's "Updating the server stack" says.
 
 ## Verification
 
-- [ ] At the commit of the failing tests, the tests that fail are those of the new file, the two of what `harness-usage`
+- [x] At the commit of the failing tests, the tests that fail are those of the new file, the two of what `harness-usage`
   holds and the four that run the queries of panels 40 to 42, and no other (R8)
 - [ ] The lines of panels 40 to 43 before the move, from `git show`, and those of the new file differ by `diff` only in
   the four `gridPos` lines, and `git diff` of `harness-usage.json` shows only removed lines and the comma of panel 30
@@ -111,7 +111,7 @@ once the dashboards are copied as the README's "Updating the server stack" says.
 ## Commit Points
 
 - [x] `feature-0031 Write the plan`: this plan and its log entry
-- [ ] `feature-0031 Test the dashboard for counterfactuals`: the changes of both test files, with the start of the work
+- [x] `feature-0031 Test the dashboard for counterfactuals`: the changes of both test files, with the start of the work
   in the record
 - [ ] `feature-0031 Move the counterfactual panels to a dashboard of their own`: the two dashboards, after which the
   whole suite passes
