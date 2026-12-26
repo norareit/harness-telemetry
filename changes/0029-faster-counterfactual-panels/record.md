@@ -58,5 +58,13 @@ supersedes:
   `.reviews/0029-faster-counterfactual-panels/spec-review-2026-12-26T145731Z-openai-gpt-6.3-astra.md`. Could not
   independently verify the live counts.
 - 2026-12-26T14:58:33Z [human] approved the spec. The status is `approved`
+- 2026-12-26T15:11:29Z [Claude Code, anthropic/claude-opus-5-6] as the planner, wrote `plan.md`. The sums are a table
+  `usage_scenario_hour`, kept by triggers that add and subtract what a statement changed, and filled by migration 008.
+  Tried in a throwaway Postgres 17.12 on made-up data above the size of the server's: the three panels returned equal
+  rows in 0.04 seconds and less, and a new scenario for 169,638 events took 5.3 seconds against 3.6 without the sums,
+  its slowest batch 35 ms. Two kinds of statement by hand cannot be kept right and are refused with an error, so that
+  nothing of them is stored: a single statement that changes or deletes events and also writes scenario rows, and a
+  write in a transaction above `READ COMMITTED`. No copy of the server's database is in the sandbox, so requirements 1,
+  2, 3, 8 and 10 were not checked on one. The status stays `approved`
 
 ## Amendments
