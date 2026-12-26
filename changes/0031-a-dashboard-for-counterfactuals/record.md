@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-12-26T22:06:24Z
 supersedes:
 ---
@@ -77,5 +77,6 @@ supersedes:
   `.reviews/0031-a-dashboard-for-counterfactuals/merged-2026-12-26T222026Z-anthropic-claude-sonnet-5-6.md`, of the
   source reviews `review-2026-12-26T222002Z-openai-gpt-6.2-sol.md` and
   `review-2026-12-26T221953Z-openai-gpt-6.3-astra.md`. None was left out
+- 2026-12-26T22:21:40Z [human] set the unit to implemented, on the review at `aa6659e`. The status is `implemented`
 
 ## Amendments
