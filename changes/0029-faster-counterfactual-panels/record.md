@@ -188,5 +188,11 @@ supersedes:
   `.reviews/0029-faster-counterfactual-panels/review-2026-12-26T214251Z-openai-gpt-6.3-astra.md`. All 822 tests passed
   and the five failures at `5cc5db6` reproduced. Could not independently repeat the server-copy measurements or the
   original synthetic benchmark.
+- 2026-12-26T21:43:54Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at
+  `b4bcb58bd2e97dabc625b2f15355712689c9d926` for merging as a delta review from
+  `e9d6ef7acc92b7cf965442dac0044495654205b8`. Returned `P1` and `P4`. The findings are in
+  `.reviews/0029-faster-counterfactual-panels/review-2026-12-26T214327Z-openai-gpt-6.2-sol.md`. All 822 tests and the
+  change check passed. Did not independently rerun the documented server-copy checks or verify a restore from a dump
+  made after migration 008.
 
 ## Amendments
