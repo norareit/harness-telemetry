@@ -45,5 +45,9 @@ supersedes:
   `a67f71501b2f03cd726b530f8f9285efbfa85613` for merging as a full review. Returned no findings. The findings are in
   `.reviews/0031-a-dashboard-for-counterfactuals/review-2026-12-26T221751Z-openai-gpt-6.2-sol.md`. Did not verify
   provisioning or behavior in a running Grafana.
+- 2026-12-26T22:18:09Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `a67f715` for merging as a
+  full review. Returned `C1`. The findings are in
+  `.reviews/0031-a-dashboard-for-counterfactuals/review-2026-12-26T221742Z-openai-gpt-6.3-astra.md`. Did not verify
+  provisioning, rendering, selector state or refresh in a running Grafana.
 
 ## Amendments
