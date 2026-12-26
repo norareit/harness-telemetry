@@ -1248,8 +1248,7 @@ without the migration too, but its `doctor` and `harness-usage units` fail there
 
 `008-store-scenario-sums.sql` adds the table `usage_scenario_hour`, its index, the functions and triggers that keep it,
 and sums the events and scenario rows stored before. The panels "Counterfactual cost over time", "What the local model
-is
-saving" and "Cheapest alternative per project" of `harness-usage` read it. The migration removes nothing, changes no
+is saving" and "Cheapest alternative per project" of `harness-usage` read it. The migration removes nothing, changes no
 stored event or scenario row, and no device is updated or reads or ships anything again for it. It goes on the server
 alone, after [migration 007](#migration-007-the-stored-attribution) and before the changed dashboard is copied there.
 Syncs wait while it runs, and dashboards can read. A sync that waits longer than its statement timeout fails and ships
