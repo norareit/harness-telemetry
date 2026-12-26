@@ -261,7 +261,7 @@ The test creates the two views of that file under other names, beside the new on
   requirements 1 and 2. Where no copy is at hand, as in the sandbox, record that in `record.md`, and the check is the
   human's. A time over its bound or a result that differs is a defect of this unit and not of the bound (R1, R2, R3,
   R11)
-- [ ] `docker compose config` in `server/` shows the `command` with and without the two variables, and
+- [x] `docker compose config` in `server/` shows the `command` with and without the two variables, and
   `SHOW shared_buffers` and `SHOW work_mem` give the values in a throwaway container. Where Docker is not available,
   record that, and the check is the human's (R12)
 - [x] Nothing is applied to the server or the live installation

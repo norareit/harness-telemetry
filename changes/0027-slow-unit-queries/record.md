@@ -192,5 +192,26 @@ supersedes:
   8 on real data. It does not hold the times of requirements 1 and 2, which ask for the server or a machine no faster:
   the query of the command took 47 s on the server on 2026-12-24 and 14.6 s here, on somewhat more data, so the server
   is some three times slower. `S1` stays open for the human to decide. The live installation was not touched
+- 2026-12-26T14:14:40Z [Claude Code, anthropic/claude-fable-5-2] at the request of the human, ran `check-copy.mjs` for
+  `S1` on the server, rpi5: a throwaway container of Postgres 17 beside the live one, with 256 MB and 16 MB, a memory
+  limit of 1.5 GB and Docker's 64 MB of `/dev/shm`, with the server's dump of 2026-12-26, 161,667 events, 4,766 labels
+  and 2,880,282 scenario rows, `master` at `faed2f8` before and `c048143` after. The script ran on the desktop client
+  through an SSH tunnel, so the work of Postgres was the server's and the start of the command the client's. `diff -r`
+  found the 14 results equal, also after a second application of migration 007, which took 19.4 s the first time and 5.4
+  s the second, without an error. Seconds before: command since 2026-12-01 58.75, since the day before the copy 31.67;
+  selectors of project 0.18, role 0.00, cost 0.25, unit 2.42; with the list price panels 1 to 4 2.76, 2.51, 4.82 and
+  1.26; with a scenario 7.70, 2.17, 4.75 and 2.79. Seconds after, in the first run after the migration: command 7.98 and
+  0.79; selectors 0.07, 0.00, 0.00 and 0.37; with the list price 0.53, 0.03, 0.05 and 0.18; with a scenario 3.01, 0.03,
+  0.05 and 0.78. In a second run panel 1 with a scenario took 2.16, and in three later runs, with the table of scenarios
+  in the cache, 1.12 to 1.14, the command 3.52 to 3.59 and 0.60, and panel 4 with a scenario 0.63 to 0.66. So
+  requirement 3 holds, requirement 1 holds in every run, and requirement 2 holds but for panel 1 with a scenario, which
+  is over its 2 seconds, at 3.01 and 2.16, until the rows of the scenario are in the cache: its plan reads all 161,667
+  rows of the one scenario from 59,206 blocks of the table, which is most of the table. `S1` stays open for the human to
+  decide. No parallel query failed on `/dev/shm`. The copy was removed, and the live installation was not touched
+- 2026-12-26T14:14:41Z [Claude Code, anthropic/claude-fable-5-2] at the request of the human, checked the memory
+  settings of requirement 12 on the desktop client, in a throwaway Compose project of the stack of `c048143`: with both
+  variables `docker compose config` shows the `command` with both settings, and `SHOW shared_buffers` and
+  `SHOW work_mem` give 256MB and 16MB; with neither the `command` is `postgres` alone and they give 128MB and 4MB; with
+  `POSTGRES_WORK_MEM` alone the `command` holds that one setting. Ticked the task in `plan.md`
 
 ## Amendments
