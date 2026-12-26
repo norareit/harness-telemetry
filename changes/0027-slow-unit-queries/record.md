@@ -222,5 +222,10 @@ supersedes:
 - 2026-12-26T14:16:42Z [Claude Code, anthropic/claude-fable-5-2] ticked the task of the check against a copy in
   `plan.md`: it was run on the server, as the entry above this run of corrections records, and its times are within the
   bounds of requirements 1 and 2 as requirement 2 now reads
+- 2026-12-26T14:19:54Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at
+  `20a2c0d4bb7ede7dbc9cad69ff9d38f826f02f86` as a delta review from `9d064165c5aad3871917999a46b3c7c84fb61be2`. Returned
+  no findings. Blocking findings: none. The review is in
+  `.reviews/0027-slow-unit-queries/review-2026-12-26T141930Z-openai-gpt-6.3-astra.md`. All 794 tests passed. Could not
+  independently verify the dump restore, server timings, output comparisons or Docker Compose checks.
 
 ## Amendments
