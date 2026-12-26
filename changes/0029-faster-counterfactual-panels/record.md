@@ -80,5 +80,14 @@ supersedes:
   slowest batch 13 ms, and 3.8 s after, slowest 19 ms. Migration 008 took 5.3 to 5.7 s. Started during such a scenario
   sync it left the sums equal to the join, and the slowest batch waited 5.6 s. An upsert of 500 events took 11 ms
   unchanged and 54 ms with a changed cost, not compared with the form before
+- 2026-12-26T15:21:08Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, built the plan. At `af72c4b`, the
+  commit of the failing tests, `npm test` in `agent/` reported 812 tests, 797 passing and 15 failing, all tests of new
+  behavior, and the comparisons of the panels with their old queries passed. On the tree of the README's last wrap,
+  `npm test` reported 817 passing and none failing, and `npm run check-changes` passed. No copy of the server's database
+  is in the sandbox, so requirements 1, 2, 3, 8 and 10 are not checked on one: that task of `plan.md` stays open and is
+  the human's. Restoring a dump made after migration 008 was not tried, for want of `pg_dump`. A `WITH` whose event
+  insert has `ON CONFLICT DO UPDATE` and which writes scenario rows is refused too, also where nothing conflicts, since
+  Postgres fires the update triggers for it. The agent sends no such statement. Nothing was applied to the server or the
+  live installation. The status stays `in-progress`
 
 ## Amendments

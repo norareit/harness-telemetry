@@ -234,9 +234,9 @@ modes:
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes, and leaves no process and no temporary directory behind. `npm run check-changes`
+- [x] `npm test` in `agent/` passes, and leaves no process and no temporary directory behind. `npm run check-changes`
   passes (R14)
-- [ ] At the commit of the failing tests, only tests of new behavior fail, and the comparisons of the panels with their
+- [x] At the commit of the failing tests, only tests of new behavior fail, and the comparisons of the panels with their
   old queries pass there (R3)
 - [x] `check-copy.mjs` on made-up data of the size of the copy: the results of `panels` are equal, `scenario` stays
   under 30 seconds for each statement, and the times are in the record (R1, R2, R3, R8)
@@ -244,7 +244,7 @@ modes:
 - [ ] `check-copy.mjs` on a copy of the server's database, on the server or a machine no faster, with every time in the
   record. Where no copy is at hand, as in the sandbox, record that, and the check is the human's. A time over its bound
   or a result that differs is a defect of this unit and not of the bound (R1, R2, R3, R8, R10)
-- [ ] Nothing is applied to the server or the live installation
+- [x] Nothing is applied to the server or the live installation
 
 ## Commit Points
 
