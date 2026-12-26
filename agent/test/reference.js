@@ -15,9 +15,23 @@ export async function createReferenceViews(db) {
   }
 }
 
+// Takes a database back to the form before migration 008: the schema without what unit 0029 added.
+export async function beforeMigration008(db) {
+  await db.query(`
+    DROP TRIGGER IF EXISTS usage_scenario_lock ON usage_scenario;
+    DROP TRIGGER IF EXISTS usage_event_delete_lock ON usage_event;
+    DROP FUNCTION IF EXISTS usage_scenario_hour_of_scenarios(), usage_scenario_hour_of_events(),
+      usage_event_delete_scenarios(), usage_scenario_hour_truncate(), usage_scenario_hour_guard() CASCADE;
+    DROP FUNCTION IF EXISTS usage_scenario_hour_add(usage_scenario_hour[]);
+    DROP FUNCTION IF EXISTS usage_scenario_hour_part(integer, usage_event, usage_scenario);
+    DROP TABLE IF EXISTS usage_scenario_hour;`);
+}
+
 // Takes a database back to the form before migration 007: the schema without what unit 0027 added, with the views of
 // migration 006.
 export async function beforeMigration007(db) {
+  // First, since dropping `usage_attribution_lock` below would take two triggers of unit 0029 along.
+  await beforeMigration008(db);
   await db.query(`
     DROP VIEW usage_attributed_price, usage_attributed, usage_scenario_name;
     DROP FUNCTION usage_attribution_lock(), usage_event_attribute(), usage_label_attribute() CASCADE;

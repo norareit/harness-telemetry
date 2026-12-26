@@ -110,6 +110,32 @@ test("the views, functions and triggers of attribution are the same text in the 
   }
 });
 
+test("the table, index, functions and triggers of the sums are the same text in the schema and in migration 008", () => {
+  const sql = readFileSync(join(PG, "migrations", "008-store-scenario-sums.sql"), "utf8");
+  const functions = [
+    "usage_scenario_hour_part", "usage_scenario_hour_add", "usage_scenario_hour_of_scenarios",
+    "usage_scenario_hour_of_events", "usage_event_delete_scenarios", "usage_scenario_hour_truncate",
+    "usage_scenario_hour_guard",
+  ];
+  const triggers = [
+    "usage_scenario_lock", "usage_event_delete_lock", "usage_event_delete_scenarios", "usage_scenario_hour_insert",
+    "usage_scenario_hour_update", "usage_scenario_hour_delete", "usage_scenario_hour_event",
+    "usage_scenario_hour_truncate", "usage_event_guard_before", "usage_event_guard_after",
+    "usage_scenario_guard_before", "usage_scenario_guard_after",
+  ];
+  const definitions = [
+    /CREATE TABLE IF NOT EXISTS usage_scenario_hour \([\s\S]*?\n\);\n/,
+    /CREATE UNIQUE INDEX IF NOT EXISTS usage_scenario_hour_key[\s\S]*?;\n/,
+    ...functions.map((name) => new RegExp(`CREATE OR REPLACE FUNCTION ${name}\\([\\s\\S]*?\\n\\$\\$;\\n`)),
+    ...triggers.map((name) => new RegExp(`CREATE OR REPLACE TRIGGER ${name}\\n[\\s\\S]*?;\\n`)),
+  ];
+  for (const definition of definitions) {
+    const fresh = schema.match(definition)?.[0];
+    assert.ok(fresh, `01-schema.sql lacks ${definition.source}`);
+    assert.equal(sql.match(definition)?.[0], fresh, definition.source);
+  }
+});
+
 test("migration 006 adds the home of an event", () => {
   assert.match(migration006(), /ALTER TABLE usage_event ADD COLUMN IF NOT EXISTS home\s+text/);
 });

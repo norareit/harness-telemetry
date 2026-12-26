@@ -5,7 +5,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { ccSession, ccTurn, inProcessArea, traceLine, writeTrace } from "./helpers.js";
 import { form, migration, throwawayPostgres, waits } from "./postgres.js";
-import { COMPUTED, STORED, beforeMigration007, createReferenceViews, referenceSet } from "./reference.js";
+import { COMPUTED, STORED, beforeMigration007, beforeMigration008, createReferenceViews, referenceSet } from "./reference.js";
 
 const area = inProcessArea();
 after(area.cleanup);
@@ -179,7 +179,10 @@ const read = {
 };
 
 test("migration 007 attributes what was stored before it, can be run again and changes nothing stored", async () => {
-  const fresh = await form(await postgres.database());
+  // The form that migration 007 gives has nothing of unit 0029.
+  const reference = await postgres.database();
+  await beforeMigration008(reference);
+  const fresh = await form(reference);
   const db = await postgres.database();
   await beforeMigration007(db);
   await createReferenceViews(db);

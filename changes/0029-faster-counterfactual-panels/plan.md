@@ -142,46 +142,46 @@ modes:
 
 - [x] First, move `waits` and `form` from `stored-attribution.test.js` to `postgres.js`, since `scenario-sums.test.js`
   needs both (R14)
-- [ ] In `reference.js`, write `beforeMigration008(db)`, which drops the triggers, functions and table of this unit with
+- [x] In `reference.js`, write `beforeMigration008(db)`, which drops the triggers, functions and table of this unit with
   `IF EXISTS`, and call it first in `beforeMigration007`, whose `DROP FUNCTION usage_attribution_lock() ... CASCADE`
   would otherwise take two triggers of this unit along. In `stored-attribution.test.js`, compare the form after 007 with
   that of a fresh database after `beforeMigration008` (R9, R14)
-- [ ] In `scenario-sums.test.js`, write `assertSumsEqualJoin(db)`. It compares every row of `usage_scenario_hour` with a
+- [x] In `scenario-sums.test.js`, write `assertSumsEqualJoin(db)`. It compares every row of `usage_scenario_hour` with a
   join and grouping written out in the test, without the functions of the schema, and is called after each statement
   below. The set of events has two devices, two harnesses, a `NULL` model, a `NULL` project, each `billing`, two events
   in one hour and one at an exact hour, with scenario rows of two cache models and some with `priced_by` as `none` (R5,
   R14)
-- [ ] Through `PostgresSink`, test new events with their scenario rows, both upserted again unchanged, an event upserted
+- [x] Through `PostgresSink`, test new events with their scenario rows, both upserted again unchanged, an event upserted
   with another device, model, project, billing, cost, tokens and time, each on its own, a scenario row upserted with
   another cost, cache model and `priced_by`, to `none` and back, and a scenario added later for all events (R5, R6, R14)
-- [ ] By statements entered by hand, test the `DELETE` of the README's "Changing the dashboard models", the delete of
+- [x] By statements entered by hand, test the `DELETE` of the README's "Changing the dashboard models", the delete of
   one event and of several, a scenario that is renamed, a project that is renamed on many events, a label that
   attributes events, and `TRUNCATE usage_event CASCADE`. After the last rows of a sum are gone, its row is gone (R5, R6,
   R14)
-- [ ] Test that a `WITH` that deletes scenario rows and their events in one statement, one that updates both, and an
+- [x] Test that a `WITH` that deletes scenario rows and their events in one statement, one that updates both, and an
   update at `REPEATABLE READ` are refused with an error that names the reason, leave the sums equal to the join, and
   that the next statement of the same connection succeeds. A `WITH` that inserts an event and its scenario row is stored
   (R5, R6, R14)
-- [ ] Test two connections: one changes the model of an event in an open transaction while the other stores a scenario
+- [x] Test two connections: one changes the model of an event in an open transaction while the other stores a scenario
   row for it, then the reverse. The second waits, and the sums equal the join. Two sinks that ship several batches of
   two devices in parallel leave the same rows of `usage_scenario_hour` as one after the other (R7, R14)
-- [ ] Test the migration on a database taken back by `beforeMigration008`, with events, scenario rows, reads and labels
+- [x] Test the migration on a database taken back by `beforeMigration008`, with events, scenario rows, reads and labels
   stored: after each of two runs the sums equal the join, every stored column of the four tables is unchanged, and the
   columns, indexes, triggers and functions equal those of a fresh database. After the triggers are disabled, a row is
   changed and they are enabled again, a further run repairs the sums (R9, R14)
-- [ ] Test a sync during the migration: a connection holds the migration's lock in an open transaction, a batch of
+- [x] Test a sync during the migration: a connection holds the migration's lock in an open transaction, a batch of
   scenario rows and a batch of events wait, and after the migration has committed on that connection the sums equal the
   join (R10, R14)
-- [ ] Test that no function or trigger this unit adds names a `rate_` column, and that costs and `priced_at` are
+- [x] Test that no function or trigger this unit adds names a `rate_` column, and that costs and `priced_at` are
   unchanged after the statements above that do not set them (R11)
-- [ ] In `schema-parity.test.js`, compare the text of the table, its index, the functions and the triggers of this unit
+- [x] In `schema-parity.test.js`, compare the text of the table, its index, the functions and the triggers of this unit
   in the schema with migration 008 (R9)
-- [ ] In `dashboards.test.js`, keep the three old queries, and compare the rows, the columns and their types with those
+- [x] In `dashboards.test.js`, keep the three old queries, and compare the rows, the columns and their types with those
   of the dashboard's queries. Use the five selections of requirement 3, with usage on 2026-10-25 for the change of the
   clock, and also a range within one hour, one whose ends fall on the hour, an event exactly at each end, and a session
   in the time zone `Asia/Kolkata`. Compare without regard to the order of tied rows. For panel 40 assert that the first
   bucket carries the start in whole seconds (R3, R4)
-- [ ] There too, assert with `EXPLAIN (ANALYZE, FORMAT JSON)` and `enable_seqscan` off that panels 41 and 42 read
+- [x] There too, assert with `EXPLAIN (ANALYZE, FORMAT JSON)` and `enable_seqscan` off that panels 41 and 42 read
   neither `usage_event` nor `usage_scenario`, and that panel 40 reads from `usage_event` as many rows as the cut hours
   hold. Assert that query A and every other panel equal what they were, by a hash of the dashboard without the three
   `rawSql` (R2, R12)
@@ -203,7 +203,7 @@ modes:
 
 ### The check against a copy
 
-- [ ] Write `check-copy-query.mjs`, without side effects: the arguments, which refuse a DSN whose host is not
+- [x] Write `check-copy-query.mjs`, without side effects: the arguments, which refuse a DSN whose host is not
   `localhost` or `127.0.0.1` or that has a `host` parameter, the five selections from the newest event, and the filling
   of the macros and variables of `harness-usage` in one pass. It imports `quoted` from the module of unit 0027.
   `dashboards.test.js` fills with it, so write it with the failing tests (R3)
@@ -250,7 +250,7 @@ modes:
 
 - [x] `feature-0029 Write the plan`: this plan and its log entry
 - [x] `feature-0029 Share the Postgres test helpers`: the move of `waits` and `form`, with the start of the work
-- [ ] `feature-0029 Test the sums of the scenarios`: the failing tests, with `check-copy-query.mjs`
+- [x] `feature-0029 Test the sums of the scenarios`: the failing tests, with `check-copy-query.mjs`
 - [ ] `feature-0029 Store the sums of the scenarios`: the schema, the migration and the three panels
 - [ ] `feature-0029 Add the check against a copy`: `check-copy.mjs` and its test
 - [ ] `feature-0029 Document the sums of the scenarios`: `README.md`

@@ -9,6 +9,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { filled } from "../../changes/0027-slow-unit-queries/check-copy-query.mjs";
+import * as copy from "../../changes/0029-faster-counterfactual-panels/check-copy-query.mjs";
 import { throwawayPostgres } from "./postgres.js";
 import { createReferenceViews, referenceSet } from "./reference.js";
 
@@ -342,4 +343,154 @@ test("harness-units: every selector and panel runs, and panel 1 gives what it ga
       for (const id of [2, 3, 4]) await db.query(sent(sqlOf(dashboard, id), variables));
     }
   }
+});
+
+// The counterfactual panels on the sums (unit 0029)
+
+const JOIN = `FROM usage_event e
+  JOIN usage_scenario s ON s.harness = e.harness AND s.session_id = e.session_id AND s.message_id = e.message_id`;
+const FILTERS = "e.device IN ($device) AND e.harness IN ($harness) AND COALESCE(e.model, '(unknown)') IN ($model)";
+
+// The queries of panels 40 (its scenarios), 41 and 42 as they were before the sums.
+const BEFORE = {
+  40: `SELECT GREATEST(date_trunc(CASE WHEN $__unixEpochTo() - $__unixEpochFrom() <= 86400 THEN 'hour' ELSE 'day' END,
+      e.ts, 'Europe/Brussels'), to_timestamp($__unixEpochFrom())) AS time,
+      s.scenario || ' [' || s.cache_model || ']' AS metric, SUM(s.cost_usd) AS value
+    ${JOIN}
+    WHERE $__timeFilter(e.ts) AND s.priced_by <> 'none' AND ${FILTERS}
+    GROUP BY 1, 2 ORDER BY 1`,
+  41: `SELECT s.scenario, s.cache_model, e.device, count(*) AS responses,
+      sum(e.input_tokens + e.output_tokens + e.reasoning_tokens) AS tokens, sum(s.cost_usd) AS would_have_cost_usd
+    ${JOIN}
+    WHERE e.billing = 'local' AND s.priced_by <> 'none' AND ${FILTERS}
+    GROUP BY 1, 2, 3
+    ORDER BY would_have_cost_usd ASC`,
+  42: `SELECT DISTINCT ON (project) regexp_replace(project, '^.*/', '') AS project, scenario, cache_model,
+      actual_cost_usd, scenario_cost_usd, delta_usd
+    FROM (
+      SELECT COALESCE(e.project, '(unknown)') AS project, s.scenario, s.cache_model, sum(e.cost_usd) AS actual_cost_usd,
+        sum(s.cost_usd) AS scenario_cost_usd, sum(s.cost_usd) - sum(e.cost_usd) AS delta_usd
+      ${JOIN}
+      WHERE s.priced_by <> 'none' AND ${FILTERS}
+      GROUP BY 1, 2, 3
+    ) p
+    ORDER BY project, scenario_cost_usd ASC`,
+};
+// What each panel orders its rows by.
+const ORDERED_BY = { 40: "time", 41: "would_have_cost_usd", 42: "project" };
+
+const scenarioQuery = (id) => queries(panel(usage, id)).at(-1);
+
+// An event every 17 minutes over the two months that hold the change of the clock of 2026-10-25, each with two
+// scenario rows, some of them without a price.
+const SPREAD = `
+  INSERT INTO usage_event (harness, device, session_id, message_id, ts, model, project, billing, cost_usd,
+    input_tokens, output_tokens, reasoning_tokens)
+  SELECT (ARRAY['claude-code', 'codex'])[1 + n % 2], (ARRAY['d1', 'd2'])[1 + n / 3 % 2], 's' || n / 100, 'm' || n,
+    timestamptz '2026-10-20T00:00:00.250Z' + n * interval '17 minutes',
+    (ARRAY['m1', 'm2', NULL])[1 + n % 3], (ARRAY['/x/alpha', '/x/beta', NULL])[1 + n / 7 % 3],
+    (ARRAY['local', 'api', 'free'])[1 + n / 5 % 3], n % 97 * 0.000113, n, n % 11, n % 5
+  FROM generate_series(0, 5200) n;
+  INSERT INTO usage_scenario (harness, session_id, message_id, scenario, cost_usd, cache_model, priced_by)
+  SELECT harness, session_id, message_id, scenario,
+    input_tokens % 89 * factor * 0.000101, named.cache_model, CASE WHEN input_tokens % 13 = 0 THEN 'none' ELSE 'table' END
+  FROM usage_event
+  CROSS JOIN (VALUES ('p/one', 'full', 1), ('p/two', 'read-only', 3)) AS named (scenario, cache_model, factor);
+  ANALYZE;`;
+
+const EVERY = {
+  devices: ["d1", "d2"], harnesses: ["claude-code", "codex"], models: ["m1", "m2", "(unknown)"],
+};
+
+async function spread() {
+  const db = await postgres.database();
+  await db.query(SPREAD);
+  return db;
+}
+
+async function selected(db) {
+  const [{ newest }] = await db.query("SELECT max(ts) AS newest FROM usage_event");
+  const clockChange = { from: "2026-10-23T22:30:00.000Z", to: "2026-10-26T21:30:00.000Z" };
+  return copy.selections({ newest, all: EVERY, one: { device: "d1", harness: "codex", model: "m2" }, clockChange });
+}
+
+const range = (name, from, to) => ({ name, from, to, ...EVERY });
+
+async function assertAsBefore(client, selection) {
+  for (const id of [40, 41, 42]) {
+    const run = async (sql) => {
+      const { fields, rows } = await client.query(copy.filled(sql, selection));
+      return {
+        columns: fields.map((field) => [field.name, field.dataTypeID]),
+        order: rows.map((row) => String(row[ORDERED_BY[id]])),
+        rows: rows.map((row) => JSON.stringify(row)).sort(),
+      };
+    };
+    const before = await run(BEFORE[id]);
+    assert.ok(before.rows.length > 0, `panel ${id}, ${selection.name}: nothing to compare`);
+    assert.deepEqual(await run(scenarioQuery(id)), before, `panel ${id}, ${selection.name}`);
+  }
+}
+
+test("panels 40, 41 and 42 give what they gave over the join", async () => {
+  const db = await spread();
+  const client = await db.connect();
+  const [first, last] = (await db.query("SELECT ts FROM usage_event WHERE message_id IN ('m3000', 'm3200') ORDER BY ts"))
+    .map((row) => row.ts.toISOString());
+  const ranges = [
+    ...await selected(db),
+    range("within one hour", "2026-11-05T10:01:00.000Z", "2026-11-05T10:59:00.000Z"),
+    range("on the hour", "2026-11-05T10:00:00.000Z", "2026-11-08T10:00:00.000Z"),
+    range("an event at each end", first, last),
+  ];
+  for (const selection of ranges) await assertAsBefore(client, selection);
+  await client.query("SET TIME ZONE 'Asia/Kolkata'");
+  for (const selection of ranges) await assertAsBefore(client, selection);
+});
+
+test("panel 40 gives its first bucket the start of the range in whole seconds", async () => {
+  const db = await spread();
+  for (const hours of [20, 80]) {
+    const from = "2026-11-05T10:05:00.750Z";
+    const to = new Date(Date.parse(from) + hours * 3600000).toISOString();
+    const [first] = await db.query(copy.filled(scenarioQuery(40), range("", from, to)));
+    assert.equal(first.time.toISOString(), "2026-11-05T10:05:00.000Z", `${hours} hours`);
+  }
+});
+
+const nodesOf = (node) => [node, ...(node.Plans ?? []).flatMap(nodesOf)];
+
+test("panels 41 and 42 read no events or scenario rows, and panel 40 only those of the hours its ends cut", async () => {
+  const db = await spread();
+  const client = await db.connect();
+  await client.query("SET enable_seqscan = off");
+  const nodes = async (id, selection) => {
+    const sql = `EXPLAIN (ANALYZE, FORMAT JSON) ${copy.filled(scenarioQuery(id), selection)}`;
+    const [{ "QUERY PLAN": [{ Plan }] }] = (await client.query(sql)).rows;
+    return nodesOf(Plan);
+  };
+  const read = (list, table) => list.filter((node) => node["Relation Name"] === table)
+    .reduce((sum, node) => sum + node["Actual Rows"] * node["Actual Loops"], 0);
+  const relations = (list) => list.map((node) => node["Relation Name"]).filter(Boolean);
+  const selection = range("cut", "2026-11-05T10:20:00.000Z", "2026-11-20T15:40:00.000Z");
+
+  for (const id of [41, 42]) {
+    assert.deepEqual([...new Set(relations(await nodes(id, selection)))], ["usage_scenario_hour"], `panel ${id}`);
+  }
+  const [{ cut }] = await db.query(`SELECT count(*)::int AS cut FROM usage_event
+    WHERE (ts >= '2026-11-05T10:20:00Z' AND ts < '2026-11-05T11:00:00Z')
+       OR (ts >= '2026-11-20T15:00:00Z' AND ts <= '2026-11-20T15:40:00Z')`);
+  assert.ok(cut > 0, "the cut hours hold nothing");
+  const plan = await nodes(40, selection);
+  assert.equal(read(plan, "usage_event"), cut);
+  assert.ok(read(plan, "usage_scenario") <= 2 * cut, `${read(plan, "usage_scenario")} scenario rows`);
+});
+
+// The dashboard without the three queries of unit 0029, as it was before that unit.
+const REST_OF_USAGE = "9e3f763782843f8547e87e73ffee42a651e5df5e5b796dc97d84f8b6079ef5bc";
+
+test("harness-usage is unchanged but for the queries of the scenarios of panels 40, 41 and 42", () => {
+  const rest = load("harness-usage.json");
+  for (const id of [40, 41, 42]) delete panel(rest, id).targets.at(-1).rawSql;
+  assert.equal(createHash("sha256").update(JSON.stringify(rest)).digest("hex"), REST_OF_USAGE);
 });
