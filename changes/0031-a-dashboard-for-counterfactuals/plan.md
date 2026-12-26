@@ -106,7 +106,7 @@ once the dashboards are copied as the README's "Updating the server stack" says.
 - [x] `npm test` in `agent/` passes with no test skipped (R8)
 - [x] `grep -n "harness-usage\|dashboard" README.md` shows no place left that puts one of the four panels on
   `harness-usage` (R7)
-- [ ] `npm run check-changes` passes, and `git diff` of the directory of unit 0029 shows only the amendment (R8)
+- [x] `npm run check-changes` passes, and `git diff` of the directory of unit 0029 shows only the amendment (R8)
 
 ## Commit Points
 

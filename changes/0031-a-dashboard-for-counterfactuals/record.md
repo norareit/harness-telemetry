@@ -35,5 +35,11 @@ supersedes:
   `approved`
 - 2026-12-26T22:14:44Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-26T22:16:18Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, built the plan in `a0c24c5`,
+  `404b43e` and `e659a4c`. At `a0c24c5`, without the move, 10 of 826 tests failed: the 4 of the new file, the 2 of what
+  `harness-usage` holds and the 4 that run the queries of panels 40 to 42. At `e659a4c` `npm test` in `agent/` passes
+  with 826 tests and none skipped, and `npm run check-changes` passes. The lines of the four panels differ from those at
+  `404b43e~1` only in the four `gridPos` lines, and the diff of `harness-usage.json` adds no line but the closing brace
+  of panel 30. Did not load either dashboard in a running Grafana. The status stays `in-progress`
 
 ## Amendments
