@@ -114,6 +114,19 @@ faster, with the memory settings of the example of the site's configuration, 256
   them. That is so before this unit and stays, as unit 0027 recorded for its own requirement. Requirement 7 does not
   cover it. Requirement 5 does: the sums equal the join of the rows as they are stored in the end. Rejected: a
   requirement that one whole sync wins, since it changes how every sync writes, for a case this unit did not cause.
+* **Limitation: two kinds of statement by hand are refused.** What keeps the sums cannot keep them right in two
+  cases, and refuses the write in each, with an error that names what to do: a write of an event or a scenario row
+  in a transaction above the default isolation, read committed, and one statement that changes or deletes events and
+  also writes scenario rows, which works as two statements in one transaction. A refused statement stores nothing,
+  so requirement 5 holds. The agent makes neither kind of write, and the README's removal of a retired scenario's
+  rows is neither. Requirements 5 and 6 do not promise that such a statement is accepted. Rejected: keeping the sums
+  right in both cases, since it adds work to every write of every sync for statements only a hand makes. The human
+  decided so on finding `S4` of the review of the implementation.
+* **Limitation: a cost is a finite number.** The column of a cost accepts `NaN`, which no writer of the tool stores.
+  A sum that took in a `NaN` entered by hand shows `NaN` and stays so after the cost is corrected, until the
+  migration is applied again, which works the sums out anew. Requirement 5 does not cover a cost that is not finite.
+  Rejected: sums that survive it, since that needs more columns or a recomputation on every write. The human decided
+  so on finding `S6`.
 * **Ties stay as open as they are.** The queries of today do not order rows of equal cost, and for a project with
   several cheapest scenarios Postgres may show any of them. This unit adds no order to break a tie, since that could
   change which scenario a project shows today. Requirement 3 compares accordingly.

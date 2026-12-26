@@ -148,5 +148,13 @@ supersedes:
   `S7`. `npm test` in `agent/` reported 822 passing and none failing on `3985892`. `S7` stays open for the human's check
   on a copy, and `S4` and `S6` wait for the human's decision. Nothing was applied to the server or the live
   installation. The status stays `in-progress`
+- 2026-12-26T18:23:10Z [human] decided the proposed decline of `S4`: declined
+- 2026-12-26T18:23:10Z [human] decided the proposed decline of `S6`: declined
+- 2026-12-26T18:23:21Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, added two limitations to the
+  decisions of the spec, as the human decided when declining `S4` and `S6`: a write by hand above read committed, and
+  one statement that changes or deletes events and also writes scenario rows, are refused with an error that names the
+  remedy, and requirements 5 and 6 do not promise that they are accepted; and a cost is a finite number, so that
+  requirement 5 does not cover a `NaN` entered by hand, which applying the migration again repairs. No requirement
+  changes. The spec has 3,567 words, against 3,328
 
 ## Amendments
