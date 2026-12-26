@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: cancelled
 timestamp: 2026-12-24T14:51:00Z
 supersedes:
 ---
@@ -16,5 +16,9 @@ supersedes:
 - 2026-12-24T14:58:08Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` in full
   at `d7df5d90c864e9693c3ce991dea28ae0173506cb`. Returned `F1`, `F2`, `F3`, `F4` and `F5` in
   `.reviews/0030-postgres-in-the-sandbox/spec-review-2026-12-24T145737Z-openai-gpt-6.3-astra.md`.
+- 2026-12-26T14:05:54Z [human] cancelled the unit: Unit 0027 made it moot: its tests start a real Postgres 17 of their
+  own, from a development dependency of the agent, in the sandbox and on a host alike, so the image of the sandbox needs
+  no PostgreSQL. The human decided the cancellation on 2026-12-26. The unit `0027-slow-unit-queries` did the work or
+  made it moot. The status is `cancelled`
 
 ## Amendments
