@@ -72,5 +72,10 @@ supersedes:
   delta review from `a67f715`. Returned no findings. The findings are in
   `.reviews/0031-a-dashboard-for-counterfactuals/review-2026-12-26T221953Z-openai-gpt-6.3-astra.md`. Did not verify the
   dashboards in a running Grafana.
+- 2026-12-26T22:20:26Z [Claude Code, anthropic/claude-sonnet-5-6] as the review-merger, merged the reviews of the unit
+  at `aa6659e` into one. Returned no open findings, and `C1` is corrected. Blocking findings: none. The merged review is
+  `.reviews/0031-a-dashboard-for-counterfactuals/merged-2026-12-26T222026Z-anthropic-claude-sonnet-5-6.md`, of the
+  source reviews `review-2026-12-26T222002Z-openai-gpt-6.2-sol.md` and
+  `review-2026-12-26T221953Z-openai-gpt-6.3-astra.md`. None was left out
 
 ## Amendments
