@@ -199,5 +199,19 @@ supersedes:
   `.reviews/0029-faster-counterfactual-panels/merged-2026-12-26T214420Z-anthropic-claude-sonnet-5-6.md`, of the source
   reviews `review-2026-12-26T214251Z-openai-gpt-6.3-astra.md` and `review-2026-12-26T214327Z-openai-gpt-6.2-sol.md`.
   None was left out
+- 2026-12-26T21:45:19Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, accepted `S8`, `P1`, `P4` and `C5`
+  of the merged review of `b4bcb58`, as accepted by the definition of the orchestrator. `S8` stays open: the sentence is
+  in `spec.md`, which the implementer does not change. It says that a write of an event above read committed is refused,
+  while only a change or deletion of an event is, as the README says, and a plain insert is stored. The correction is
+  the specifier's
+- 2026-12-26T21:45:19Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `C5`: at
+  `e2afaf8`, without the fix, the test of the count in `check-copy-sums.test.js` failed, since `check-copy-query.mjs`
+  had no `rowsRead`
+- 2026-12-26T21:45:19Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, fixed `C5`, `P1` and `P4`.
+  `npm test` in `agent/` reported 823 passing and none failing on the tree of
+  `feature-0029 Count the rows of a plan in one place`. `check-copy.mjs` was changed only in where it counts the rows of
+  a plan, after the run on the server, and its test runs both its modes. The changes to `agent/test/` come after the
+  last review of the run, so the unit needs another review before it can be `implemented`. The status stays
+  `in-progress`
 
 ## Amendments

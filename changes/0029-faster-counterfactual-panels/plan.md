@@ -31,8 +31,9 @@ Everything below is in `01-schema.sql`, after the attribution of unit 0027, and 
   `responses bigint`, `tokens numeric`, `actual_cost_usd numeric` and `scenario_cost_usd numeric`. All are `NOT NULL`
   but `model` and `project`, which are stored as the event has them. `tokens` is input, output and reasoning, as panel
   41 sums them
-* A unique index `usage_scenario_hour_key` on `(hour, scenario, device, harness, project, model, billing, cache_model)`
-  with `NULLS NOT DISTINCT`
+* An index `usage_scenario_hour_idx` on `(hour, scenario)`, not unique and not over the whole key, since a long project,
+  model and device do not fit one entry together. The lock lets one writer at a time add to the sums, which keeps one
+  row for each key
 * `hour` is `date_trunc('hour', ts, 'UTC')`, with the zone given: without it the hour would follow the time zone of the
   session
 * `usage_scenario_hour_part(sign integer, event usage_event, scenario usage_scenario)`, an SQL function, `STABLE`,
@@ -47,13 +48,14 @@ Everything below is in `01-schema.sql`, after the attribution of unit 0027, and 
   added to `usage_event` with sign 1 and the rows removed with sign -1, groups each before it makes an array of them, so
   that a large statement by hand does not hold a row per pair in memory, and gives both to `usage_scenario_hour_add` in
   one call
-* `usage_scenario_hour_of_events()`, a trigger function for each statement `AFTER UPDATE` on `usage_event`. It joins
-  `removed` to `added` on the key and to `usage_scenario`, only for events where one of `ts`, `device`, `model`,
-  `project`, `billing`, `cost_usd`, `input_tokens`, `output_tokens` and `reasoning_tokens` `IS DISTINCT FROM` what it
-  was, and counts the old event with -1 and the new one with 1. The columns are compared in the query, since a trigger
-  with transition tables takes no list of columns. An event that is only inserted has no scenario rows, and one with
-  scenario rows cannot change its key
-* The rows of a transition table are cast, as `added::usage_event`, to be passed to `usage_scenario_hour_part`
+* `usage_scenario_hour_of_events()`, a trigger function for each statement `AFTER UPDATE` on `usage_event`, with the
+  transition table `removed`. It joins each old row to the event that is stored at its key once the statement has ended,
+  and to `usage_scenario`, only for events where one of `ts`, `device`, `model`, `project`, `billing`, `cost_usd`,
+  `input_tokens`, `output_tokens` and `reasoning_tokens` `IS DISTINCT FROM` what it was, and counts the old event with
+  -1 and the stored one with 1. That event is the changed one, or another where the statement gave the changed one a new
+  key and stored an event at the old one. The columns are compared in the query, since a trigger with transition tables
+  takes no list of columns. An event that is only inserted has no scenario rows
+* The rows of a transition table are cast, as `removed::usage_event`, to be passed to `usage_scenario_hour_part`
 * `usage_event_delete_scenarios()`, a trigger `BEFORE DELETE` for each row of `usage_event`, deletes the event's
   scenario rows. The cascade of the foreign key does so only when the event is gone, and what its rows counted in can
   then no longer be read
@@ -85,7 +87,8 @@ Everything below is in `01-schema.sql`, after the attribution of unit 0027, and 
 `008-store-scenario-sums.sql`, in one transaction: `LOCK TABLE usage_scenario, usage_event IN SHARE ROW EXCLUSIVE MODE`,
 in that order, the definitions with `IF NOT EXISTS` and `OR REPLACE`, `TRUNCATE usage_scenario_hour`, and the fill from
 the join by `usage_scenario_hour_part`. After the transaction, `ANALYZE usage_scenario_hour`. The lock keeps every write
-out and lets the dashboards read. A sync that waits longer than its statement timeout fails and ships again with its
+out. A first run lets the dashboards read. A later one empties the sums, and the panels that read them wait until it
+commits. A sync that waits longer than its statement timeout fails and ships again with its
 next run.
 
 ### The panels
@@ -98,6 +101,8 @@ next run.
   events of two separate arms, each with `$__timeFilter(ts)`: `ts < first_whole`, and
   `ts >= GREATEST(first_whole, after_whole)`. For a range within one hour the first arm is the whole range and the
   others are empty. One condition with `OR` would read the index over the whole range
+* Each of the two arms reads the scenario rows of an event by a `LATERAL` subquery with `OFFSET 0`, so that the planner
+  cannot turn it into a read of the whole table
 * Its outer select keeps the expressions of `time` and `metric`, `GROUP BY 1, 2` and `ORDER BY 1`. Query A does not
   change
 * Panel 41 selects from the sums with `billing = 'local'`. `sum(responses)` is cast to `bigint`, the type that
@@ -208,7 +213,8 @@ modes:
   of the macros and variables of `harness-usage` in one pass. It imports `quoted` from the module of unit 0027.
   `dashboards.test.js` fills with it, so write it with the failing tests (R3)
 - [x] Write `check-copy.mjs` with the two modes of the approach. For selection 3 it takes the device, harness and model
-  with the most events of `billing` `local` in the 30 days, and for selection 5 the last change of the clock in
+  with the most priced scenario rows of `billing` `local` in the 30 days, and for selection 5 the last change of the
+  clock in
   Europe/Brussels with usage on that day, and says so when the copy holds none (R1, R2, R3, R8)
 - [x] Give its use in its header, with the commands of the script of unit 0027 for the copy, its memory settings and the
   worktree of the default branch: `panels` and `scenario` before, migration 008, both after, `diff -r`, 008 once more
@@ -251,6 +257,16 @@ modes:
 - [x] The suites and the check on made-up data again
 - [x] `feature-0029 Test the review findings`, `feature-0029 Fix the review findings` and
   `feature-0029 Record the review findings`
+
+### The review of `b4bcb58`
+
+`S8` asks for another wording in `spec.md`, which is the specifier's, and has no task.
+
+- [x] A failing test of the count of the rows a plan reads
+- [x] `C5`: `check-copy-query.mjs` counts the rows that a plan reads, for `check-copy.mjs` and `dashboards.test.js`
+- [x] `P1`, `P4`: make the sections above say what was built
+- [x] `feature-0029 Test the count of the rows a plan reads`, `feature-0029 Count the rows of a plan in one place` and
+  `feature-0029 Record the fixes of the second review`
 
 ## Verification
 
