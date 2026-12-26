@@ -60,6 +60,38 @@ async function connectionsGone(connectionString) {
   }
 }
 
+// Whether `statement` waits for a lock and does not finish.
+export async function waits(db, statement) {
+  let done = false;
+  statement.then(() => { done = true; }, () => { done = true; });
+  for (let attempt = 0; attempt < 300 && !done; attempt += 1) {
+    const locked = await db.query(
+      "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'");
+    if (locked.length) return true;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  return false;
+}
+
+// What a migrated database has in common with a fresh one.
+const FORM = {
+  columns: `SELECT table_name, column_name, data_type, is_nullable, column_default FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name NOT LIKE 'reference%' ORDER BY 1, 2`,
+  indexes: "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = 'public' ORDER BY 1",
+  triggers: `SELECT tgname, tgenabled, pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal ORDER BY 1`,
+  functions: `SELECT proname, pg_get_functiondef(oid) FROM pg_proc WHERE pronamespace = 'public'::regnamespace
+    ORDER BY 1`,
+  // The views unit 0027 adds or changes, and `usage_run`, whose `SELECT *` takes the columns there when it is made.
+  views: `SELECT viewname, definition FROM pg_views WHERE schemaname = 'public'
+    AND viewname IN ('usage_run', 'usage_scenario_name', 'usage_attributed', 'usage_attributed_price') ORDER BY 1`,
+};
+
+export async function form(db) {
+  const parts = {};
+  for (const [name, sql] of Object.entries(FORM)) parts[name] = await db.query(sql);
+  return parts;
+}
+
 /**
  * The server of one test file, started at its first database. `database()` gives a new one made from the schema of the
  * server stack, with its `dsn`, a `query` of a connection of its own, more connections and sinks. `stop`

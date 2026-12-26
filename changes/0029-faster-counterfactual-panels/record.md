@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: approved
+status: in-progress
 timestamp: 2026-12-24T14:38:16Z
 supersedes:
 ---
@@ -66,5 +66,10 @@ supersedes:
   nothing of them is stored: a single statement that changes or deletes events and also writes scenario rows, and a
   write in a transaction above `READ COMMITTED`. No copy of the server's database is in the sandbox, so requirements 1,
   2, 3, 8 and 10 were not checked on one. The status stays `approved`
+- 2026-12-26T15:12:55Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, began the work. The status is
+  `in-progress`
+- 2026-12-26T15:14:18Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, added a task and a commit point to
+  `plan.md`: `waits` and `form` move from `stored-attribution.test.js` to `postgres.js`, a refactoring in a commit of
+  its own, since a second test file needs them
 
 ## Amendments

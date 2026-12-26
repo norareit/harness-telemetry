@@ -140,6 +140,8 @@ modes:
 
 ### The failing tests
 
+- [x] First, move `waits` and `form` from `stored-attribution.test.js` to `postgres.js`, since `scenario-sums.test.js`
+  needs both (R14)
 - [ ] In `reference.js`, write `beforeMigration008(db)`, which drops the triggers, functions and table of this unit with
   `IF EXISTS`, and call it first in `beforeMigration007`, whose `DROP FUNCTION usage_attribution_lock() ... CASCADE`
   would otherwise take two triggers of this unit along. In `stored-attribution.test.js`, compare the form after 007 with
@@ -246,7 +248,8 @@ modes:
 
 ## Commit Points
 
-- [ ] `feature-0029 Write the plan`: this plan and its log entry
+- [x] `feature-0029 Write the plan`: this plan and its log entry
+- [x] `feature-0029 Share the Postgres test helpers`: the move of `waits` and `form`, with the start of the work
 - [ ] `feature-0029 Test the sums of the scenarios`: the failing tests, with `check-copy-query.mjs`
 - [ ] `feature-0029 Store the sums of the scenarios`: the schema, the migration and the three panels
 - [ ] `feature-0029 Add the check against a copy`: `check-copy.mjs` and its test

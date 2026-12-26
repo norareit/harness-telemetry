@@ -4,7 +4,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { ccSession, ccTurn, inProcessArea, traceLine, writeTrace } from "./helpers.js";
-import { migration, throwawayPostgres } from "./postgres.js";
+import { form, migration, throwawayPostgres, waits } from "./postgres.js";
 import { COMPUTED, STORED, beforeMigration007, createReferenceViews, referenceSet } from "./reference.js";
 
 const area = inProcessArea();
@@ -123,19 +123,6 @@ const eventValues = [between.harness, between.device, between.home, between.sess
 const labelValues = () => [labelKey(planner), planner.harness, planner.device, planner.home, planner.session_id,
   planner.ts, planner.project, planner.unit, planner.role];
 
-// Whether `statement` waits for a lock and does not finish.
-async function waits(db, statement) {
-  let done = false;
-  statement.then(() => { done = true; }, () => { done = true; });
-  for (let attempt = 0; attempt < 300 && !done; attempt += 1) {
-    const locked = await db.query(
-      "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'");
-    if (locked.length) return true;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  return false;
-}
-
 for (const [name, first, second] of [
   ["an event, then its label", () => [EVENT_INSERT, eventValues], () => [LABEL_INSERT, labelValues()]],
   ["a label, then its event", () => [LABEL_INSERT, labelValues()], () => [EVENT_INSERT, eventValues]],
@@ -190,24 +177,6 @@ const read = {
   harness: "claude-code", device: "d1", session_id: "s1", call_id: "call", run: "run", role: "implementer",
   ts: "2026-12-02T10:00:00.000Z", project: "/x/alpha", path: "a.md", whole: true, chars: 8, tokens: 2,
 };
-
-const FORM = {
-  columns: `SELECT table_name, column_name, data_type, is_nullable, column_default FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name NOT LIKE 'reference%' ORDER BY 1, 2`,
-  indexes: "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = 'public' ORDER BY 1",
-  triggers: `SELECT tgname, tgenabled, pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal ORDER BY 1`,
-  functions: `SELECT proname, pg_get_functiondef(oid) FROM pg_proc WHERE pronamespace = 'public'::regnamespace
-    ORDER BY 1`,
-  // The views this unit adds or changes, and `usage_run`, whose `SELECT *` takes the columns there when it is made.
-  views: `SELECT viewname, definition FROM pg_views WHERE schemaname = 'public'
-    AND viewname IN ('usage_run', 'usage_scenario_name', 'usage_attributed', 'usage_attributed_price') ORDER BY 1`,
-};
-
-async function form(db) {
-  const parts = {};
-  for (const [name, sql] of Object.entries(FORM)) parts[name] = await db.query(sql);
-  return parts;
-}
 
 test("migration 007 attributes what was stored before it, can be run again and changes nothing stored", async () => {
   const fresh = await form(await postgres.database());
