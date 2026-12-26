@@ -122,5 +122,31 @@ supersedes:
   scenario costs from finite rates and token counts, so only a statement entered by hand can. The affected sum then
   shows `NaN`, not a wrong figure, and applying migration 008 again after the correction repairs it. Keeping such a
   value right needs more columns or a recomputation on the path of every write
+- 2026-12-26T15:44:40Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `S1`, `S2`,
+  `S3`, `S5` and `C2`: at `5cc5db6`, without the fixes, `npm test` in `agent/` reported 822 tests and 5 failing, those
+  of these findings: the dense cut hour in `dashboards.test.js`, the long project and the replaced event in
+  `scenario-sums.test.js`, and selection 3 and the taken name in `check-copy-sums.test.js`. With the fixes, at
+  `3985892`, all 822 passed
+- 2026-12-26T15:44:40Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `P2`: at
+  `3985892`, with `cost_usd` taken out of the columns that `usage_scenario_hour_of_events` compares, uncommitted, the
+  corrected test of the upserted event failed, and the test as it was at `e9d6ef7` passed
+- 2026-12-26T15:44:40Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `P3`: at
+  `3985892`, with the two cut predicates of panel 40 made unusable for an index, uncommitted, the corrected test counted
+  2580 rows of `usage_event` where 6 were expected, and failed
+- 2026-12-26T15:44:41Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `C1`: none, no
+  test checks the length of a line
+- 2026-12-26T15:44:41Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `C3`: none, the
+  depth of nesting changes nothing a test can see
+- 2026-12-26T15:44:41Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, ran `check-copy.mjs` again on
+  made-up data as before, with the tree of `3985892`. The rows of the five selections of requirement 3 were equal. Over
+  30 days panel 40 took 0.48 s before and 0.05 s after, panel 41 0.23 s and 0.02 s, panel 42 0.56 s and 0.03 s. A new
+  scenario for every event took 3.1 s before, slowest batch 13 ms, and 3.9 s after, slowest 19 ms. Migration 008 took
+  5.4 s, and started during such a scenario sync it left the sums equal to the join, with the slowest batch at 5.3 s. An
+  upsert of 500 events with 18 scenarios each, timed apart on 170,000 events before and after migration 008, took some
+  10 ms both times when unchanged, and 10 ms before and 52 ms after with a changed cost
+- 2026-12-26T15:44:41Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, fixed the accepted findings but
+  `S7`. `npm test` in `agent/` reported 822 passing and none failing on `3985892`. `S7` stays open for the human's check
+  on a copy, and `S4` and `S6` wait for the human's decision. Nothing was applied to the server or the live
+  installation. The status stays `in-progress`
 
 ## Amendments

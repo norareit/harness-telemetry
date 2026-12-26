@@ -248,8 +248,8 @@ modes:
   that is taken, and no nesting of three loops
 - [x] `C1`, `P1`, `C4`: split the long import, say that a later run of the migration holds up the panels, and have the
   steps of migration 007 copy the dashboards only after 008 where both are due
-- [ ] The suites and the check on made-up data again
-- [ ] `feature-0029 Test the review findings`, `feature-0029 Fix the review findings` and
+- [x] The suites and the check on made-up data again
+- [x] `feature-0029 Test the review findings`, `feature-0029 Fix the review findings` and
   `feature-0029 Record the review findings`
 
 ## Verification
