@@ -100,5 +100,11 @@ supersedes:
   `.reviews/0029-faster-counterfactual-panels/review-2026-12-26T152550Z-openai-gpt-6.3-astra.md`. All 817 tests passed,
   and the 15 failures at `af72c4b` reproduced. Could not verify the real-copy results and times, the original synthetic
   timings, dump restoration or Grafana on the server.
+- 2026-12-26T15:27:53Z [Claude Code, anthropic/claude-sonnet-5-6] as the review-merger, merged the reviews of the unit
+  at `e9d6ef7` into one. Returned `S1`, `S2`, `S3`, `S4`, `S5`, `S6`, `S7`, `P1`, `P2`, `P3`, `C1`, `C2`, `C3` and `C4`.
+  Blocking findings: `S1`, `S2`, `S3`, `S4`, `S5`, `S6`, `S7`, `C1`, `C3`. The merged review is
+  `.reviews/0029-faster-counterfactual-panels/merged-2026-12-26T152752Z-anthropic-claude-sonnet-5-6.md`, of the source
+  reviews `review-2026-12-26T152612Z-openai-gpt-6.2-sol.md` and `review-2026-12-26T152550Z-openai-gpt-6.3-astra.md`.
+  None was left out
 
 ## Amendments
