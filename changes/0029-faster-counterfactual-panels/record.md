@@ -71,5 +71,14 @@ supersedes:
 - 2026-12-26T15:14:18Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, added a task and a commit point to
   `plan.md`: `waits` and `form` move from `stored-attribution.test.js` to `postgres.js`, a refactoring in a commit of
   its own, since a second test file needs them
+- 2026-12-26T15:20:20Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, ran `check-copy.mjs` in a
+  throwaway Postgres 17 with 256 MB of `shared_buffers` and 16 MB of `work_mem`, on made-up data of 170,000 events,
+  3,060,000 scenario rows and 258,864 sums, on a machine faster than the server: it stands in for no requirement on a
+  copy. Before against `origin/master`, after against the tree of `eb9593e`. The rows of the five selections of
+  requirement 3 were equal, also after a second run of migration 008. Over 30 days panel 40 took 0.47 s before and 0.07
+  s after, panel 41 0.23 s and 0.02 s, panel 42 0.55 s and 0.03 s. A new scenario for every event took 3.0 s before,
+  slowest batch 13 ms, and 3.8 s after, slowest 19 ms. Migration 008 took 5.3 to 5.7 s. Started during such a scenario
+  sync it left the sums equal to the join, and the slowest batch waited 5.6 s. An upsert of 500 events took 11 ms
+  unchanged and 54 ms with a changed cost, not compared with the form before
 
 ## Amendments

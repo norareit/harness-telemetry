@@ -207,14 +207,14 @@ modes:
   `localhost` or `127.0.0.1` or that has a `host` parameter, the five selections from the newest event, and the filling
   of the macros and variables of `harness-usage` in one pass. It imports `quoted` from the module of unit 0027.
   `dashboards.test.js` fills with it, so write it with the failing tests (R3)
-- [ ] Write `check-copy.mjs` with the two modes of the approach. For selection 3 it takes the device, harness and model
+- [x] Write `check-copy.mjs` with the two modes of the approach. For selection 3 it takes the device, harness and model
   with the most events of `billing` `local` in the 30 days, and for selection 5 the last change of the clock in
   Europe/Brussels with usage on that day, and says so when the copy holds none (R1, R2, R3, R8)
-- [ ] Give its use in its header, with the commands of the script of unit 0027 for the copy, its memory settings and the
+- [x] Give its use in its header, with the commands of the script of unit 0027 for the copy, its memory settings and the
   worktree of the default branch: `panels` and `scenario` before, migration 008, both after, `diff -r`, 008 once more
   and `diff -r` again, and the check of requirement 10, which starts 008 while `scenario` runs in another shell and then
   compares the sums with the join (R1, R2, R3, R8, R9, R10)
-- [ ] In `check-copy-sums.test.js`, test the arguments, the refused hosts and the filling, and run both modes against a
+- [x] In `check-copy-sums.test.js`, test the arguments, the refused hosts and the filling, and run both modes against a
   small throwaway database (R3, R8)
 
 ### The documentation
@@ -238,9 +238,9 @@ modes:
   passes (R14)
 - [ ] At the commit of the failing tests, only tests of new behavior fail, and the comparisons of the panels with their
   old queries pass there (R3)
-- [ ] `check-copy.mjs` on made-up data of the size of the copy: the results of `panels` are equal, `scenario` stays
+- [x] `check-copy.mjs` on made-up data of the size of the copy: the results of `panels` are equal, `scenario` stays
   under 30 seconds for each statement, and the times are in the record (R1, R2, R3, R8)
-- [ ] The migration on that data while `scenario` runs, after which the sums equal the join (R10)
+- [x] The migration on that data while `scenario` runs, after which the sums equal the join (R10)
 - [ ] `check-copy.mjs` on a copy of the server's database, on the server or a machine no faster, with every time in the
   record. Where no copy is at hand, as in the sandbox, record that, and the check is the human's. A time over its bound
   or a result that differs is a defect of this unit and not of the bound (R1, R2, R3, R8, R10)
@@ -252,5 +252,5 @@ modes:
 - [x] `feature-0029 Share the Postgres test helpers`: the move of `waits` and `form`, with the start of the work
 - [x] `feature-0029 Test the sums of the scenarios`: the failing tests, with `check-copy-query.mjs`
 - [x] `feature-0029 Store the sums of the scenarios`: the schema, the migration and the three panels
-- [ ] `feature-0029 Add the check against a copy`: `check-copy.mjs` and its test
+- [x] `feature-0029 Add the check against a copy`: `check-copy.mjs` and its test
 - [ ] `feature-0029 Document the sums of the scenarios`: `README.md`
