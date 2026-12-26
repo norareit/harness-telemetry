@@ -224,5 +224,10 @@ supersedes:
   `.reviews/0029-faster-counterfactual-panels/review-2026-12-26T214618Z-openai-gpt-6.2-sol.md`. All 823 tests and the
   change check passed. Did not independently repeat the server-copy measurements or verify a restore from a dump made
   after migration 008.
+- 2026-12-26T21:46:43Z [Claude Code, anthropic/claude-sonnet-5-6] as the review-merger, merged the reviews of the unit
+  at `4b91bf3` into one. Returned `S8`. Blocking findings: none. The merged review is
+  `.reviews/0029-faster-counterfactual-panels/merged-2026-12-26T214643Z-anthropic-claude-sonnet-5-6.md`, of the source
+  reviews `review-2026-12-26T214556Z-openai-gpt-6.3-astra.md` and `review-2026-12-26T214618Z-openai-gpt-6.2-sol.md`.
+  None was left out
 
 ## Amendments
