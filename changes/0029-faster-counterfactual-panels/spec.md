@@ -82,13 +82,14 @@ faster, with the memory settings of the example of the site's configuration, 256
    No device reads or ships anything again for it, and no stored row of `usage_event` or `usage_scenario` changes by
    it. A fresh database gets the same form from the schema of the server stack.
 10. A sync that arrives while the migration runs leaves the sums right once both have ended. Each of its statements
-    waits for the migration or fails. A sync is not one transaction: what a statement stored before a later one
+    that writes an event or a scenario row waits for the migration or fails, and its other statements, as those that
+    write reads or labels, are not held to either. A sync is not one transaction: what a statement stored before a later
+    one
     failed stays stored, and what was not stored is shipped by the device's next run, as after any failed sync.
 11. Pricing stays frozen at ingest. No SQL that this unit adds or changes computes a cost: none multiplies a token
     count by a rate. The sums add stored values of `cost_usd` and of token counts and count rows, and nothing more.
     No stored cost, rate or `priced_at` changes by this unit.
-12. The provisioned dashboard `harness-usage` changes only in the queries of panels 40, 41 and 42. Nothing else of
-    its file changes, and the file keeps its formatting by hand: it is not reserialized.
+12. The provisioned dashboard `harness-usage` changes only in the queries of panels 40, 41 and 42.
 13. The README says that the sums exist, what keeps them right, what the migration is and when it is applied: on the
     server, before the changed dashboard is copied there, with no update of a device. Its steps for this migration
     begin with a new dump of the database on the server and the pull of that dump to a client, by the commands the
@@ -126,7 +127,9 @@ faster, with the memory settings of the example of the site's configuration, 256
   still read for 18 scenarios and are far fewer rows than the events. A count on the server on 2026-12-26, reading
   only, found 4,320 combinations of hour, device, harness, model, project and billing in 162,502 events, over 1,168
   hours, of which 2,513 in the last 30 days. With up to 18 scenarios each that is some 78,000 sums, against some 2.9
-  million scenario rows. No query was timed on sums, so the bounds stay targets. When the bounds turn out not to be
+  million scenario rows, where the scenario rows of a combination hold one cache model for each scenario. How often
+  they hold two was not counted, and each such case adds one sum. No query was timed on sums, so the bounds stay
+  targets. When the bounds turn out not to be
   reachable within the other requirements,
   the spec is corrected with the human, and the bounds are not loosened in the plan or in the work.
 * **The times are bounds on a copy and not a law of growth.** After this unit the time of the three panels grows

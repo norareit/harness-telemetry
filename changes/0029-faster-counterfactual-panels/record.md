@@ -45,5 +45,12 @@ supersedes:
   `F11` and `F12` in
   `.reviews/0029-faster-counterfactual-panels/spec-review-2026-12-26T145401Z-openai-gpt-6.3-astra.md`. Could not
   independently verify the live counts, memory settings, cache behavior or timings.
+- 2026-12-26T14:55:28Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, corrected the spec after the delta
+  spec review at `61d46133`, at the request of the human, who asked for its findings to be processed. All three are
+  minor and fixed. F10: requirement 12 no longer bars reserializing the dashboard's file, which the project's
+  `AGENTS.md` already does, and says only that the dashboard changes in the queries of panels 40, 41 and 42 alone. F11:
+  requirement 10 holds only the statements of a sync that write an event or a scenario row to waiting for the migration
+  or failing. F12: the decision on the bounds says that the some 78,000 sums assume one cache model for each scenario in
+  a combination, which was not counted. The spec has 3,328 words, against 3,293. The status stays `draft`
 
 ## Amendments
