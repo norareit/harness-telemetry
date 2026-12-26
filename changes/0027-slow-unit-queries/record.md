@@ -213,5 +213,14 @@ supersedes:
   variables `docker compose config` shows the `command` with both settings, and `SHOW shared_buffers` and
   `SHOW work_mem` give 256MB and 16MB; with neither the `command` is `postgres` alone and they give 128MB and 4MB; with
   `POSTGRES_WORK_MEM` alone the `command` holds that one setting. Ticked the task in `plan.md`
+- 2026-12-26T14:16:34Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, corrected the spec, as the human
+  decided on the check against a copy on the server: requirement 2 holds its times for a query whose data is in the
+  cache, and a limitation among the decisions records the 3.0 and 2.2 seconds of the table of the units with a scenario
+  in its first two runs, and why. The human accepted that and did not want it fixed. With it, the times of the check on
+  the server are within requirements 1 and 2, and the results equal as requirement 3 asks, so what `S1` found missing is
+  recorded. The spec has 2,393 words, against 2,223. The status stays `in-progress`
+- 2026-12-26T14:16:42Z [Claude Code, anthropic/claude-fable-5-2] ticked the task of the check against a copy in
+  `plan.md`: it was run on the server, as the entry above this run of corrections records, and its times are within the
+  bounds of requirements 1 and 2 as requirement 2 now reads
 
 ## Amendments

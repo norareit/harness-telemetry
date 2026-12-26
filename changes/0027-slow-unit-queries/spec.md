@@ -59,7 +59,8 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
    seconds, and `harness-usage units` with `--since` set to the day before the copy within 5 seconds.
 2. On the same copy, every query of the dashboard `harness-units`, its selectors included, takes under 1 second with the
    list price and under 2 seconds with a scenario, each run alone, with all projects and roles selected. The time range
-   is that of the dashboard's default, 7 days, ending at the newest usage event of the copy.
+   is that of the dashboard's default, 7 days, ending at the newest usage event of the copy. The times are of a query
+   whose data is in the cache: of a run after one that read the same tables.
 3. The figures do not change. On the same copy, the document of `harness-usage units` is equal before and after this
    unit, and so are the rows of every panel of `harness-units`, with the list price and with one scenario, over the time
    range of requirement 2.
@@ -100,6 +101,13 @@ before they read the prices of scenarios. How it is kept, and by what, is for th
 * **Supported usage.** The human, as the one user, with one server and a few devices that sync every few minutes, opens
   `harness-units` or runs `harness-usage units`. The times of requirements 1 and 2 hold for a database of the size of
   the copy, on the hardware of the server, with one such query running at a time.
+* **Limitation: the first query of a scenario can take longer than the bound.** The times of requirement 2 are of a
+  warm cache. On the server, on a copy of 2026-12-26, the table of the units with a scenario took 3.0 seconds in the
+  first run after the migration and 2.2 in the second, and 1.1 from then on. To price one scenario it reads every row
+  of that scenario, which lie across most of the table of scenarios. The dashboard no longer refreshes by itself, so
+  a first look with a scenario is often such a query. With the list price, the default, it took 0.5 seconds in every
+  run. The human accepted this on 2026-12-26. Rejected: a query that reads only the scenario rows of the units it
+  shows, which is more work for a wait of one or two seconds on a first look.
 * **The times are bounds on a copy and not a law of growth.** After this unit the time of a query still grows with the
   usage of the units it reports and with the number of scenarios, since it sums them. It no longer grows with the usage
   it does not report, but for one reading of the stored tables. The bounds leave room below the timeout of 30 seconds:

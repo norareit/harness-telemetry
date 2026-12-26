@@ -257,7 +257,7 @@ The test creates the two views of that file under other names, beside the new on
 - [x] `npm test` in `agent/` passes, also with `HOME` set to an empty directory, and leaves no process and no temporary
   directory behind. `npm run check-changes` passes
 - [x] At the commit of the failing tests, only the tests of new or changed behavior fail
-- [ ] `check-copy.mjs` on a copy of the server's database, on the server or a machine no faster, within the bounds of
+- [x] `check-copy.mjs` on a copy of the server's database, on the server or a machine no faster, within the bounds of
   requirements 1 and 2. Where no copy is at hand, as in the sandbox, record that in `record.md`, and the check is the
   human's. A time over its bound or a result that differs is a defect of this unit and not of the bound (R1, R2, R3,
   R11)
