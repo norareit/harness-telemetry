@@ -176,5 +176,11 @@ supersedes:
   the sums differed from the join in 0 rows. So on the server a sync that meets the migration can fail once, and ships
   at the device's next run. Ticked the task of the check against a copy in `plan.md`. The copy was removed, and the live
   installation was not touched
+- 2026-12-26T21:40:30Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, took up the step again after the
+  human's resume. `S4` and `S6` are decided `declined` and are not proposed again, and the run on the server recorded
+  above holds the checks and times that `S7` asked for, so no finding of the merged review of `e9d6ef7` is left to
+  apply. Since `a7dac53` only the unit's `spec.md`, `plan.md` and `record.md` changed. After `npm ci` in `agent/`,
+  `npm test` there reported 822 passing and none failing on `9962459`, and `npm run check-changes` passed. The status
+  stays `in-progress`
 
 ## Amendments
