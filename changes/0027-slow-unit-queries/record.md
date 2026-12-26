@@ -179,5 +179,18 @@ supersedes:
   `.reviews/0027-slow-unit-queries/merged-2026-12-24T153625Z-anthropic-claude-sonnet-5-6.md`, of the source reviews
   `review-2026-12-24T153558Z-openai-gpt-6.2-sol.md` and `review-2026-12-24T153545Z-openai-gpt-6.3-astra.md`. No source
   review was left out.
+- 2026-12-26T14:01:19Z [Claude Code, anthropic/claude-fable-5-2] at the request of the human, who reported that the run
+  had stopped, ran `check-copy.mjs` for `S1` on the desktop client and not on the server, so on a machine that is faster
+  than requirement 1 allows: a throwaway container of Postgres 17.11 with 256 MB and 16 MB, held to 4 processors and 3
+  GB, with the server's dump of 2026-12-26, 161,667 events, 4,766 labels and 2,880,282 scenario rows, `master` at
+  `6280d3b` before and `38e52af` after. `diff -r` found the 14 results equal, also after a second application of
+  migration 007, which took 3.7 s the first time and 1.6 s the second, without an error. Seconds before and after:
+  command since 2026-12-01 14.62 and 1.25; command since the day before the copy 8.45 and 0.25; selectors of project
+  0.05 and 0.03, role 0.00 and 0.00, cost 0.06 and 0.00, unit 0.74 and 0.12; with the list price panel 1 0.84 and 0.20,
+  panel 2 0.67 and 0.01, panel 3 1.28 and 0.01, panel 4 0.36 and 0.07; with a scenario panel 1 1.21 and 0.44, panel 2
+  0.60 and 0.01, panel 3 1.27 and 0.01, panel 4 0.57 and 0.24. This holds requirement 3 and the migration of requirement
+  8 on real data. It does not hold the times of requirements 1 and 2, which ask for the server or a machine no faster:
+  the query of the command took 47 s on the server on 2026-12-24 and 14.6 s here, on somewhat more data, so the server
+  is some three times slower. `S1` stays open for the human to decide. The live installation was not touched
 
 ## Amendments
