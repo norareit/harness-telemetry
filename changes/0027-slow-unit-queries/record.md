@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: in-progress
+status: implemented
 timestamp: 2026-12-24T13:54:31Z
 supersedes:
 ---
@@ -227,5 +227,7 @@ supersedes:
   no findings. Blocking findings: none. The review is in
   `.reviews/0027-slow-unit-queries/review-2026-12-26T141930Z-openai-gpt-6.3-astra.md`. All 794 tests passed. Could not
   independently verify the dump restore, server timings, output comparisons or Docker Compose checks.
+- 2026-12-26T14:23:54Z [human] set the unit to implemented, on the review at `20a2c0d4bb7ede7dbc9cad69ff9d38f826f02f86`.
+  The status is `implemented`
 
 ## Amendments
