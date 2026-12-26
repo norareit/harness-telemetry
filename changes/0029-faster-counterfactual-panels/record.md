@@ -213,5 +213,10 @@ supersedes:
   a plan, after the run on the server, and its test runs both its modes. The changes to `agent/test/` come after the
   last review of the run, so the unit needs another review before it can be `implemented`. The status stays
   `in-progress`
+- 2026-12-26T21:46:17Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at
+  `4b91bf3a30e9e471b0974cd559e930d68e7bbda1` for merging as a delta review from
+  `b4bcb58bd2e97dabc625b2f15355712689c9d926`. Returned `S8` in
+  `.reviews/0029-faster-counterfactual-panels/review-2026-12-26T214556Z-openai-gpt-6.3-astra.md`. All 823 tests passed
+  and the regression failure at `e2afaf8` reproduced. Did not repeat the server-copy measurements.
 
 ## Amendments
