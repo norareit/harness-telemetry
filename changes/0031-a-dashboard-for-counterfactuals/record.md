@@ -60,5 +60,8 @@ supersedes:
 - 2026-12-26T22:19:18Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `C1`: none, the
   finding is how deep a test nests, and the test asserted the same before and after the fix, so no test can show it
   failing
+- 2026-12-26T22:19:18Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, fixed `C1` in `de9bdac`. At
+  `de9bdac` `npm test` in `agent/` passes with 826 tests and none skipped, and `npm run check-changes` passes. The
+  status stays `in-progress`
 
 ## Amendments
