@@ -3,7 +3,8 @@
 ## Context
 
 The dashboard `harness-usage` shows what the stored usage cost, and ends in four panels of another kind: three that
-compare that cost with what it would have been under each configured scenario, "Counterfactual cost over time"
+compare that cost with the cost stored for each scenario, a scenario since retired whose rows are still stored included,
+"Counterfactual cost over time"
 (panel 40), "What the local model is saving" (panel 41) and "Cheapest alternative per project" (panel 42), and
 "Effective rates applied, by model" (panel 43), below them. Unit 0029 made the three comparisons fast. The human now
 wants the four on a dashboard of their own, so that whatever they cost or however they fail, the usage dashboard is
@@ -33,7 +34,10 @@ not affected by them. Unit 0017 did the same for the panels of runs and reads.
 ## Decisions
 
 * **Supported usage.** The human opens `harness-usage` to follow spend and tokens, and opens the new dashboard when
-  weighing another model or provider. Each dashboard loads and fails apart from the other.
+  weighing another model or provider. Opening or refreshing one dashboard sends none of the queries of the other, and an
+  error in a panel of one does not
+  show on the other. That is what the unit promises. Both read the same Postgres, so while both are open a query of
+  one can still take time from the other, and the unit does not keep the two apart in the database.
 * **All four panels move, the rates too.** Panel 43 shows the rates that were applied to the stored usage and is no
   comparison with a scenario, but the human asked for the four, and it is what the comparisons are read against.
   `harness-usage` then ends with "Top sessions by cost".

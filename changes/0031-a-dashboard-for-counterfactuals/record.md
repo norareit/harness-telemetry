@@ -22,5 +22,11 @@ supersedes:
   at `decdb4b`. Returned `F1` and `F2`. The findings are in
   `.reviews/0031-a-dashboard-for-counterfactuals/spec-review-2026-12-26T221000Z-openai-gpt-6.3-astra.md`. Could not
   verify refresh, selector state or provisioning latency in a running Grafana.
+- 2026-12-26T22:11:35Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, corrected the spec after the spec
+  review at `decdb4b4`, at the request of the human, who asked for its findings to be processed. Both are minor and
+  fixed. F1: the supported usage says what apart means, that one dashboard sends none of the queries of the other and
+  shows none of its errors, and that both still read the same Postgres. F2: the context says that the panels show the
+  cost stored for each scenario, a retired one whose rows are still stored included, and not that of the configured
+  scenarios. No requirement changes. The spec has 1,088 words, against 1,024. The status stays `draft`
 
 ## Amendments
