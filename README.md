@@ -759,7 +759,7 @@ Do this **on each device** that contributes usage (for example, both a desktop a
 
    Repeat for each updated device. A device still configured with the old targets can continue shipping them.
    The dashboard reads scenario names from Postgres, so no Grafana edit or restart is needed. The
-   [sums per hour](#data-model) that three of its panels read follow the `DELETE` by themselves.
+   [sums per hour](#data-model) that three panels of `harness-counterfactuals` read follow the `DELETE` by themselves.
 
 Exit codes are split between the agent and its launcher (`bin/harness-usage`) so a launch failure can never be mistaken
 for a healthy run — it once was, silently, for 13 hours (plans/007):
@@ -1153,12 +1153,16 @@ docker compose logs -f grafana
   runs this version, whether it enables `units` or not, and before the `harness-units` dashboard is loaded. Migration
   `007-store-attribution.sql` has [steps of its own](#migration-007-the-stored-attribution), and so has
   [`008-store-scenario-sums.sql`](#migration-008-the-sums-of-the-scenarios).
-* `grafana/grafana:11.4.0`: datasource and three dashboards, `harness-usage`, `harness-runs` and `harness-units`, are
-  provisioned from
+* `grafana/grafana:11.4.0`: datasource and four dashboards, `harness-usage`, `harness-counterfactuals`,
+  `harness-runs` and `harness-units`, are provisioned from
   `grafana/provisioning/` and `grafana/dashboards/`, so it comes up populated. The top row's **Minutes since last ship,
   per device** stat (green/orange/red on 30/180 min)
   ignores the time range and `$device` so a silent device stays visible; it is the glanceable companion to `doctor`'s
   authoritative `last sync`/`last ship` checks.
+  `harness-counterfactuals` (**Harness Counterfactuals**) is for weighing another model or provider. It shows the
+  actual cost over time against that of each stored scenario, what the local model saves, the cheapest alternative per
+  project and the rates applied per model. Its selectors are those of `harness-usage`, the device, the harness and the
+  model. It opens on the last 30 days and does not refresh on its own.
   `harness-runs` (**Harness Runs and Reads**) follows one harness and model over time, across the releases of
   AgentRite. Its selectors are a single harness and model, filed by the model of a run's first call, and the
   projects. It charts, per role and week, the median input tokens of a run's first call, the median tokens and the
@@ -1249,10 +1253,11 @@ without the migration too, but its `doctor` and `harness-usage units` fail there
 
 `008-store-scenario-sums.sql` adds the table `usage_scenario_hour`, its index, the functions and triggers that keep it,
 and sums the events and scenario rows stored before. The panels "Counterfactual cost over time", "What the local model
-is saving" and "Cheapest alternative per project" of `harness-usage` read it. The migration removes nothing, changes no
-stored event or scenario row, and no device is updated or reads or ships anything again for it. It goes on the server
-alone, after [migration 007](#migration-007-the-stored-attribution) and before the changed dashboard is copied there.
-Syncs wait while it runs. Dashboards can read during the first run; during a later one, the three panels wait until it
+is saving" and "Cheapest alternative per project" of `harness-counterfactuals` read it. The migration removes nothing,
+changes no stored event or scenario row, and no device is updated or reads or ships anything again for it. It goes on
+the server alone, after [migration 007](#migration-007-the-stored-attribution) and before the changed dashboard is
+copied there. Syncs wait while it runs. Dashboards can read during the first run; during a later one, the three panels
+wait until it
 commits. A sync that waits longer than its statement timeout fails and ships again with its next run. A run of the
 migration that fails, as on a deadlock with a sync, leaves nothing changed and is run again. It can be run again at any
 time, which works the sums out anew and is their repair. In this order:
@@ -1478,9 +1483,9 @@ and `usage_attributed_price` repeats those rows once per price, see [Units](#uni
 
 The table `usage_scenario_hour` holds sums of the scenario rows that have a price, per hour, device, harness, model,
 project, billing, scenario and cache model: the number of rows, their input, output and reasoning tokens, the cost of
-their events and the cost under the scenario. The dashboard's counterfactual panels read it in place of the rows.
-Triggers keep it within every write that changes an event or a scenario row, a statement entered by hand included, and
-the agent does not write it. It follows from `usage_event` and `usage_scenario` alone, so
+their events and the cost under the scenario. The comparisons on `harness-counterfactuals` read it in place of the
+rows. Triggers keep it within every write that changes an event or a scenario row, a statement entered by hand
+included, and the agent does not write it. It follows from `usage_event` and `usage_scenario` alone, so
 [migration 008](#migration-008-the-sums-of-the-scenarios) can work it out again at any time. Two kinds of statement
 cannot be kept right, and are refused with an error so that nothing of them is stored:
 

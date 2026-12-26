@@ -237,3 +237,8 @@ supersedes:
 - 2026-12-26T21:56:23Z [human] set the unit to implemented, on the review at `4b91bf3`. The status is `implemented`
 
 ## Amendments
+
+- 2026-12-26T22:15:59Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer of unit 0031, added a note on the
+  check of this unit: the `panels` mode of `check-copy.mjs` reads the dashboard of a checkout from before unit 0031,
+  which moved panels 40 to 42 to `harness-counterfactuals`, and the tests that ran that mode against the tree went with
+  the move. The script is unchanged

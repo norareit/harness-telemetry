@@ -85,14 +85,14 @@ once the dashboards are copied as the README's "Updating the server stack" says.
 
 ### The documentation
 
-- [ ] In the README's "Server stack", say that four dashboards are provisioned, with `harness-counterfactuals` among
+- [x] In the README's "Server stack", say that four dashboards are provisioned, with `harness-counterfactuals` among
   them, and describe it (**Harness Counterfactuals**) beside `harness-runs` and `harness-units`: the actual cost over
   time against that of each stored scenario, what the local model saves, the cheapest alternative per project and the
   rates applied per model, with the selectors of `harness-usage`, on the last 30 days, without a refresh of its own (R7)
-- [ ] In "Migration 008: the sums of the scenarios", name `harness-counterfactuals` in place of `harness-usage` as the
+- [x] In "Migration 008: the sums of the scenarios", name `harness-counterfactuals` in place of `harness-usage` as the
   dashboard whose three panels read the table. In "Data model" and in "Changing the dashboard models", where the text
   says that panels of "the dashboard" read the sums, name `harness-counterfactuals` too (R7)
-- [ ] Under `## Amendments` in the `record.md` of unit 0029, add an entry that says that the `panels` mode of
+- [x] Under `## Amendments` in the `record.md` of unit 0029, add an entry that says that the `panels` mode of
   `check-copy.mjs` reads the dashboard of a checkout from before unit 0031, which moved panels 40 to 42 to
   `harness-counterfactuals`, and that the tests that ran that mode against the tree went with the move (R8)
 
@@ -103,8 +103,8 @@ once the dashboards are copied as the README's "Updating the server stack" says.
 - [x] The lines of panels 40 to 43 before the move, from `git show`, and those of the new file differ by `diff` only in
   the four `gridPos` lines, and `git diff` of `harness-usage.json` shows only removed lines and the comma of panel 30
   (R2, R6)
-- [ ] `npm test` in `agent/` passes with no test skipped (R8)
-- [ ] `grep -n "harness-usage\|dashboard" README.md` shows no place left that puts one of the four panels on
+- [x] `npm test` in `agent/` passes with no test skipped (R8)
+- [x] `grep -n "harness-usage\|dashboard" README.md` shows no place left that puts one of the four panels on
   `harness-usage` (R7)
 - [ ] `npm run check-changes` passes, and `git diff` of the directory of unit 0029 shows only the amendment (R8)
 
@@ -115,4 +115,4 @@ once the dashboards are copied as the README's "Updating the server stack" says.
   in the record
 - [x] `feature-0031 Move the counterfactual panels to a dashboard of their own`: the two dashboards, after which the
   whole suite passes
-- [ ] `feature-0031 Document the dashboard for counterfactuals`: `README.md` and the amendment of unit 0029
+- [x] `feature-0031 Document the dashboard for counterfactuals`: `README.md` and the amendment of unit 0029
