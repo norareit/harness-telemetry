@@ -57,5 +57,8 @@ supersedes:
 - 2026-12-26T22:18:50Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, accepted `C1` of the merged review
   of `a67f715`, by the definition of the orchestrator: the selector test nests deeper than the standards allow. Added
   the task and the commit point of its fix to `plan.md`
+- 2026-12-26T22:19:18Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `C1`: none, the
+  finding is how deep a test nests, and the test asserted the same before and after the fix, so no test can show it
+  failing
 
 ## Amendments
