@@ -78,9 +78,9 @@ once the dashboards are copied as the README's "Updating the server stack" says.
 
 ### The dashboards
 
-- [ ] Write `harness-counterfactuals.json` with the head and selectors of the approach and the four panels, pasted as
+- [x] Write `harness-counterfactuals.json` with the head and selectors of the approach and the four panels, pasted as
   text, with only their `gridPos` changed (R1, R2, R3, R4, R5)
-- [ ] Cut the four panels from `harness-usage.json`, with the blank line before them and the comma after panel 30 (R1,
+- [x] Cut the four panels from `harness-usage.json`, with the blank line before them and the comma after panel 30 (R1,
   R6)
 
 ### The documentation
@@ -100,7 +100,7 @@ once the dashboards are copied as the README's "Updating the server stack" says.
 
 - [x] At the commit of the failing tests, the tests that fail are those of the new file, the two of what `harness-usage`
   holds and the four that run the queries of panels 40 to 42, and no other (R8)
-- [ ] The lines of panels 40 to 43 before the move, from `git show`, and those of the new file differ by `diff` only in
+- [x] The lines of panels 40 to 43 before the move, from `git show`, and those of the new file differ by `diff` only in
   the four `gridPos` lines, and `git diff` of `harness-usage.json` shows only removed lines and the comma of panel 30
   (R2, R6)
 - [ ] `npm test` in `agent/` passes with no test skipped (R8)
@@ -113,6 +113,6 @@ once the dashboards are copied as the README's "Updating the server stack" says.
 - [x] `feature-0031 Write the plan`: this plan and its log entry
 - [x] `feature-0031 Test the dashboard for counterfactuals`: the changes of both test files, with the start of the work
   in the record
-- [ ] `feature-0031 Move the counterfactual panels to a dashboard of their own`: the two dashboards, after which the
+- [x] `feature-0031 Move the counterfactual panels to a dashboard of their own`: the two dashboards, after which the
   whole suite passes
 - [ ] `feature-0031 Document the dashboard for counterfactuals`: `README.md` and the amendment of unit 0029
