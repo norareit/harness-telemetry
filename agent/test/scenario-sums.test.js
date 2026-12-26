@@ -4,6 +4,7 @@
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { event } from "./helpers.js";
 import { form, migration, throwawayPostgres, waits } from "./postgres.js";
 import { beforeMigration008 } from "./reference.js";
@@ -86,27 +87,30 @@ test("new events and their scenario rows, and both upserted again unchanged", as
 
 test("an event that is upserted with another value of one column", async () => {
   const { db, sink } = await loaded();
-  const [first] = events;
+  let [row] = events;
   const changes = [
     { device: "d3" }, { model: "m2" }, { model: null }, { project: "/x/beta" }, { project: null },
     { billing: "api" }, { cost_usd: 7 }, { input_tokens: 1000 }, { output_tokens: 1000 }, { reasoning_tokens: 1000 },
     { ts: at("15:00:00") }, {},
   ];
+  // Each change is laid over the row as it was last sent, so that it differs from the stored one in its column alone.
   for (const change of changes) {
-    await sink.upsert([{ ...first, ...change }]);
+    row = { ...row, ...change };
+    await sink.upsert([row]);
     await assertSumsEqualJoin(db, JSON.stringify(change));
   }
 });
 
 test("a scenario row that is upserted with another cost, cache model or priced_by, from and to none", async () => {
   const { db, sink } = await loaded();
-  const [first] = scenarios;
+  let [row] = scenarios;
   const changes = [
-    { cost_usd: 9 }, { cache_model: "none" }, { priced_by: "override" }, { priced_by: "none" },
-    { priced_by: "none", cost_usd: 4 }, {},
+    { cost_usd: 9 }, { cache_model: "none" }, { priced_by: "override" }, { priced_by: "none" }, { cost_usd: 4 },
+    { priced_by: "table" }, {},
   ];
   for (const change of changes) {
-    await sink.upsertScenarios([{ ...first, ...change }]);
+    row = { ...row, ...change };
+    await sink.upsertScenarios([row]);
     await assertSumsEqualJoin(db, JSON.stringify(change));
   }
 });
@@ -188,6 +192,39 @@ test("a statement that inserts an event and its scenario row is stored", async (
     SELECT harness, session_id, message_id, 'p/full', 2, 'table' FROM new`);
   await assertSumsEqualJoin(db);
   assert.ok((await db.query("SELECT 1 FROM usage_scenario_hour WHERE harness = 'junie'")).length);
+});
+
+test("an event that is replaced at its former key, in one statement, takes over the scenario rows", async () => {
+  const { db } = await loaded();
+  // The insert reads the update's rows, so that the key is free when it inserts.
+  await db.query(`WITH moved AS (
+      UPDATE usage_event SET message_id = 'moved' WHERE message_id = 'on-the-hour' RETURNING harness, session_id)
+    INSERT INTO usage_event (harness, device, session_id, message_id, ts, cost_usd)
+    SELECT harness, 'd9', session_id, 'on-the-hour', '2026-12-02T18:00:00Z', 5 FROM moved`);
+  await assertSumsEqualJoin(db);
+  assert.ok((await db.query("SELECT 1 FROM usage_scenario_hour WHERE device = 'd9'")).length, "nothing moved");
+});
+
+// Longer than one entry of a B-tree holds beside the other columns, and not to be compressed.
+const LONG_PROJECT = `/x/${Array.from({ length: 83 }, (_, index) =>
+  createHash("md5").update(String(index)).digest("hex")).join("")}`;
+
+test("a project as long as the index of the events takes is summed, by a sync and by the migration", async () => {
+  const long = { ...events[0], project: LONG_PROJECT };
+  const rows = [scenarioOf(long, "p/full", 2)];
+  const fresh = await postgres.database();
+  const freshSink = await fresh.sink();
+  await freshSink.upsert([long]);
+  await freshSink.upsertScenarios(rows);
+  await assertSumsEqualJoin(fresh, "a sync");
+
+  const older = await postgres.database();
+  await beforeMigration008(older);
+  const olderSink = await older.sink();
+  await olderSink.upsert([long]);
+  await olderSink.upsertScenarios(rows);
+  await older.query(migration(MIGRATION));
+  await assertSumsEqualJoin(older, "the migration");
 });
 
 const MODEL_CHANGE = "UPDATE usage_event SET model = 'm2' WHERE message_id = 'on-the-hour'";

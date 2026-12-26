@@ -462,6 +462,10 @@ test("panel 40 gives its first bucket the start of the range in whole seconds", 
 
 const nodesOf = (node) => [node, ...(node.Plans ?? []).flatMap(nodesOf)];
 
+// The rows the scans of a table read, those their filter removed included.
+const rowsRead = (nodes, table) => nodes.filter((node) => node["Relation Name"] === table).reduce((sum, node) =>
+  sum + (node["Actual Rows"] + (node["Rows Removed by Filter"] ?? 0)) * node["Actual Loops"], 0);
+
 test("panels 41 and 42 read no events or scenario rows, panel 40 only those of the hours its ends cut", async () => {
   const db = await spread();
   const client = await db.connect();
@@ -471,8 +475,6 @@ test("panels 41 and 42 read no events or scenario rows, panel 40 only those of t
     const [{ "QUERY PLAN": [{ Plan }] }] = (await client.query(sql)).rows;
     return nodesOf(Plan);
   };
-  const read = (list, table) => list.filter((node) => node["Relation Name"] === table)
-    .reduce((sum, node) => sum + node["Actual Rows"] * node["Actual Loops"], 0);
   const relations = (list) => list.map((node) => node["Relation Name"]).filter(Boolean);
   const selection = range("cut", "2026-11-05T10:20:00.000Z", "2026-11-20T15:40:00.000Z");
 
@@ -484,8 +486,43 @@ test("panels 41 and 42 read no events or scenario rows, panel 40 only those of t
        OR (ts >= '2026-11-20T15:00:00Z' AND ts <= '2026-11-20T15:40:00Z')`);
   assert.ok(cut > 0, "the cut hours hold nothing");
   const plan = await nodes(40, selection);
-  assert.equal(read(plan, "usage_event"), cut);
-  assert.ok(read(plan, "usage_scenario") <= 2 * cut, `${read(plan, "usage_scenario")} scenario rows`);
+  assert.equal(rowsRead(plan, "usage_event"), cut);
+  assert.ok(rowsRead(plan, "usage_scenario") <= 2 * cut, `${rowsRead(plan, "usage_scenario")} scenario rows`);
+});
+
+// 10,000 events in the first hour that the range cuts, of 100 models, so that a plan made at the planner's default
+// settings has to choose between looking up their scenario rows and reading the whole table.
+const DENSE = `
+  INSERT INTO usage_event (harness, device, session_id, message_id, ts, model, billing, cost_usd)
+  SELECT 'codex', 'd1', 'dense', 'dense' || n, timestamptz '2026-11-05T10:30:00Z' + n * interval '1 millisecond',
+    'model' || n % 100, 'api', 1
+  FROM generate_series(1, 10000) n;
+  ANALYZE;
+  INSERT INTO usage_scenario (harness, session_id, message_id, scenario, cost_usd, priced_by)
+  SELECT harness, session_id, message_id, scenario, 1, 'table'
+  FROM usage_event CROSS JOIN (VALUES ('p/one'), ('p/two'), ('p/three')) AS named (scenario)
+  WHERE session_id = 'dense';
+  INSERT INTO usage_event (harness, device, session_id, message_id, ts, billing)
+  SELECT 'codex', 'd1', 'rest', 'rest' || n, timestamptz '2026-12-01T00:00:00Z' + n * interval '10 seconds', 'api'
+  FROM generate_series(1, 140000) n;
+  ANALYZE;
+  INSERT INTO usage_scenario (harness, session_id, message_id, scenario, cost_usd, priced_by)
+  SELECT harness, session_id, message_id, scenario, 1, 'table'
+  FROM usage_event CROSS JOIN (VALUES ('p/one'), ('p/two'), ('p/three')) AS named (scenario)
+  WHERE session_id = 'rest';
+  ANALYZE;`;
+
+test("panel 40 reads only the scenario rows of a dense cut hour, at the planner's default settings", async () => {
+  const db = await postgres.database();
+  await db.query(DENSE);
+  const selection = {
+    ...range("dense", "2026-11-05T10:20:00.000Z", "2026-11-20T15:40:00.000Z"),
+    models: Array.from({ length: 100 }, (_, index) => `model${index}`),
+  };
+  const [{ "QUERY PLAN": [{ Plan }] }] = await db.query(
+    `EXPLAIN (ANALYZE, FORMAT JSON) ${copy.filled(scenarioQuery(40), selection)}`);
+  assert.equal(rowsRead(nodesOf(Plan), "usage_scenario"), 30000);
+  assert.equal(rowsRead(nodesOf(Plan), "usage_event"), 10000);
 });
 
 // The dashboard without the three queries of unit 0029, as it was before that unit.

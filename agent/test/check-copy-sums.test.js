@@ -89,3 +89,46 @@ test("both modes run against a database, and leave it as it was", async () => {
   assert.match(run("scenario", dsn, ROOT), /1 batches, the slowest [\s\S]*the sums equal the join/);
   assert.deepEqual(await stored(), before);
 });
+
+// A database whose local events are mostly of a model that has no price under the scenario.
+async function mostlyUnpriced({ priced }) {
+  const db = await postgres.database();
+  const local = (message_id, model) => event({
+    message_id, model, ts: "2026-12-20T10:30:00Z", billing: "local", priced_by: "table", cost_usd: 1,
+  });
+  const rows = [local("a1", "unpriced"), local("a2", "unpriced"), local("b1", "priced")];
+  await db.load({
+    events: rows,
+    scenarios: rows.map(({ harness, session_id, message_id, model }) => ({
+      harness, session_id, message_id, scenario: "p/one", cost_usd: 2, cache_model: "full",
+      priced_by: priced && model === "priced" ? "table" : "none",
+    })),
+  });
+  return db.dsn.replace("127.0.0.1", "localhost");
+}
+
+test("selection 3 is one whose panels hold rows, and the script fails where there is none", async () => {
+  const output = join(scratch, "unpriced");
+  run("panels", await mostlyUnpriced({ priced: true }), ROOT, output);
+  for (const name of ["40-B", "41-A", "42-A"]) {
+    const result = JSON.parse(readFileSync(join(output, `one-of-each-panel-${name}.json`), "utf8"));
+    assert.ok(result.rows.length > 0, `panel ${name} is empty`);
+  }
+  const dsn = await mostlyUnpriced({ priced: false });
+  assert.throws(() => run("panels", dsn, ROOT, join(scratch, "none")), /no local usage with a priced scenario/);
+});
+
+test("the scenario mode refuses a name that is taken, and keeps its rows", async () => {
+  const db = await postgres.database();
+  const row = event({ billing: "local", priced_by: "table", cost_usd: 1 });
+  const { harness, session_id, message_id } = row;
+  await db.load({
+    events: [row],
+    scenarios: [{
+      harness, session_id, message_id, scenario: "check-copy/new", cost_usd: 2, cache_model: "full",
+      priced_by: "table",
+    }],
+  });
+  assert.throws(() => run("scenario", db.dsn.replace("127.0.0.1", "localhost"), ROOT), /is stored already/);
+  assert.equal((await db.query("SELECT cost_usd FROM usage_scenario"))[0].cost_usd, "2.000000");
+});

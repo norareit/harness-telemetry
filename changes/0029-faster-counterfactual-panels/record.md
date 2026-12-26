@@ -106,5 +106,21 @@ supersedes:
   `.reviews/0029-faster-counterfactual-panels/merged-2026-12-26T152752Z-anthropic-claude-sonnet-5-6.md`, of the source
   reviews `review-2026-12-26T152612Z-openai-gpt-6.2-sol.md` and `review-2026-12-26T152550Z-openai-gpt-6.3-astra.md`.
   None was left out
+- 2026-12-26T15:41:29Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, accepted `S1`, `S2`, `S3`, `S5`,
+  `S7`, `P1`, `P2`, `P3`, `C1`, `C2`, `C3` and `C4` of the merged review of `e9d6ef7`, as accepted by the definition of
+  the orchestrator. `S7` stays open: the checks on a copy of the server's database are the human's, since the sandbox
+  holds no copy. Added tasks to `plan.md`. `S2` changes what the plan said of the unique index, which becomes an index
+  that is not unique
+- 2026-12-26T15:41:29Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, proposed to decline `S4`: no
+  requirement is made false, since a refused statement commits nothing and the sums stay equal to the join. Only
+  statements entered by hand are refused, and each has a remedy that the error and the README name: two statements in
+  one transaction, at the default isolation. Keeping them would add work to every write of the agent, a row that each
+  writer updates for the isolation levels and a way to work the sums out anew for a combined statement. The consequence
+  of declining is a limit that the spec does not name, which the human may want the specifier to add
+- 2026-12-26T15:41:30Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, proposed to decline `S6`: no
+  writer of the tool can store `NaN`, since the agent turns a cost that is not finite into 0 for an event and computes
+  scenario costs from finite rates and token counts, so only a statement entered by hand can. The affected sum then
+  shows `NaN`, not a wrong figure, and applying migration 008 again after the correction repairs it. Keeping such a
+  value right needs more columns or a recomputation on the path of every write
 
 ## Amendments
