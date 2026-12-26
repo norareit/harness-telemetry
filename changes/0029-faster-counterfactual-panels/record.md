@@ -40,5 +40,10 @@ supersedes:
   the live database, reading only: 4,320 combinations of hour, device, harness, model, project and billing in 162,502
   events, some 78,000 sums with 18 scenarios, which the decision on the bounds now holds. The spec has 3,293 words,
   against 2,740 at first, which the human has not yet accepted. The status stays `draft`
+- 2026-12-26T14:54:29Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` at
+  `61d46133895445afd5eba6f4363a6e6502865ef7` as a delta from `780fd054dd4d8f5e436f6c8618c96901b6eff2fb`. Returned `F10`,
+  `F11` and `F12` in
+  `.reviews/0029-faster-counterfactual-panels/spec-review-2026-12-26T145401Z-openai-gpt-6.3-astra.md`. Could not
+  independently verify the live counts, memory settings, cache behavior or timings.
 
 ## Amendments
