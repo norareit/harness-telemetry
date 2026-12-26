@@ -96,6 +96,11 @@ once the dashboards are copied as the README's "Updating the server stack" says.
   `check-copy.mjs` reads the dashboard of a checkout from before unit 0031, which moved panels 40 to 42 to
   `harness-counterfactuals`, and that the tests that ran that mode against the tree went with the move (R8)
 
+### The review of `a67f715`
+
+- [x] For `C1`, move the checks of the three selectors in one query to a function of its own in `dashboards.test.js`,
+  given the query and the panel's number, so that the test of the selectors nests no deeper than two levels (R4, R8)
+
 ## Verification
 
 - [x] At the commit of the failing tests, the tests that fail are those of the new file, the two of what `harness-usage`
@@ -116,3 +121,4 @@ once the dashboards are copied as the README's "Updating the server stack" says.
 - [x] `feature-0031 Move the counterfactual panels to a dashboard of their own`: the two dashboards, after which the
   whole suite passes
 - [x] `feature-0031 Document the dashboard for counterfactuals`: `README.md` and the amendment of unit 0029
+- [x] `feature-0031 Check the selectors of one query in a function of its own`: the fix of `C1`

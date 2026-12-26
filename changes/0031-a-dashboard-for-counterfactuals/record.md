@@ -54,5 +54,8 @@ supersedes:
   `.reviews/0031-a-dashboard-for-counterfactuals/merged-2026-12-26T221831Z-anthropic-claude-sonnet-5-6.md`, of the
   source reviews `review-2026-12-26T221751Z-openai-gpt-6.2-sol.md` and
   `review-2026-12-26T221742Z-openai-gpt-6.3-astra.md`. None was left out
+- 2026-12-26T22:18:50Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, accepted `C1` of the merged review
+  of `a67f715`, by the definition of the orchestrator: the selector test nests deeper than the standards allow. Added
+  the task and the commit point of its fix to `plan.md`
 
 ## Amendments

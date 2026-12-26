@@ -376,15 +376,17 @@ test("harness-counterfactuals holds the panels as they were on harness-usage, bu
   assert.equal(digest(unplaced), MOVED_PANELS);
 });
 
+function assertFiltersOnSelectors(sql, id) {
+  for (const name of ["device", "harness", "model"]) {
+    assert.ok(sql.includes(`IN ($${name})`), `panel ${id} lacks the ${name} filter`);
+  }
+}
+
 test("harness-counterfactuals has the selectors of harness-usage, and every query filters on them", () => {
   const dashboard = counterfactuals();
   assert.deepEqual(dashboard.templating, usage.templating);
   for (const candidate of dashboard.panels) {
-    for (const sql of queries(candidate)) {
-      for (const name of ["device", "harness", "model"]) {
-        assert.ok(sql.includes(`IN ($${name})`), `panel ${candidate.id} lacks the ${name} filter`);
-      }
-    }
+    for (const sql of queries(candidate)) assertFiltersOnSelectors(sql, candidate.id);
   }
 });
 
