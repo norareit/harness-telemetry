@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-26T22:06:24Z
 supersedes:
 ---
@@ -28,5 +28,6 @@ supersedes:
   shows none of its errors, and that both still read the same Postgres. F2: the context says that the panels show the
   cost stored for each scenario, a retired one whose rows are still stored included, and not that of the configured
   scenarios. No requirement changes. The spec has 1,088 words, against 1,024. The status stays `draft`
+- 2026-12-26T22:12:27Z [human] approved the spec. The status is `approved`
 
 ## Amendments
