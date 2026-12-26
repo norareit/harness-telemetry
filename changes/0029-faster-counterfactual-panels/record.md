@@ -182,5 +182,11 @@ supersedes:
   apply. Since `a7dac53` only the unit's `spec.md`, `plan.md` and `record.md` changed. After `npm ci` in `agent/`,
   `npm test` there reported 822 passing and none failing on `9962459`, and `npm run check-changes` passed. The status
   stays `in-progress`
+- 2026-12-26T21:43:23Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at
+  `b4bcb58bd2e97dabc625b2f15355712689c9d926` for merging as a delta review from
+  `e9d6ef7acc92b7cf965442dac0044495654205b8`. Returned `S8` and `C5` in
+  `.reviews/0029-faster-counterfactual-panels/review-2026-12-26T214251Z-openai-gpt-6.3-astra.md`. All 822 tests passed
+  and the five failures at `5cc5db6` reproduced. Could not independently repeat the server-copy measurements or the
+  original synthetic benchmark.
 
 ## Amendments
