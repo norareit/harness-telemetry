@@ -5,7 +5,9 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { ccSession, ccTurn, inProcessArea, traceLine, writeTrace } from "./helpers.js";
 import { form, migration, throwawayPostgres, waits } from "./postgres.js";
-import { COMPUTED, STORED, beforeMigration007, beforeMigration008, createReferenceViews, referenceSet } from "./reference.js";
+import {
+  COMPUTED, STORED, beforeMigration007, beforeMigration008, createReferenceViews, referenceSet,
+} from "./reference.js";
 
 const area = inProcessArea();
 after(area.cleanup);

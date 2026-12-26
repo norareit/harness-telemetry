@@ -73,11 +73,15 @@ async function selectionsOf(client) {
     devices: await column("device"), harnesses: await column("harness"),
     models: await column("COALESCE(model, '(unknown)')"),
   };
+  // By the priced scenario rows of local usage, without which panel 41 would be empty.
   const [one] = await rowsOf(client, `
-    SELECT device, harness, COALESCE(model, '(unknown)') AS model FROM usage_event
-    WHERE billing = 'local' AND ts >= $1::timestamptz - interval '30 days'
+    SELECT device, harness, COALESCE(model, '(unknown)') AS model
+    FROM usage_event JOIN usage_scenario USING (harness, session_id, message_id)
+    WHERE billing = 'local' AND usage_scenario.priced_by <> 'none' AND ts >= $1::timestamptz - interval '30 days'
     GROUP BY 1, 2, 3 ORDER BY count(*) DESC, 1, 2, 3 LIMIT 1`, [newest]);
-  if (!one) throw new Error("the copy holds no local usage in its last 30 days, for selection 3");
+  if (!one) {
+    throw new Error("the copy holds no local usage with a priced scenario in its last 30 days, for selection 3");
+  }
   return selections({ newest, all, one, clockChange: await clockChange(client) });
 }
 
@@ -125,10 +129,9 @@ async function panels({ root, output }, client) {
   mkdirSync(output, { recursive: true });
   const file = join(root, "server", "grafana", "dashboards", "harness-usage.json");
   const counterfactual = JSON.parse(readFileSync(file, "utf8")).panels.filter((panel) => panel.id in TIE_BREAK);
+  const queries = counterfactual.flatMap((panel) => panel.targets.map((target) => ({ panel, target })));
   for (const selection of await selectionsOf(client)) {
-    for (const panel of counterfactual) {
-      for (const target of panel.targets) await measurePanel(client, output, selection, panel, target);
-    }
+    for (const { panel, target } of queries) await measurePanel(client, output, selection, panel, target);
   }
 }
 
@@ -176,7 +179,14 @@ async function compareSums(client) {
   console.log("the sums equal the join");
 }
 
+// The scenario mode deletes every row of its scenario, so the name has to be free.
+async function assertNameFree(client) {
+  const stored = await rowsOf(client, "SELECT 1 FROM usage_scenario WHERE scenario = $1 LIMIT 1", [SCENARIO]);
+  if (stored.length) throw new Error(`the scenario ${SCENARIO} is stored already: this run would delete its rows`);
+}
+
 async function scenario({ root, dsn }, client) {
+  await assertNameFree(client);
   const module = pathToFileURL(join(root, "agent", "src", "sink-postgres.js"));
   const { PostgresSink } = await import(module);
   const events = await rowsOf(client, `SELECT harness, session_id, message_id FROM usage_event

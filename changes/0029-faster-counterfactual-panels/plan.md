@@ -236,17 +236,17 @@ modes:
 
 `S4` and `S6` are proposed for declining in `record.md` and have no task.
 
-- [ ] Failing tests for `S1`, `S2`, `S3`, `S5` and `C2`, and for `P2` and `P3` the tests corrected
-- [ ] `S1`: panel 40 reads the scenario rows of a cut hour by a `LATERAL` subquery with `OFFSET 0` per event, which the
+- [x] Failing tests for `S1`, `S2`, `S3`, `S5` and `C2`, and for `P2` and `P3` the tests corrected
+- [x] `S1`: panel 40 reads the scenario rows of a cut hour by a `LATERAL` subquery with `OFFSET 0` per event, which the
   planner cannot turn into a read of the whole table
-- [ ] `S2`: in place of the unique index on the eight columns of the key, an index `usage_scenario_hour_idx` on
+- [x] `S2`: in place of the unique index on the eight columns of the key, an index `usage_scenario_hour_idx` on
   `(hour, scenario)`, which always fits an entry. The lock keeps every writer of the sums one at a time, so that
   `usage_scenario_hour_add` keeps one row per key without the index
-- [ ] `S5`: `usage_scenario_hour_of_events` compares each old row with the event that is stored at its key once the
+- [x] `S5`: `usage_scenario_hour_of_events` compares each old row with the event that is stored at its key once the
   statement has ended, and no longer with the new rows of the update
-- [ ] `S3`, `C2`, `C3`: in `check-copy.mjs`, selection 3 by the priced local scenario rows, a refusal of a scenario name
+- [x] `S3`, `C2`, `C3`: in `check-copy.mjs`, selection 3 by the priced local scenario rows, a refusal of a scenario name
   that is taken, and no nesting of three loops
-- [ ] `C1`, `P1`, `C4`: split the long import, say that a later run of the migration holds up the panels, and have the
+- [x] `C1`, `P1`, `C4`: split the long import, say that a later run of the migration holds up the panels, and have the
   steps of migration 007 copy the dashboards only after 008 where both are due
 - [ ] The suites and the check on made-up data again
 - [ ] `feature-0029 Test the review findings`, `feature-0029 Fix the review findings` and

@@ -503,8 +503,9 @@ CREATE TABLE IF NOT EXISTS usage_scenario_hour (
     scenario_cost_usd numeric     NOT NULL
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS usage_scenario_hour_key
-    ON usage_scenario_hour (hour, scenario, device, harness, project, model, billing, cache_model) NULLS NOT DISTINCT;
+-- Not unique and not over the whole key: a long project, model and device do not fit one entry together, and hour and
+-- scenario always do. The lock lets one writer at a time add to the sums, which keeps one row for each key.
+CREATE INDEX IF NOT EXISTS usage_scenario_hour_idx ON usage_scenario_hour (hour, scenario);
 
 -- What one event and one scenario row count in the sums, times `sign`, and no row where the scenario has no price. The
 -- one place that says what is counted. The hour is that of UTC, not of the session's time zone.
@@ -583,8 +584,10 @@ BEGIN
 END
 $$;
 
--- Moves what the scenario rows of a changed event count from what the event was to what it is. A trigger with
--- transition tables takes no list of columns, so they are compared here. An event with scenario rows keeps its key.
+-- Moves what the scenario rows of a changed event count from what the event was to the event that is at its key when
+-- the statement has ended. That is the changed event, or another one where the statement gave it a new key and stored
+-- an event at the old one, which the scenario rows then belong to. A trigger with transition tables takes no list of
+-- columns, so they are compared here.
 CREATE OR REPLACE FUNCTION usage_scenario_hour_of_events() RETURNS trigger
 LANGUAGE plpgsql
 AS $$
@@ -594,17 +597,17 @@ BEGIN
                    part.cache_model, sum(part.responses), sum(part.tokens), sum(part.actual_cost_usd),
                    sum(part.scenario_cost_usd))::usage_scenario_hour
         FROM removed
-        JOIN added ON added.harness = removed.harness AND added.session_id = removed.session_id
-         AND added.message_id = removed.message_id
-        JOIN usage_scenario priced ON priced.harness = added.harness AND priced.session_id = added.session_id
-         AND priced.message_id = added.message_id
+        JOIN usage_event event ON event.harness = removed.harness AND event.session_id = removed.session_id
+         AND event.message_id = removed.message_id
+        JOIN usage_scenario priced ON priced.harness = event.harness AND priced.session_id = event.session_id
+         AND priced.message_id = event.message_id
         CROSS JOIN LATERAL (
             SELECT * FROM usage_scenario_hour_part(-1, removed::usage_event, priced)
             UNION ALL
-            SELECT * FROM usage_scenario_hour_part(1, added::usage_event, priced)
+            SELECT * FROM usage_scenario_hour_part(1, event, priced)
         ) part
-        WHERE ROW(added.ts, added.device, added.model, added.project, added.billing, added.cost_usd,
-                  added.input_tokens, added.output_tokens, added.reasoning_tokens)
+        WHERE ROW(event.ts, event.device, event.model, event.project, event.billing, event.cost_usd,
+                  event.input_tokens, event.output_tokens, event.reasoning_tokens)
               IS DISTINCT FROM
               ROW(removed.ts, removed.device, removed.model, removed.project, removed.billing, removed.cost_usd,
                   removed.input_tokens, removed.output_tokens, removed.reasoning_tokens)
@@ -695,7 +698,7 @@ CREATE OR REPLACE TRIGGER usage_scenario_hour_delete
 
 CREATE OR REPLACE TRIGGER usage_scenario_hour_event
     AFTER UPDATE ON usage_event
-    REFERENCING OLD TABLE AS removed NEW TABLE AS added
+    REFERENCING OLD TABLE AS removed
     FOR EACH STATEMENT EXECUTE FUNCTION usage_scenario_hour_of_events();
 
 CREATE OR REPLACE TRIGGER usage_scenario_hour_truncate

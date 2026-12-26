@@ -1238,7 +1238,8 @@ sync, leaves nothing changed and is run again. In this order:
    Go on only when the command succeeds. `ON_ERROR_STOP` makes `psql` stop at the first error and fail; without
    it, it can report success for a migration that was rolled back.
 
-5. Copy the dashboards, as [below](#updating-the-server-stack)
+5. Where [migration 008](#migration-008-the-sums-of-the-scenarios) is due too, apply it first. Then copy the dashboards,
+   as [below](#updating-the-server-stack)
 6. [Update the devices](#updating-the-installation)
 
 A device with the older version keeps shipping against the new schema. One with the new version ships against a database
@@ -1251,9 +1252,10 @@ and sums the events and scenario rows stored before. The panels "Counterfactual 
 is saving" and "Cheapest alternative per project" of `harness-usage` read it. The migration removes nothing, changes no
 stored event or scenario row, and no device is updated or reads or ships anything again for it. It goes on the server
 alone, after [migration 007](#migration-007-the-stored-attribution) and before the changed dashboard is copied there.
-Syncs wait while it runs, and dashboards can read. A sync that waits longer than its statement timeout fails and ships
-again with its next run. A run of the migration that fails, as on a deadlock with a sync, leaves nothing changed and is
-run again. It can be run again at any time, which works the sums out anew and is their repair. In this order:
+Syncs wait while it runs. Dashboards can read during the first run; during a later one, the three panels wait until it
+commits. A sync that waits longer than its statement timeout fails and ships again with its next run. A run of the
+migration that fails, as on a deadlock with a sync, leaves nothing changed and is run again. It can be run again at any
+time, which works the sums out anew and is their repair. In this order:
 
 1. On the server, make a new dump: `systemctl --user start harness-db-backup`
 2. On a client, pull it: `harness-usage pull-backup`

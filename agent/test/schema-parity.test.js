@@ -125,7 +125,7 @@ test("the table, index, functions and triggers of the sums are one text in the s
   ];
   const definitions = [
     /CREATE TABLE IF NOT EXISTS usage_scenario_hour \([\s\S]*?\n\);\n/,
-    /CREATE UNIQUE INDEX IF NOT EXISTS usage_scenario_hour_key[\s\S]*?;\n/,
+    /CREATE INDEX IF NOT EXISTS usage_scenario_hour_idx[\s\S]*?;\n/,
     ...functions.map((name) => new RegExp(`CREATE OR REPLACE FUNCTION ${name}\\([\\s\\S]*?\\n\\$\\$;\\n`)),
     ...triggers.map((name) => new RegExp(`CREATE OR REPLACE TRIGGER ${name}\\n[\\s\\S]*?;\\n`)),
   ];
