@@ -49,5 +49,10 @@ supersedes:
   full review. Returned `C1`. The findings are in
   `.reviews/0031-a-dashboard-for-counterfactuals/review-2026-12-26T221742Z-openai-gpt-6.3-astra.md`. Did not verify
   provisioning, rendering, selector state or refresh in a running Grafana.
+- 2026-12-26T22:18:31Z [Claude Code, anthropic/claude-sonnet-5-6] as the review-merger, merged the reviews of the unit
+  at `a67f715` into one. Returned `C1`. Blocking findings: `C1`. The merged review is
+  `.reviews/0031-a-dashboard-for-counterfactuals/merged-2026-12-26T221831Z-anthropic-claude-sonnet-5-6.md`, of the
+  source reviews `review-2026-12-26T221751Z-openai-gpt-6.2-sol.md` and
+  `review-2026-12-26T221742Z-openai-gpt-6.3-astra.md`. None was left out
 
 ## Amendments
