@@ -94,5 +94,11 @@ supersedes:
   `C1`. The findings are in
   `.reviews/0029-faster-counterfactual-panels/review-2026-12-26T152612Z-openai-gpt-6.2-sol.md`. Did not verify the
   checks on the server copy or a restore from a dump made after migration 008.
+- 2026-12-26T15:26:55Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at
+  `e9d6ef7acc92b7cf965442dac0044495654205b8` for merging as a full review. Returned `S1`, `S2`, `S3`, `S4`, `P1`, `P2`,
+  `C1`, `C2`, `C3`, `C4` and `C5` in
+  `.reviews/0029-faster-counterfactual-panels/review-2026-12-26T152550Z-openai-gpt-6.3-astra.md`. All 817 tests passed,
+  and the 15 failures at `af72c4b` reproduced. Could not verify the real-copy results and times, the original synthetic
+  timings, dump restoration or Grafana on the server.
 
 ## Amendments
