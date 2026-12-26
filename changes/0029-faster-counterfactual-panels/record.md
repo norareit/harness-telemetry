@@ -52,5 +52,10 @@ supersedes:
   requirement 10 holds only the statements of a sync that write an event or a scenario row to waiting for the migration
   or failing. F12: the decision on the bounds says that the some 78,000 sums assume one cache model for each scenario in
   a combination, which was not counted. The spec has 3,328 words, against 3,293. The status stays `draft`
+- 2026-12-26T14:57:46Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` at
+  `b84c1f2618aa85e5603ddf4eec5124877b91b360` as a delta from `61d46133895445afd5eba6f4363a6e6502865ef7`. Returned no
+  findings. The review is in
+  `.reviews/0029-faster-counterfactual-panels/spec-review-2026-12-26T145731Z-openai-gpt-6.3-astra.md`. Could not
+  independently verify the live counts.
 
 ## Amendments
