@@ -14,5 +14,9 @@ supersedes:
   applied rates, on a dashboard of their own, so that they cannot affect the usage dashboard. The kind is a feature,
   since the move needs decisions: the new dashboard does not refresh, the panels keep their numbers, and the tests that
   run the frozen check of unit 0029 against the dashboard of the tree go. The status is `draft`
+- 2026-12-26T22:08:46Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, the human decided three things the
+  spec already holds, so the spec stays as written: the new dashboard does not refresh on its own, the tests that run
+  the `panels` mode of the check of unit 0029 against the tree are removed, and items 1 and 2 of "Beyond the request"
+  are declined and stay as written. The spec has 1,024 words. The status stays `draft`
 
 ## Amendments
