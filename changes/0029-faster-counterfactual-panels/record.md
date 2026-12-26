@@ -229,5 +229,10 @@ supersedes:
   `.reviews/0029-faster-counterfactual-panels/merged-2026-12-26T214643Z-anthropic-claude-sonnet-5-6.md`, of the source
   reviews `review-2026-12-26T214556Z-openai-gpt-6.3-astra.md` and `review-2026-12-26T214618Z-openai-gpt-6.2-sol.md`.
   None was left out
+- 2026-12-26T21:55:29Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, corrected the limitation on
+  statements by hand in the spec for `S8` of the merged review of `4b91bf3`, an error of the specifier's own wording:
+  above read committed, a change or deletion of an event and a write of a scenario row are refused, and a plain insert
+  of an event is stored, as the migration and the README have it. No requirement changes, and nothing outside the unit's
+  directory
 
 ## Amendments

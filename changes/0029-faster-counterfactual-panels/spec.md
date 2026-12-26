@@ -115,8 +115,9 @@ faster, with the memory settings of the example of the site's configuration, 256
   cover it. Requirement 5 does: the sums equal the join of the rows as they are stored in the end. Rejected: a
   requirement that one whole sync wins, since it changes how every sync writes, for a case this unit did not cause.
 * **Limitation: two kinds of statement by hand are refused.** What keeps the sums cannot keep them right in two
-  cases, and refuses the write in each, with an error that names what to do: a write of an event or a scenario row
-  in a transaction above the default isolation, read committed, and one statement that changes or deletes events and
+  cases, and refuses the write in each, with an error that names what to do: a change or deletion of an event, or a
+  write of a scenario row, in a transaction above the default isolation, read committed, where a plain insert of an
+  event is stored as before, and one statement that changes or deletes events and
   also writes scenario rows, which works as two statements in one transaction. A refused statement stores nothing,
   so requirement 5 holds. The agent makes neither kind of write, and the README's removal of a retired scenario's
   rows is neither. Requirements 5 and 6 do not promise that such a statement is accepted. Rejected: keeping the sums
