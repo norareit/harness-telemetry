@@ -210,8 +210,19 @@ as every recording of a read is.
 - [x] No one-character names, and no added line over 120 characters (C1, C2)
 - [x] `README.md`: what `--from` holds, what a repeated run can change, and the new refusals (S7, C3)
 
-`rewriteEvents` behaves as before, but that a line of the archive it cannot parse is reported with its file and line,
-and that an archive it cannot list stops it (P2, S1).
+### The findings of the review of `7e274be`
+
+- [ ] The failing tests of S1, S2, S4 and S8
+- [ ] A record to move without a line in its archive, also where the archive is absent or cannot be listed, refuses the
+  run (S1)
+- [ ] `rewriteEvents` takes an archive it cannot list as empty again, as before the unit (S8)
+- [ ] The move on the server adds the moved events and reads that are queued in the store and not there yet, and leaves
+  a row that is there as it is. The refusal for a long queue goes (S2)
+- [ ] A label under its new key is added with the `synced_at` of the old row, where there is one (S4)
+- [ ] `README.md`: the refusals as they are now
+
+`rewriteEvents` behaves as before, but that a line of the archive it cannot parse is reported with its file and line
+(P2).
 
 ## Verification
 
