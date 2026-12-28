@@ -51,5 +51,8 @@ supersedes:
   of the session, as they would have been had the session never been split. F10: the decision on labels of one time no
   longer says that no order of the two is recorded, since the trace holds the order of its lines, and says that a stored
   label holds only its time. The spec has 2277 words, against 2,125. The status stays `draft`
+- 2026-12-28T10:20:32Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` at
+  `e671055` as a delta from `7f9aaae`. No findings. The review is in
+  `.reviews/0032-variant-runs-in-a-project-of-their-own/spec-review-2026-12-28T102018Z-openai-gpt-6.3-astra.md`.
 
 ## Amendments
