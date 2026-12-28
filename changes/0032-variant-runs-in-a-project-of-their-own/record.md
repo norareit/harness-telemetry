@@ -149,5 +149,16 @@ supersedes:
   `.reviews/0032-variant-runs-in-a-project-of-their-own/merged-2026-12-28T104917Z-anthropic-claude-sonnet-5-6.md`, of
   the source reviews `review-2026-12-28T104812Z-openai-gpt-6.3-astra.md` and
   `review-2026-12-28T104852Z-openai-gpt-6.2-sol.md`
+- 2026-12-28T10:55:20Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, corrected the spec on the human's
+  decision on `S9` and `S10` of the merged review of `fd4b03a`, after the run ended out of repeats. Three rounds of
+  review each found states of the store and the server that the supported usage did not exclude, since R3 and R5 are
+  written without a condition on them. The supported usage now names a fourth case outside it: a store and a server that
+  do not agree when the command runs, with what agreeing means. `S9`, a server restored from a dump older than what the
+  store shipped, and `S10`, an event the server holds that the store still has queued, with a cost corrected on the
+  server by hand, are such states, so both are proposed for decline as outside the supported usage. No requirement
+  changes, and what the command already does for such states stays. `C4`, `P3` and `C5` are left to the implementer. The
+  spec has 2359 words, against 2,277
+- 2026-12-28T10:55:20Z [human] decided the proposed decline of `S9`: declined
+- 2026-12-28T10:55:20Z [human] decided the proposed decline of `S10`: declined
 
 ## Amendments

@@ -113,7 +113,7 @@ and role on `harness-units`. A read has a project of its own too, by which the t
 - **Supported usage.** The maintainer runs the command on the device whose agent read the homes, with the timers stopped
   so that no sync runs beside it, with `features.units` enabled, Postgres reachable and a copy of the data directory and
   a dump of the server made first. Undoing a move is restoring those. The command trusts the stored homes and labels as
-  the sync that stored them did, and defends against nothing further. Three cases are outside this usage, and what the
+  the sync that stored them did, and defends against nothing further. Four cases are outside this usage, and what the
   command does with them is not defined:
     - A session whose events were read from more than one home. A read stores no home, so its session alone says whether
       it moves, and the reads a per-home count holds are those of the sessions of that home
@@ -121,6 +121,10 @@ and role on `harness-units`. A read has a project of its own too, by which the t
       takes for a subdirectory. The target is a name, or a path that lies in no repository or is a repository's root
     - A home whose usage was filed under the target at one time and under the source at another, where two labels that
       differ only in their project would become one
+    - A store and a server that do not agree when the command runs. They agree when a sync completed after the last
+      record was stored and left nothing queued, and the server holds every record that the store holds as shipped, as
+      the sync shipped it: none was changed or removed there by hand, and the server was not restored from a dump older
+      than what the store shipped. For a record on which they differ, R3 and R5 promise nothing
 - **The flag is `features.units`.** Variants and labels exist only with AgentRite, so the command does nothing without
   the flag. Beyond R12 no sync and no other command changes
 
