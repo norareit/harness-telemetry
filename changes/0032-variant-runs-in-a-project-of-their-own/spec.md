@@ -1,0 +1,115 @@
+# Variant runs in a project of their own
+
+## Context
+
+A unit of AgentRite can be run in several variants, each a run of the unit on a branch of its own. The maintainer ran
+many variants of two units of one project within a week, to compare models, and all of that usage is filed under the
+project itself. The outbox of the device that ran them holds, for that project:
+
+* Read from its 164 variant homes: 33,336 events in 563 sessions, 1,266.52 USD, from 2026-12-19 to 2026-12-26, with
+  2,713 labels and the 2,988 reads of those sessions. No session there has events in another home
+* Read from the project's own sandbox home, on 2026-12-27 and 2026-12-28: 55 sessions with 1,093 events and 64.31 USD
+  that ran as variants. Each has a label that names a variant and no label that names none
+* Everything else of the project: 12,415 events and 973.07 USD
+
+So more than half of what the dashboards show as work on the project is a comparison of models, and the project's own
+figures cannot be read from them.
+
+Nothing that exists moves this usage. The script that files sessions under another project takes session ids, accepts
+only a repository root as the target, and moves events alone. A label keeps the project it was first stored with, and
+an event belongs to a label only when both have the same project, so events moved alone would lose their unit, variant
+and role on `harness-units`. A read has a project of its own too, by which `harness-runs` selects.
+
+## Requirements
+
+- R1. A command of the kind of the scripts that retag and reroot, given a source project and a target project, moves
+  the variant usage of the source project in the device's store to the target project. Variant usage is:
+    - Every event filed under the source project that was read from a variant home: an extra home whose directory
+      lies directly in a directory named `variants`
+    - Every event filed under the source project that was read from another extra home and whose session, by harness
+      and session id, has in that home at least one label that names a variant
+    - Every label filed under the source project whose trace is in a variant home, and every label of a session of
+      the second kind in its home
+    - Every read filed under the source project whose session, by harness and session id, has a moved event
+- R2. The target project is stored as it is given, with `~` expanded. It need not be a directory or a repository. The
+  source and the target are arguments, and the command holds no project name of its own
+- R3. The move changes the project of those records and nothing else. Of a moved record no token count, cost, rate,
+  time, device, home, session, unit, variant, role, logged project or path changes. The numbers of events, labels and
+  reads in the store are the same before and after, and so are the sums of cost and of each kind of token over the
+  source and the target together. No record of another project, of the device's own home or of another device changes
+- R4. After the move the parts of the local store agree, as after the existing retag:
+    - A sync that reads the same sources again appends no line to an archive and stores no label a second time
+    - A backfill leaves every moved record under the target
+    - What `restore-archive` restores from the archive holds every moved record under the target
+- R5. After the move and one sync, on the server:
+    - Every moved event, label and read is stored under the target, and no label of the moved ones is left under the
+      source
+    - Every moved event belongs to the label that the rule of "How usage is divided" gives, which names the unit,
+      variant and role the event had before the move, and no event names a label that is not stored
+    - The stored sums of the scenarios equal the sums worked out from the events and their scenarios, as unit 0029
+      requires
+    - This takes no migration and no SQL by hand
+- R6. Without `--apply` the command writes nothing, on the device or on the server, and prints what it would move:
+  per home the events, sessions, labels, reads and cost, and the totals. With `--apply` it moves them and prints the
+  same
+- R7. Run again after a move, the command moves nothing and says so. Run after new variant usage of the source project
+  was stored, it moves that usage and nothing else
+- R8. The command writes nothing and exits with an error that names the cause when `features.units` is disabled, when
+  the source and the target are the same, and with `--apply` when Postgres cannot be reached
+- R9. No check of `doctor` fails because of the moved records where it passed before
+- R10. The README describes the command beside the other repair scripts, with the steps around it: stopping the timer,
+  the copy of the data directory, the dump of the server, the run without `--apply`, the run with it, and the sync. Its
+  section on extra homes says how to file the variant homes of a project under a project of their own from the first
+  sync on, with the `homes` entry for it, and that changing an entry moves no stored event
+- R11. Tests cover which records are variant usage, among them a session of the second kind beside a session in the
+  same home with no label that names a variant, the agreement of the local store of R4, and R5 against a throwaway
+  Postgres
+
+## Decisions
+
+- **The home and the label say what a variant run is, not the branch.** A variant's branch holds `--`, but the branch is
+  stored only for Claude Code and Codex, and three of the four harnesses in these runs store none. The checkout a run
+  started from is not stored at all. The home is stored with every event, and the sandbox gives each variant a home
+  under `variants`. The runs of the last two days used the project's own sandbox home, where only the label tells a
+  variant run from the project's other work, hence the second kind of R1
+- **A session of the second kind moves whole.** Every one of the 55 found has only labels that name a variant. A
+  session with both kinds of label would move with all its events and labels, and that is a limitation: none exists,
+  and telling its events apart would need the attribution, which only the server works out
+- **The labels move, as an exception to the rule that a label never changes.** The human chose this over events that
+  lose their unit. The exception holds for this command alone. The project is part of a label's key, so a moved label
+  has a new key, and the key by which a line read again is known, which holds the logged project, stays as it is
+- **The reads move with their sessions,** since `harness-runs` would otherwise show the runs of the variants under the
+  source project
+- **The target is a text and not a repository root.** No checkout of that name exists. The dashboards show the last
+  segment of a project, so a target beside the source, with `-variants` after its name, reads as a project of its own,
+  and a `homes` entry can file later variant homes under the same text
+- **The command works on the server too.** The sync ships a changed event and read and adds a label with a new key,
+  but removes none, so the old labels would stay. The plan decides what the command does on the server and what the
+  sync does, within R5
+- **Supported usage.** The maintainer runs the command on the device whose agent read the homes, with the timers
+  stopped so that no sync runs beside it, with `features.units` enabled, Postgres reachable and a copy of the data
+  directory and a dump of the server made first. Undoing a move is restoring those. The command trusts the stored
+  homes and labels as the sync that stored them did, and defends against nothing further
+- **The flag is `features.units`.** Variants and labels exist only with AgentRite, so the command does nothing without
+  the flag, and no sync and no other command changes
+
+## Non-goals
+
+- Filing variant usage under another project when it is stored. Later variant homes are filed by a `homes` entry, which
+  is the human's change to the device's configuration, and later variant runs in a project's own sandbox home by
+  running the command again
+- Sessions of the device's own home, also those on a branch whose name holds `--`
+- A move for every project at once. The command takes one source project per run
+- A command that undoes a move
+- Any change to a dashboard, a migration or a view
+
+## Beyond the request
+
+1. Filing variant usage under `<project>-variants` at the first sync, without a `homes` entry and without the command.
+   It would change how a project is chosen when an event is stored, and a label can arrive after its events, which
+   keep their project, so it needs a rule for moving stored events on a later sync. Without it, the `homes` entry
+   covers the variant homes, and the variant runs in a project's own sandbox home stay under the project until the
+   command is run again
+2. A selector on `harness-usage` that leaves projects out. It would put a fourth selector in every panel's query of a
+   hand-formatted dashboard. Without it, the move alone separates the two, each as a project in the panels that group by
+   project

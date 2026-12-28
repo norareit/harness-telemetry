@@ -1,0 +1,21 @@
+---
+kind: feature
+status: draft
+timestamp: 2026-12-28T09:38:50Z
+supersedes:
+---
+
+# Variant runs in a project of their own
+
+## Log
+
+- 2026-12-28T09:38:58Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, wrote the spec, at the request of the
+  human, who ran many variants of two units of one project to compare models and wants that usage, which now counts as
+  work on the project, under a project of its own. The kind is a feature, since the move needs decisions: the home and
+  the label say what a variant run is and not the branch, the labels and the reads move with the events, as an exception
+  to the rule that a label never changes, and the target is a text and no repository root. The human decided that the
+  labels move and allowed read-only counts on the outbox of the device, whose figures the context holds. Asked whether
+  the unit covers one project or the variant homes of every project, the human answered yes, which the spec reads as the
+  recommended one project per run. The spec has 1,654 words. The status is `draft`
+
+## Amendments
