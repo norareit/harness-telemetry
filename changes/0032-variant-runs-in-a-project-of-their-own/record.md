@@ -60,5 +60,7 @@ supersedes:
   and a run that stopped is completed by running it again. The planner tried the order on the server in the throwaway
   Postgres of the tests, on made-up data of the size of the live move. `npm test` in `agent/` passes at `3f2533f` with
   826 tests. The status stays `approved`
+- 2026-12-28T10:26:28Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments
