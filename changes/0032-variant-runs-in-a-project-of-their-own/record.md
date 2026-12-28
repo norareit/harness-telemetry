@@ -71,5 +71,9 @@ supersedes:
   `git diff origin/master -- server` is empty. The move was run only on made-up data of a few records in temporary
   directories and the throwaway Postgres of the tests, not at the size of the live data and not on the live installation
   or its data, which were not touched. The status stays `in-progress`
+- 2026-12-28T10:36:20Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `c078111` for merging as a
+  full review. Returned `S1`, `S2`, `S3`, `S4`, `P1`, `C1`, `C2` and `C3`. The findings are in
+  `.reviews/0032-variant-runs-in-a-project-of-their-own/review-2026-12-28T103537Z-openai-gpt-6.3-astra.md`. All 847
+  tests passed with none skipped. Did not verify live counts, earlier runs or the planner’s timings.
 
 ## Amendments
