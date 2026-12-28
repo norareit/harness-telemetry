@@ -7,30 +7,12 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { event } from "./helpers.js";
 import { form, migration, throwawayPostgres, waits } from "./postgres.js";
-import { beforeMigration008 } from "./reference.js";
+import { assertSumsEqualJoin, beforeMigration008, JOINED, SUMS } from "./reference.js";
 
 const postgres = throwawayPostgres();
 after(postgres.stop);
 
 const MIGRATION = "008-store-scenario-sums.sql";
-
-const COLUMNS = "hour, device, harness, model, project, billing, scenario, cache_model";
-const ORDER = "ORDER BY 1, 2, 3, 4, 5, 6, 7, 8";
-// Written out here and not by the functions of the schema, which this checks.
-const JOINED = `SELECT date_trunc('hour', e.ts, 'UTC') AS hour, e.device, e.harness, e.model, e.project, e.billing,
-    s.scenario, s.cache_model, count(*) AS responses,
-    sum(e.input_tokens + e.output_tokens + e.reasoning_tokens) AS tokens,
-    sum(e.cost_usd) AS actual_cost_usd, sum(s.cost_usd) AS scenario_cost_usd
-  FROM usage_event e
-  JOIN usage_scenario s ON s.harness = e.harness AND s.session_id = e.session_id AND s.message_id = e.message_id
-  WHERE s.priced_by <> 'none'
-  GROUP BY 1, 2, 3, 4, 5, 6, 7, 8 ${ORDER}`;
-const SUMS = `SELECT ${COLUMNS}, responses, tokens, actual_cost_usd, scenario_cost_usd
-  FROM usage_scenario_hour ${ORDER}`;
-
-async function assertSumsEqualJoin(db, context = "") {
-  assert.deepEqual(await db.query(SUMS), await db.query(JOINED), context);
-}
 
 const at = (time) => `2026-12-02T${time}.000Z`;
 

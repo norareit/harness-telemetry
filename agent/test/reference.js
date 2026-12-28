@@ -1,8 +1,29 @@
-// What the views of unit 0022 gave (unit 0027, requirement 3): the two views of migration 006, which stays as it is,
-// created beside those of the schema under other names, and one set of events, labels and scenarios to compare on.
+// The sums of the scenarios against the join they are kept from (unit 0029), and what the views of unit 0022 gave
+// (unit 0027, requirement 3): the two views of migration 006, which stays as it is, created beside those of the schema
+// under other names, and one set of events, labels and scenarios to compare on.
 
+import assert from "node:assert/strict";
 import { event } from "./helpers.js";
 import { migration } from "./postgres.js";
+
+const COLUMNS = "hour, device, harness, model, project, billing, scenario, cache_model";
+const ORDER = "ORDER BY 1, 2, 3, 4, 5, 6, 7, 8";
+// Written out here and not by the functions of the schema, which this checks.
+export const JOINED = `SELECT date_trunc('hour', e.ts, 'UTC') AS hour, e.device, e.harness, e.model, e.project, e.billing,
+    s.scenario, s.cache_model, count(*) AS responses,
+    sum(e.input_tokens + e.output_tokens + e.reasoning_tokens) AS tokens,
+    sum(e.cost_usd) AS actual_cost_usd, sum(s.cost_usd) AS scenario_cost_usd
+  FROM usage_event e
+  JOIN usage_scenario s ON s.harness = e.harness AND s.session_id = e.session_id AND s.message_id = e.message_id
+  WHERE s.priced_by <> 'none'
+  GROUP BY 1, 2, 3, 4, 5, 6, 7, 8 ${ORDER}`;
+export const SUMS = `SELECT ${COLUMNS}, responses, tokens, actual_cost_usd, scenario_cost_usd
+  FROM usage_scenario_hour ${ORDER}`;
+
+/** That the stored sums of the scenarios are those of the join of the events with their scenarios. */
+export async function assertSumsEqualJoin(db, context = "") {
+  assert.deepEqual(await db.query(SUMS), await db.query(JOINED), context);
+}
 
 const VIEWS = ["usage_attributed", "usage_attributed_price"];
 

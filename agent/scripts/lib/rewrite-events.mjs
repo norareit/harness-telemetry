@@ -14,10 +14,10 @@
 // avoids both.
 
 import { DatabaseSync } from "node:sqlite";
-import { readdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
-import { HASH_VERSION, orderFields, sourceHash } from "../../src/archive.js";
+import { orderFields, sourceHash } from "../../src/archive.js";
 import { eventDay, EVENT_KIND } from "../../src/record.js";
+import { legacyHashes, planArchiveRewrite, writeArchiveRewrite } from "./rewrite-archive.mjs";
 
 /**
  * A `map` for rewriteEvents that files every event of the given sessions under
@@ -46,9 +46,7 @@ export function rewriteEvents({ dataDir, map, apply = false }) {
   const db = new DatabaseSync(join(dataDir, "state.sqlite"));
   db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
   try {
-    const legacy = db
-      .prepare("SELECT count(*) c FROM archived WHERE hash NOT LIKE ?")
-      .get(`${HASH_VERSION}%`).c;
+    const legacy = legacyHashes(db, "archived");
 
     // --- outbox targets ---
     const rows = db.prepare("SELECT pk, payload FROM outbox").all();
@@ -68,51 +66,21 @@ export function rewriteEvents({ dataDir, map, apply = false }) {
       });
     }
 
-    // --- archive rewrites ---
-    const eventsDir = join(dataDir, "events");
-    let archiveLines = 0;
-    const rewrites = [];
-    let files;
-    try {
-      files = readdirSync(eventsDir).filter((f) => f.endsWith(".jsonl"));
-    } catch {
-      files = [];
-    }
-    for (const f of files) {
-      const path = join(eventsDir, f);
-      let hits = 0;
-      const out = readFileSync(path, "utf8")
-        .split("\n")
-        .map((line) => {
-          if (!line.trim()) return line;
-          const next = map(JSON.parse(line));
-          if (!next) return line;
-          hits++;
-          return JSON.stringify(orderFields(EVENT_KIND, next));
-        });
-      if (hits) {
-        archiveLines += hits;
-        rewrites.push({ path, content: out.join("\n") });
-      }
-    }
+    const archive = planArchiveRewrite({ dir: join(dataDir, "events"), kind: EVENT_KIND, map });
 
     const result = {
       examined: rows.length,
       changed: targets.length,
-      archiveLines,
-      files: rewrites.length,
+      archiveLines: archive.lines,
+      files: archive.files.length,
       legacy,
     };
 
     // Refuse to write on a legacy hash, or on a dry run.
     if (!apply || legacy) return result;
 
-    // Archive first — it is the durable copy, and rewriting a line is
-    // idempotent. Via a temp file so a torn write cannot truncate a day.
-    for (const { path, content } of rewrites) {
-      writeFileSync(`${path}.tmp`, content);
-      renameSync(`${path}.tmp`, path);
-    }
+    // Archive first: it is the durable copy, and rewriting a line is idempotent.
+    writeArchiveRewrite(archive);
 
     const setOutbox = db.prepare(
       `UPDATE outbox SET harness = ?, device = ?, day = ?, ts = ?, payload = ?, synced = 0 WHERE pk = ?`,

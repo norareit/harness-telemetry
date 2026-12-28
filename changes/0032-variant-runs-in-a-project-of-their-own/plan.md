@@ -117,9 +117,9 @@ as every recording of a read is.
 
 ### Preparation, with no change of behavior
 
-- [ ] Move `rewriteEvents`' reading and writing of archive files, and its count of the hashes of an earlier form, to
+- [x] Move `rewriteEvents`' reading and writing of archive files, and its count of the hashes of an earlier form, to
   `rewrite-archive.mjs`, by a record kind, with `scripts.test.js` unchanged and passing (R4)
-- [ ] Move `assertSumsEqualJoin` and the two queries it compares from `scenario-sums.test.js` to `reference.js` (R11)
+- [x] Move `assertSumsEqualJoin` and the two queries it compares from `scenario-sums.test.js` to `reference.js` (R11)
 
 ### The failing tests
 
@@ -201,8 +201,8 @@ as every recording of a read is.
 
 ## Commit Points
 
-- [ ] This plan with its log entry
-- [ ] The preparation, with every test passing
+- [x] This plan with its log entry
+- [x] The preparation, with every test passing
 - [ ] The failing tests
 - [ ] A read keeps its stored project, with its tests passing
 - [ ] The command, with every test passing
