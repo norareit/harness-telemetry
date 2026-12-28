@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-28T09:38:50Z
 supersedes:
 ---
@@ -54,5 +54,6 @@ supersedes:
 - 2026-12-28T10:20:32Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` at
   `e671055` as a delta from `7f9aaae`. No findings. The review is in
   `.reviews/0032-variant-runs-in-a-project-of-their-own/spec-review-2026-12-28T102018Z-openai-gpt-6.3-astra.md`.
+- 2026-12-28T10:21:31Z [human] approved the spec. The status is `approved`
 
 ## Amendments
