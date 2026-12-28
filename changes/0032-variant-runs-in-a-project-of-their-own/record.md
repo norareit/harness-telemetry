@@ -187,5 +187,10 @@ supersedes:
   `.reviews/0032-variant-runs-in-a-project-of-their-own/merged-2026-12-28T114335Z-anthropic-claude-sonnet-5-6.md`, of
   the source reviews `review-2026-12-28T114246Z-openai-gpt-6.3-astra.md` and
   `review-2026-12-28T114311Z-openai-gpt-6.2-sol.md`
+- 2026-12-28T11:44:14Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, accepted `P4` and `C6` of the
+  review of `923e533`, as the definition of the orchestrator accepts the findings the implementer agrees with, not as a
+  decision of the human, and applied both in documentation: `README.md` and the header of `move-variants.mjs`. Neither
+  needs a regression run. At `cdbbb6b`, `npm test` in `agent/` passes with 856 tests and none skipped. The move was not
+  run on the live data. These changes were not reviewed. The status stays `in-progress`
 
 ## Amendments
