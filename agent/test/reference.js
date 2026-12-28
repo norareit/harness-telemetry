@@ -9,8 +9,8 @@ import { migration } from "./postgres.js";
 const COLUMNS = "hour, device, harness, model, project, billing, scenario, cache_model";
 const ORDER = "ORDER BY 1, 2, 3, 4, 5, 6, 7, 8";
 // Written out here and not by the functions of the schema, which this checks.
-export const JOINED = `SELECT date_trunc('hour', e.ts, 'UTC') AS hour, e.device, e.harness, e.model, e.project, e.billing,
-    s.scenario, s.cache_model, count(*) AS responses,
+export const JOINED = `SELECT date_trunc('hour', e.ts, 'UTC') AS hour, e.device, e.harness, e.model, e.project,
+    e.billing, s.scenario, s.cache_model, count(*) AS responses,
     sum(e.input_tokens + e.output_tokens + e.reasoning_tokens) AS tokens,
     sum(e.cost_usd) AS actual_cost_usd, sum(s.cost_usd) AS scenario_cost_usd
   FROM usage_event e

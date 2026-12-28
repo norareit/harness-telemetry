@@ -1,11 +1,17 @@
-// reread.test.js: an event read again keeps its stored project (unit 0006), end to end through the CLI.
+// reread.test.js: an event (unit 0006) and a read (unit 0032) read again keep their stored project, end to end through
+// the CLI.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
-import { scratch, readOutbox, openCodeDb, ocData1 } from "./helpers.js";
+import {
+  scratch, readOutbox, openCodeDb, ocData1, oc1ReadPart, ccReadCall, ccReadResult,
+} from "./helpers.js";
+import { sourceHash } from "../src/archive.js";
+import { READ_KIND } from "../src/record.js";
+import { planArchiveRewrite, writeArchiveRewrite } from "../scripts/lib/rewrite-archive.mjs";
 import { rewriteEvents, retagSessions } from "../scripts/lib/rewrite-events.mjs";
 
 const rec = (requestId, { output = 1000 } = {}) => ({
@@ -176,4 +182,67 @@ test("backfill --dry-run reports a key read twice by its final payload, and coun
   assert.equal(dry.stdout.match(/^changed claude-code sess1 r1$/gm).length, 1, dry.stdout);
   assert.match(dry.stdout, /would record new=0 changed=2 unchanged=0/);
   assert.match(dry.stdout, /^ {2}fields: priced_at=1$/m);
+});
+
+// Files every stored read under `to`, in the store, the archive and its hash, as a move does.
+function refileReads(dataDir, to) {
+  const map = (read) => ({ ...read, project: to });
+  writeArchiveRewrite(planArchiveRewrite({ dir: join(dataDir, "reads"), kind: READ_KIND, map }));
+  const db = new DatabaseSync(join(dataDir, "state.sqlite"));
+  for (const { pk, payload } of db.prepare("SELECT pk, payload FROM outbox_read").all()) {
+    const read = map(JSON.parse(payload));
+    db.prepare("UPDATE outbox_read SET payload = ? WHERE pk = ?").run(JSON.stringify(read), pk);
+    db.prepare("UPDATE archived_read SET hash = ? WHERE pk = ?").run(sourceHash(READ_KIND, read), pk);
+  }
+  db.close();
+}
+
+const readProjects = (dataDir) => {
+  const db = new DatabaseSync(join(dataDir, "state.sqlite"), { readOnly: true });
+  try {
+    const rows = db.prepare("SELECT payload FROM outbox_read").all().map((row) => JSON.parse(row.payload));
+    return Object.fromEntries(rows.map((read) => [read.call_id, read.project]));
+  } finally {
+    db.close();
+  }
+};
+
+test("backfill keeps the stored project of a Claude Code read it reads again", (context) => {
+  const sandbox = scratch();
+  context.after(sandbox.cleanup);
+  sandbox.writeTranscript([ccReadCall("t1"), ccReadResult("t1")]);
+  assert.equal(sandbox.run("sync", "--no-ship").code, 0);
+  refileReads(sandbox.dataDir, "/elsewhere");
+  const archived = archiveLines(sandbox.dataDir, "reads").length;
+
+  sandbox.writeTranscript([ccReadCall("t1"), ccReadResult("t1"), ccReadCall("t2"), ccReadResult("t2")]);
+  const result = sandbox.run("backfill", "--no-ship");
+  assert.equal(result.code, 0, result.stderr);
+
+  assert.deepEqual(readProjects(sandbox.dataDir), { t1: "/elsewhere", t2: "/p" });
+  const appended = archiveLines(sandbox.dataDir, "reads").slice(archived);
+  assert.deepEqual(appended.map((line) => line.call_id), ["t2"]);
+});
+
+test("a sync that reads an OpenCode read again at the watermark keeps its stored project", (context) => {
+  const sandbox = scratch();
+  context.after(sandbox.cleanup);
+  const db = join(sandbox.dir, "opencode.db");
+  openCodeDb(db, {
+    sessions: [{ id: "ses1", directory: "/oc" }],
+    messages: [{ id: "m1", session_id: "ses1", time_created: 100, time_updated: 100, data: ocData1() }],
+    parts: [{ id: "p1", message_id: "m1", session_id: "ses1", time_updated: 100, data: oc1ReadPart("call1") }],
+  });
+  sandbox.writeConfig({ sources: { opencode: { enabled: true, db, billing: "free" } } });
+  assert.equal(sandbox.run("sync", "--no-ship").code, 0);
+  assert.deepEqual(readProjects(sandbox.dataDir), { call1: "/oc" });
+  refileReads(sandbox.dataDir, "/elsewhere");
+  const archived = archiveLines(sandbox.dataDir, "reads").length;
+
+  const result = sandbox.run("sync", "--no-ship");
+  assert.equal(result.code, 0, result.stderr);
+
+  assert.match(result.stdout, /reads recorded new=0 changed=0 unchanged=1/);
+  assert.deepEqual(readProjects(sandbox.dataDir), { call1: "/elsewhere" });
+  assert.equal(archiveLines(sandbox.dataDir, "reads").length, archived);
 });

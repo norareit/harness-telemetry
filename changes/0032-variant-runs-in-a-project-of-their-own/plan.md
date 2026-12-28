@@ -123,7 +123,7 @@ as every recording of a read is.
 
 ### The failing tests
 
-- [ ] `variant-usage.test.js`, over plain records (R1, R7, R11):
+- [x] `variant-usage.test.js`, over plain records (R1, R7, R11):
     - Every event and label of a variant home moves, also in a session without a label that names a variant
     - In another extra home, a session with a label that names a variant moves whole, with its labels that name none,
       and a session beside it with no such label stays. The same session id under another harness or in another home
@@ -133,7 +133,7 @@ as every recording of a read is.
     - A read moves with its session, for an event that moves now and for one moved before
     - An event, a label and a read stored later for a moved session move, each alone
     - The figures per home and the totals
-- [ ] `move-variants.test.js`, the command as a process of its own on the area of `inProcessArea`, filled by `runSync`
+- [x] `move-variants.test.js`, the command as a process of its own on the area of `inProcessArea`, filled by `runSync`
   from Claude Code transcripts with reads and from traces, in a variant home, another extra home and the own home, with
   a throwaway Postgres where it is needed:
     - Without `--apply`, every row of the store, every archive file and every table of the server stay as they were, and
@@ -158,10 +158,10 @@ as every recording of a read is.
       unknown option and a missing project exit with 2 (R8)
     - The checks `projects are repo roots`, `unit traces`, `reads recorded` and `extra homes` of `doctor` pass before
       and after, for a target beside the source and for a name (R9)
-- [ ] `reread.test.js`: a stored read whose project was changed in the store and the archive keeps it in a backfill, and
+- [x] `reread.test.js`: a stored read whose project was changed in the store and the archive keeps it in a backfill, and
   in a sync that reads it again at OpenCode's watermark. No archive line is appended, and a read not stored yet gets
   the derived project (R11, R12)
-- [ ] Commit the tests. Only the new ones fail there
+- [x] Commit the tests. Only the new ones fail there
 
 ### The code
 
@@ -203,7 +203,7 @@ as every recording of a read is.
 
 - [x] This plan with its log entry
 - [x] The preparation, with every test passing
-- [ ] The failing tests
+- [x] The failing tests
 - [ ] A read keeps its stored project, with its tests passing
 - [ ] The command, with every test passing
 - [ ] The documentation
