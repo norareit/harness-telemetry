@@ -40,5 +40,9 @@ supersedes:
   one home, a target inside a repository that is not its root, and a home filed under both projects over time are
   outside the supported usage. R5 and R9 refer to them. The spec has 2,125 words, against 1,721, and against the 1,654
   the human last accepted, which is under the half more at which a revision stops. The status stays `draft`
+- 2026-12-28T10:18:19Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` at
+  `7f9aaae` as a delta from `a27086a`. Returned `F9` and `F10`. The findings are in
+  `.reviews/0032-variant-runs-in-a-project-of-their-own/spec-review-2026-12-28T101800Z-openai-gpt-6.3-astra.md`. Could
+  not independently verify which harnesses ran on the device or the human decisions reported in the new log entries.
 
 ## Amendments
