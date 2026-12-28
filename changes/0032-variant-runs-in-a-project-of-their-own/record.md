@@ -164,5 +164,14 @@ supersedes:
   the review of `fd4b03a`, as the definition of the orchestrator accepts the findings the implementer agrees with, not
   as a decision of the human. Also added to the plan what the correction of the spec asks of the documentation: a sync
   before the move and the fourth case outside the supported usage
+- 2026-12-28T11:41:56Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `C4` and `C5`:
+  none, `C4` is a name, which no test of the suite reads, and `C5` is the wording of a test whose assertions hold as
+  before
+- 2026-12-28T11:41:56Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, applied `P3`, `C4` and `C5`, and
+  in `README.md` and the header of `move-variants.mjs` the sync before the move and the fourth case outside the
+  supported usage. `a1d760e` holds only the first of the notes in `plan.md` and the entry of acceptance: a failed edit
+  left out the rest, and it was committed while the suite could not run, the sandbox lacking the dependencies of
+  `agent/`. `5af4f84` holds the rest. At `5af4f84`, after `npm ci` in `agent/`, `npm test` passes with 856 tests and
+  none skipped. The move was not run on the live data. These changes were not reviewed. The status stays `in-progress`
 
 ## Amendments
