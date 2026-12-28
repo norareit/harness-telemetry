@@ -29,7 +29,8 @@ import { parseArgs } from "node:util";
 import { DATA_DIR, expandHome, loadConfig } from "../src/config.js";
 import { disabledReason, featureEnabled } from "../src/features.js";
 import { homeOf } from "../src/homes.js";
-import { SHIP_LIMIT, copyStore } from "../src/local-store.js";
+import { copyStore } from "../src/local-store.js";
+import { eventKey, readKey } from "../src/record.js";
 import { PostgresSink } from "../src/sink-postgres.js";
 import { moveOnServer } from "./lib/move-on-server.mjs";
 import { planStoreMove, writeStoreMove } from "./lib/move-in-store.mjs";
@@ -96,9 +97,14 @@ function inStoreCopy(dataDir, read) {
   }
 }
 
-const queuedIn = (db, table) => db.prepare(`SELECT count(*) AS count FROM ${table} WHERE synced = 0`).get().count;
+// Those of `records` that are queued in `table`, by the key its rows have.
+function queuedOf(db, table, key, records) {
+  const keys = new Set(db.prepare(`SELECT pk FROM ${table} WHERE synced = 0`).all().map((row) => row.pk));
+  return records.filter((record) => keys.has(key(record)));
+}
 
-// The variant usage under `from`, the writes to the store that move it, and what forbids them.
+// The variant usage under `from`, with what of it is queued, the writes to the store that move it, and the hashes that
+// forbid them.
 function survey({ dataDir, from, to }) {
   return inStoreCopy(dataDir, (db) => {
     const payloads = (table) => db.prepare(`SELECT payload FROM ${table}`).all().map((row) => JSON.parse(row.payload));
@@ -107,20 +113,12 @@ function survey({ dataDir, from, to }) {
     };
     const usage = variantUsage(records, { from, to, ownHome: homeOf({ home: null }) });
     const storeMove = planStoreMove({ dataDir, moved: usage, from, to });
-    const queued = { events: queuedIn(db, "outbox"), reads: queuedIn(db, "outbox_read") };
-    return { usage, storeMove, queued, legacy: legacyHashes(db, "archived") };
+    const queued = {
+      events: queuedOf(db, "outbox", eventKey, usage.events),
+      reads: queuedOf(db, "outbox_read", readKey, usage.reads),
+    };
+    return { usage, queued, storeMove, legacy: legacyHashes(db, "archived") };
   });
-}
-
-// A moved record that is not on the server yet gets there by the next sync, which ships the oldest of each queue only.
-function refuseBlocked({ legacy, queued }) {
-  if (legacy) {
-    throw new Refusal(`${legacy} archive hash(es) of an earlier form: refusing, the archive would be appended again`);
-  }
-  if (queued.events > SHIP_LIMIT || queued.reads > SHIP_LIMIT) {
-    throw new Refusal(`${queued.events} events and ${queued.reads} reads are queued, and one sync ships ` +
-      `${SHIP_LIMIT} of each: run \`harness-usage sync\` until fewer are queued`);
-  }
 }
 
 function figuresLine({ events, sessions, labels, reads, cost }, name) {
@@ -136,19 +134,20 @@ function printFigures({ dataDir, from, to }, { homes, totals }) {
 }
 
 async function move(args, sink) {
-  const found = survey(args);
-  const { usage, storeMove } = found;
+  const { usage, queued, storeMove, legacy } = survey(args);
   printFigures(args, usage);
   if (![usage.events, usage.labels, usage.reads].some((list) => list.length)) {
     console.log(`nothing to move: no variant usage is filed under ${args.from}.`);
     return;
   }
-  refuseBlocked(found);
+  if (legacy) {
+    throw new Refusal(`${legacy} archive hash(es) of an earlier form: refusing, the archive would be appended again`);
+  }
   if (!args.apply) {
     console.log("dry run: nothing written. Re-run with --apply.");
     return;
   }
-  await moveOnServer(sink, usage, args);
+  await moveOnServer(sink, { ...usage, queued }, args);
   const db = new DatabaseSync(join(args.dataDir, "state.sqlite"));
   try {
     db.exec("PRAGMA busy_timeout = 5000;");

@@ -53,9 +53,13 @@ test("an archive that cannot be listed counts as empty for a retag or a reroot",
   seed(dir);
   const events = join(dir, "events");
   chmodSync(events, 0o300);
-  t.after(() => chmodSync(events, 0o700));
 
-  const result = rewriteEvents({ dataDir: dir, map: reroot, apply: false });
+  let result;
+  try {
+    result = rewriteEvents({ dataDir: dir, map: reroot, apply: false });
+  } finally {
+    chmodSync(events, 0o700);
+  }
 
   assert.equal(result.changed, 2);
   assert.equal(result.archiveLines, 0);

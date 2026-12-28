@@ -60,8 +60,8 @@ statement commits on its own, in batches of 500, in this order:
 4. `DELETE FROM usage_label` by the old keys, which no event names any more
 
 At every point each event names a stored label, or none where it had none. No other column is written, so a value that
-was corrected in Postgres stays, and `synced_at` stays too, as with `upsertHomes`. An event not shipped yet has no row
-to update, and the sync ships it under the target.
+was corrected in Postgres stays, and `synced_at` stays too, as with `upsertHomes`. A queued event or read that is not on
+the server yet has no row to update, and the move adds it (`S2` of the review of `7e274be`).
 
 The planner tried this order in the throwaway Postgres of the tests, on made-up data of the size of the live move:
 33,000 events, 594,000 scenario rows and 2,700 labels. The labels took 1.3 s, the events 4.5 s with a slowest batch of
@@ -196,12 +196,11 @@ as every recording of a read is.
 
 ### The findings of the review of `c078111`
 
-- [x] Move the copying of the store's files from `backfill-dry-run.js` to `local-store.js`, and name there the number
-  of events and reads one sync ships, with no change of behavior (S2, S3)
+- [x] Move the copying of the store's files from `backfill-dry-run.js` to `local-store.js`, with no change of behavior
+  (S3). The number of events and reads one sync ships, named there too, went again with the refusal for a long queue
 - [x] The failing tests of S1 to S6, and `usage_scenario` among the server tables a run without `--apply` is compared on
   (P1)
 - [x] An archive that cannot be listed stops the run, and one that is absent is empty (S1)
-- [x] The command refuses while more events or reads are queued than one sync ships (S2)
 - [x] The command reads a copy of the store, so that it writes nothing in the data directory until it moves (S3)
 - [x] A label that was shipped keeps its `synced_at` (S4)
 - [x] Before its first write the move on the server refuses when an event or read it would move is there under a third
@@ -213,13 +212,13 @@ as every recording of a read is.
 ### The findings of the review of `7e274be`
 
 - [x] The failing tests of S1, S2, S4 and S8
-- [ ] A record to move without a line in its archive, also where the archive is absent or cannot be listed, refuses the
+- [x] A record to move without a line in its archive, also where the archive is absent or cannot be listed, refuses the
   run (S1)
-- [ ] `rewriteEvents` takes an archive it cannot list as empty again, as before the unit (S8)
-- [ ] The move on the server adds the moved events and reads that are queued in the store and not there yet, and leaves
+- [x] `rewriteEvents` takes an archive it cannot list as empty again, as before the unit (S8)
+- [x] The move on the server adds the moved events and reads that are queued in the store and not there yet, and leaves
   a row that is there as it is. The refusal for a long queue goes (S2)
-- [ ] A label under its new key is added with the `synced_at` of the old row, where there is one (S4)
-- [ ] `README.md`: the refusals as they are now
+- [x] A label under its new key is added with the `synced_at` of the old row, where there is one (S4)
+- [x] `README.md`: the refusals as they are now
 
 `rewriteEvents` behaves as before, but that a line of the archive it cannot parse is reported with its file and line
 (P2).

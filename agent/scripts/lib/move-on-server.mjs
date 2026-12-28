@@ -79,32 +79,24 @@ async function refile(pool, kind, records, { from, to }) {
   }
 }
 
-// A label under its new key was synced when the one under the old key was, not now. One never shipped has no old row.
-async function keepSyncTimes(pool, pairs) {
-  for (const chunk of batches(pairs)) {
-    await pool.query(
-      `UPDATE usage_label moved SET synced_at = LEAST(moved.synced_at, previous.synced_at)
-       FROM unnest($1::text[], $2::text[]) AS pair(old_key, new_key), usage_label previous
-       WHERE previous.label_key = pair.old_key AND moved.label_key = pair.new_key`,
-      [chunk.map(([oldKey]) => oldKey), chunk.map(([, newKey]) => newKey)],
-    );
-  }
-}
-
 /**
  * Move `events`, `labels` and `reads`, each as it is filed now, from project `from` to project `to`. Refuses before the
  * first write where the server does not agree with them. Each statement commits on its own, so that no sync of another
  * device waits for the whole move, and every one finds nothing to do where it has run before. The order keeps each
  * event at a stored label throughout: a moved label has a new key, so it is added under `to` first, the triggers give
  * each event that moves its label there, and the old key goes last.
+ *
+ * `queued` holds those of the events and reads that were not shipped. One that is not on the server is added here,
+ * since the next sync ships a limited number and might not reach it. A row that is there stays as it is.
  */
-export async function moveOnServer(sink, { events, labels, reads }, { from, to }) {
+export async function moveOnServer(sink, { events, labels, reads, queued }, { from, to }) {
   await refuseDivergence(sink.pool, { events, labels, reads }, { from, to });
-  const refiled = labels.map((label) => ({ ...label, project: to }));
-  await sink.upsertLabels(refiled);
-  await keepSyncTimes(sink.pool, labels.map((label, index) => [labelKey(label), labelKey(refiled[index])]));
+  const refiled = (records) => records.map((record) => ({ ...record, project: to }));
+  await sink.upsertLabels(refiled(labels), { previousKeys: labels.map(labelKey) });
   await refile(sink.pool, EVENTS, events, { from, to });
   await refile(sink.pool, READS, reads, { from, to });
+  await sink.upsert(refiled(queued.events), { keepStored: true });
+  await sink.upsertReads(refiled(queued.reads), { keepStored: true });
   for (const chunk of batches(labels.map(labelKey))) {
     await sink.pool.query("DELETE FROM usage_label WHERE label_key = ANY($1)", [chunk]);
   }

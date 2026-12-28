@@ -14,10 +14,27 @@ const KEPT_KEYS = [
   { records: "reads", kind: READ_KIND, archive: "reads", outbox: "outbox_read", hashes: "archived_read", key: readKey },
 ];
 
+// The rewrite of one archive. Every record to move needs a line there, under the source or, after a run that stopped,
+// under the target: without one, restore-archive would not bring it back under the target. An archive that is absent or
+// cannot be listed has none.
 function planArchive({ dataDir, directory, kind, key, records, from, to }) {
   const keys = new Set(records.map(key));
-  const map = (line) => (line.project === from && keys.has(key(line)) ? { ...line, project: to } : null);
-  return planArchiveRewrite({ dir: join(dataDir, directory), kind, map });
+  const unseen = new Set(keys);
+  const map = (line) => {
+    if (line.project !== from && line.project !== to) return null;
+    // The key of a label holds the project, so a line is known by the one it had under the source.
+    const lineKey = key({ ...line, project: from });
+    if (!keys.has(lineKey)) return null;
+    unseen.delete(lineKey);
+    return line.project === from ? { ...line, project: to } : null;
+  };
+  const dir = join(dataDir, directory);
+  const rewrite = planArchiveRewrite({ dir, kind, map });
+  if (unseen.size) {
+    throw new Error(`${unseen.size} of the ${directory} to move have no line in ${dir}: ` +
+      "the archive is incomplete or cannot be listed");
+  }
+  return rewrite;
 }
 
 /**

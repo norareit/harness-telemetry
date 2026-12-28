@@ -23,17 +23,6 @@ function parseLine(line, where) {
   }
 }
 
-// An archive that is not there is empty. One that cannot be listed stops the run: taken as empty, it would keep its
-// lines as they are while the store and the server move.
-function shardNames(dir) {
-  try {
-    return readdirSync(dir).filter((name) => name.endsWith(".jsonl"));
-  } catch (error) {
-    if (error.code === "ENOENT") return [];
-    throw error;
-  }
-}
-
 /**
  * The lines of the archive in `dir` that `map(record)` changes, and each file that holds one with its new content.
  * `map` returns the new record, or null/undefined to leave the line alone. Nothing is written.
@@ -41,9 +30,15 @@ function shardNames(dir) {
  * @returns {{ lines:number, files:{ path:string, content:string }[] }}
  */
 export function planArchiveRewrite({ dir, kind, map }) {
+  let names;
+  try {
+    names = readdirSync(dir).filter((name) => name.endsWith(".jsonl"));
+  } catch {
+    names = [];
+  }
   let lines = 0;
   const files = [];
-  for (const name of shardNames(dir)) {
+  for (const name of names) {
     const path = join(dir, name);
     let hits = 0;
     const out = readFileSync(path, "utf8")

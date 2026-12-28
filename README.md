@@ -465,13 +465,13 @@ Run it on the device whose agent read the homes, with Postgres reachable, in thi
    `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.ritenoar.harness-usage.plist`
 
 Without `--apply` the command prints, per home, the events, sessions, labels, reads and cost that would move, and the
-totals. The command changes nothing and says why where an archive cannot be read, or where more events or reads are
-queued than one sync ships (100000 of each), after which `harness-usage sync` has to run first. With `--apply` it also
-refuses where the server does not agree with the device's store: it holds an event or read to be moved under a third
-project, or an event that the store lacks under a label that would move. A run that stopped, such as for a server that
-went away, is run again. Later variant usage of the project is moved by running it again, and for variant homes a
-`homes` entry files it under the other project from the start, see [Extra homes](#extra-homes). To undo a move, restore
-the copy of the data directory and the dump of the server.
+totals. The command changes nothing and says why where a record to move has no line in the archive, or where an archive
+line cannot be read. With `--apply` it also refuses where the server does not agree with the device's store: it holds an
+event or read to be moved under a third project, or an event that the store lacks under a label that would move. With
+`--apply` it also ships the moved events and reads that were still queued and are not on the server. A run that stopped,
+such as for a server that went away, is run again. Later variant usage of the project is moved by running it again, and
+for variant homes a `homes` entry files it under the other project from the start, see [Extra homes](#extra-homes). To
+undo a move, restore the copy of the data directory and the dump of the server.
 
 The command does not define what it does with a session whose events were read from more than one home, with a `--to`
 that is a path inside a repository without being its root, or with a home whose usage was filed under the target at one

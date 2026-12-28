@@ -187,8 +187,9 @@ test("with --apply the project of the variant usage is the one difference in the
 });
 
 test("a target with `~` is stored expanded, and one that is no path as it is", async () => {
-  const db = await postgres.database();
   for (const [given, kept] of [["~/x-variants", join(area.home, "x-variants")], ["app-variants", "app-variants"]]) {
+    // A server of its own, since the move ships what it moves: the next round's rows would be there already.
+    const db = await postgres.database();
     area.wipe();
     configure({ postgres: { dsn: db.dsn } });
     fill();
@@ -390,7 +391,8 @@ test("a run after one that ended between the server and the store ends as an uni
   await runSync();
   const sink = new PostgresSink({ postgres: { dsn: db.dsn } });
   const selected = variantUsage(stored(), { from: SOURCE, to: TARGET, ownHome: area.home });
-  await moveOnServer(sink, selected, { from: SOURCE, to: TARGET });
+  const queued = { events: [], reads: [] };
+  await moveOnServer(sink, { ...selected, queued }, { from: SOURCE, to: TARGET });
   await sink.close();
   await assertMoved(db);
 
@@ -595,8 +597,8 @@ test("an event of the server that is not in the store, under a label that would 
 const CHECKS = ["projects are repo roots", "unit traces", "reads recorded", "extra homes"];
 
 test("no check of doctor that passed before the move fails after it", async () => {
-  const db = await postgres.database();
   for (const target of ["/x/app-variants", "app-variants"]) {
+    const db = await postgres.database();
     area.wipe();
     configure({ postgres: { dsn: db.dsn } });
     fill();

@@ -133,10 +133,11 @@ export class PostgresSink {
   }
 
   /**
-   * Upsert a batch of canonical events. Returns the number of rows sent.
+   * Upsert a batch of canonical events, or with `keepStored` add those that are not stored. Returns the number of rows
+   * sent.
    * Throws on any failure so the caller leaves them unsynced for the next run.
    */
-  async upsert(events, { batchSize = 500 } = {}) {
+  async upsert(events, { batchSize = 500, keepStored = false } = {}) {
     if (!events.length) return 0;
     const client = await this.pool.connect();
     try {
@@ -153,7 +154,7 @@ export class PostgresSink {
           INSERT INTO usage_event (${COLUMNS.join(", ")})
           VALUES ${values.join(", ")}
           ON CONFLICT (harness, session_id, message_id)
-          DO UPDATE SET ${UPDATE_SET}
+          DO ${keepStored ? "NOTHING" : `UPDATE SET ${UPDATE_SET}`}
         `;
         await client.query(sql, params);
       }
@@ -185,9 +186,9 @@ export class PostgresSink {
 
   /**
    * Upsert reads (feature 0012), by the key (harness, session_id, call_id), so
-   * that a replay converges as for events.
+   * that a replay converges as for events. With `keepStored` a stored read stays as it is.
    */
-  async upsertReads(reads, { batchSize = 500 } = {}) {
+  async upsertReads(reads, { batchSize = 500, keepStored = false } = {}) {
     if (!reads.length) return 0;
     const client = await this.pool.connect();
     try {
@@ -204,7 +205,7 @@ export class PostgresSink {
           `INSERT INTO usage_read (${READ_COLUMNS.join(", ")})
            VALUES ${values.join(", ")}
            ON CONFLICT (harness, session_id, call_id)
-           DO UPDATE SET ${UPDATE_READ_SET}`,
+           DO ${keepStored ? "NOTHING" : `UPDATE SET ${UPDATE_READ_SET}`}`,
           params,
         );
       }
@@ -260,24 +261,29 @@ export class PostgresSink {
 
   /**
    * Insert labels (unit 0022), by their key. A stored label never changes, but by scripts/move-variants.mjs, which
-   * stores it under a new key and removes the old one (unit 0032).
+   * stores it under a new key and removes the old one (unit 0032). It gives in `previousKeys` the old key of each
+   * label, whose `synced_at` the new one takes, where that row is there.
    */
-  async upsertLabels(labels, { batchSize = 500 } = {}) {
+  async upsertLabels(labels, { batchSize = 500, previousKeys } = {}) {
     if (!labels.length) return 0;
+    const columns = previousKeys ? [...LABEL_COLUMNS, "synced_at"] : LABEL_COLUMNS;
     const client = await this.pool.connect();
     try {
       for (let start = 0; start < labels.length; start += batchSize) {
         const chunk = labels.slice(start, start + batchSize);
-        const values = [];
         const params = [];
-        chunk.forEach((label, row) => {
-          const base = row * LABEL_COLUMNS.length;
-          values.push(`(${LABEL_COLUMNS.map((_, column) => `$${base + column + 1}`).join(", ")})`);
+        const placeholder = (value) => `$${params.push(value)}`;
+        const values = chunk.map((label, row) => {
           const keyed = { ...label, label_key: labelKey(label) };
-          for (const column of LABEL_COLUMNS) params.push(keyed[column] ?? null);
+          const cells = LABEL_COLUMNS.map((column) => placeholder(keyed[column] ?? null));
+          if (previousKeys) {
+            const previous = placeholder(previousKeys[start + row]);
+            cells.push(`COALESCE((SELECT synced_at FROM usage_label WHERE label_key = ${previous}), now())`);
+          }
+          return `(${cells.join(", ")})`;
         });
         await client.query(
-          `INSERT INTO usage_label (${LABEL_COLUMNS.join(", ")})
+          `INSERT INTO usage_label (${columns.join(", ")})
            VALUES ${values.join(", ")}
            ON CONFLICT (label_key) DO NOTHING`,
           params,
