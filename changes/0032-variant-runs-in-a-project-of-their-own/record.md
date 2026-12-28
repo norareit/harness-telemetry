@@ -17,5 +17,8 @@ supersedes:
   labels move and allowed read-only counts on the outbox of the device, whose figures the context holds. Asked whether
   the unit covers one project or the variant homes of every project, the human answered yes, which the spec reads as the
   recommended one project per run. The spec has 1,654 words. The status is `draft`
+- 2026-12-28T09:45:09Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, the human confirmed that the unit
+  covers one source project per run, as the spec holds, so the spec stays as written. The spec has 1,654 words. The
+  status stays `draft`
 
 ## Amendments
