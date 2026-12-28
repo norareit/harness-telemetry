@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LocalStore } from "../src/local-store.js";
@@ -46,6 +46,19 @@ test("dry run reports the change but writes nothing", (t) => {
   const store = new LocalStore({ dataDir: dir });
   t.after(() => store.close());
   for (const e of store.allEvents()) assert.equal(e.project, "/repo/sub", "outbox untouched");
+});
+
+test("an archive that cannot be listed counts as empty for a retag or a reroot", (t) => {
+  const dir = withDir(t);
+  seed(dir);
+  const events = join(dir, "events");
+  chmodSync(events, 0o300);
+  t.after(() => chmodSync(events, 0o700));
+
+  const result = rewriteEvents({ dataDir: dir, map: reroot, apply: false });
+
+  assert.equal(result.changed, 2);
+  assert.equal(result.archiveLines, 0);
 });
 
 test("apply rewrites outbox, archive and hash together; a re-record is 'unchanged'", (t) => {

@@ -212,7 +212,7 @@ as every recording of a read is.
 
 ### The findings of the review of `7e274be`
 
-- [ ] The failing tests of S1, S2, S4 and S8
+- [x] The failing tests of S1, S2, S4 and S8
 - [ ] A record to move without a line in its archive, also where the archive is absent or cannot be listed, refuses the
   run (S1)
 - [ ] `rewriteEvents` takes an archive it cannot list as empty again, as before the unit (S8)

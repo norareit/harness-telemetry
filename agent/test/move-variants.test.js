@@ -4,7 +4,9 @@
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
@@ -461,20 +463,40 @@ test("a run without --apply reads what the write-ahead log holds and writes noth
   writer.close();
 });
 
-test("an archive that cannot be listed refuses the run, and one that is absent is empty", async () => {
+test("a record to move without a line in its archive refuses the run", async () => {
   fill();
   await runSync({ noShip: true });
-  const events = join(area.dataDir, "events");
-  const before = contents();
-  chmodSync(events, 0o300);
-  const result = await move().finally(() => chmodSync(events, 0o700));
-  assert.equal(result.code, 1, result.stdout);
-  assert.match(result.stderr, /EACCES.*events/);
-  assert.deepEqual(contents(), before);
+  const archive = files();
+  const directory = (name) => join(area.dataDir, name);
+  const without = (kind) => new RegExp(`of the ${kind} to move have no line in .*${kind}`);
 
-  rmSync(join(area.dataDir, "labels"), { recursive: true });
-  const without = await move();
-  assert.equal(without.code, 0, without.stderr);
+  for (const kind of ["reads", "labels"]) {
+    renameSync(directory(kind), directory(`${kind}.aside`));
+    await refused(both, 1, without(kind));
+    renameSync(directory(`${kind}.aside`), directory(kind));
+  }
+
+  chmodSync(directory("events"), 0o300);
+  const unlisted = await move().finally(() => chmodSync(directory("events"), 0o700));
+  assert.equal(unlisted.code, 1, unlisted.stdout);
+  assert.match(unlisted.stderr, without("events"));
+
+  const shard = join(area.dataDir, "events", "2026-12-02.jsonl");
+  writeFileSync(shard, archive["events/2026-12-02.jsonl"].split("\n")
+    .filter((text) => !text.includes('"message_id":"req-c-v1"')).join("\n"));
+  await refused(both, 1, without("events"));
+  writeFileSync(shard, archive["events/2026-12-02.jsonl"]);
+});
+
+test("an archive that is absent is no obstacle where nothing of its kind moves", async () => {
+  fill();
+  await runSync({ noShip: true });
+  const db = new DatabaseSync(join(area.dataDir, "state.sqlite"));
+  db.exec("DELETE FROM outbox_read");
+  db.close();
+  rmSync(join(area.dataDir, "reads"), { recursive: true });
+  const result = await move();
+  assert.equal(result.code, 0, result.stderr);
 });
 
 // Queued reads of an unrelated project, one more than a sync ships.
@@ -487,11 +509,39 @@ function queueMoreThanASyncShips() {
   db.close();
 }
 
-test("more queued records than one sync ships refuse the run", async () => {
+test("the move ships what it moves and was not shipped yet, however long the queue is", async () => {
+  const db = await postgres.database();
+  configure({ postgres: { dsn: db.dsn } });
   fill();
   await runSync({ noShip: true });
   queueMoreThanASyncShips();
-  await refused(both, 1, /queued.*harness-usage sync/);
+
+  await applied();
+
+  const rows = await serverRows(db);
+  const moved = (list) => list.map((record) => [record.session_id, record.project]);
+  const expected = MOVED_SESSIONS.map((session) => [session, TARGET]);
+  assert.deepEqual(moved(rows.events), expected);
+  assert.deepEqual(moved(rows.reads), expected);
+  assert.deepEqual(await db.query(ROLES), ROLES_BEFORE.filter((row) => MOVED_SESSIONS.includes(row.session_id)));
+  await assertDivided(db);
+});
+
+test("a queued event that is on the server keeps what the server holds", async () => {
+  const db = await postgres.database();
+  configure({ postgres: { dsn: db.dsn } });
+  fill();
+  await runSync();
+  await db.query("UPDATE usage_event SET cost_usd = 42 WHERE message_id = 'req-c-v1'");
+  const store = new DatabaseSync(join(area.dataDir, "state.sqlite"));
+  store.exec("UPDATE outbox SET synced = 0");
+  store.close();
+
+  await applied();
+
+  const [row] = await db.query(
+    "SELECT cost_usd::float AS cost, project FROM usage_event WHERE message_id = 'req-c-v1'");
+  assert.deepEqual(row, { cost: 42, project: TARGET });
 });
 
 test("a label that was shipped keeps the time it was synced", async () => {
@@ -499,7 +549,9 @@ test("a label that was shipped keeps the time it was synced", async () => {
   configure({ postgres: { dsn: db.dsn } });
   fill();
   await runSync();
-  await db.query("UPDATE usage_label SET synced_at = '2026-12-02T10:00:00.123456Z'");
+  // Earlier and later than the server's clock, which may have been set back since.
+  await db.query(`UPDATE usage_label SET synced_at = CASE session_id
+    WHEN 'b1' THEN timestamptz '2099-01-01T00:00:00.123456Z' ELSE timestamptz '2026-12-02T10:00:00.123456Z' END`);
   const times = () => db.query(
     "SELECT session_id, role, synced_at::text FROM usage_label ORDER BY session_id, role");
   const before = await times();
