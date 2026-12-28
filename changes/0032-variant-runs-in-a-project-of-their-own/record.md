@@ -80,5 +80,11 @@ supersedes:
   skipped and `npm run check-changes` passed. The findings are in
   `.reviews/0032-variant-runs-in-a-project-of-their-own/review-2026-12-28T103618Z-openai-gpt-6.2-sol.md`. Did not verify
   the live data, live-scale timings or macOS execution.
+- 2026-12-28T10:37:14Z [Claude Code, anthropic/claude-sonnet-5-6] as the review-merger, merged the reviews of the unit
+  at `c078111` into one. Returned `S1`, `S2`, `S3`, `S4`, `S5`, `S6`, `S7`, `P1`, `P2`, `C1`, `C2` and `C3`. Blocking
+  findings: `S1`, `S2`, `S3`, `S4`, `S5`, `S6`, `C1`, `C2`. The merged review is
+  `.reviews/0032-variant-runs-in-a-project-of-their-own/merged-2026-12-28T103714Z-anthropic-claude-sonnet-5-6.md`, of
+  the source reviews `review-2026-12-28T103537Z-openai-gpt-6.3-astra.md` and
+  `review-2026-12-28T103618Z-openai-gpt-6.2-sol.md`
 
 ## Amendments
