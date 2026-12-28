@@ -122,5 +122,16 @@ supersedes:
 - 2026-12-28T10:44:50Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, accepted `S1`, `S2`, `S4` and `S8`
   of the review of `7e274be`, as the definition of the orchestrator accepts the findings the implementer agrees with,
   not as a decision of the human, and added their work to the plan
+- 2026-12-28T10:46:46Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `S1`, `S2`, `S4`
+  and `S8`: at `8b7303e`, without the fix, `agent/test/move-variants.test.js` and `agent/test/scripts.test.js` failed in
+  4 tests: those of a record without a line in its archive (`S1`), of the move with a long queue (`S2`), of the sync
+  time of a label (`S4`) and of a retag with an archive that cannot be listed (`S8`)
+- 2026-12-28T10:46:46Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, applied the findings of the review
+  of `7e274be`. The move now ships the queued events and reads that are not on the server, and the refusal for a long
+  queue is gone. Of the two refusals that requirement 8 of the spec does not name, the one for a server that does not
+  agree with the store remains, and one for a record to move without a line in its archive is new. Two tests that used
+  one server for two rounds now use one for each, since the move adds rows to it. At `3fa24c3`, `npm test` in `agent/`
+  passes with 856 tests and none skipped. The move was not run on the live data. These fixes were not reviewed. The
+  status stays `in-progress`
 
 ## Amendments
