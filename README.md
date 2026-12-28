@@ -430,13 +430,20 @@ and on the server. It needs `features.units`.
 What moves from the project `--from` to the project `--to`:
 
 * every event and label read from a variant home, an extra home that lies directly in a directory named `variants`
-* from another extra home, every session with a label that names a variant: all its events and labels in that home. So
-  a session that has such a label and others moves whole
+* from another extra home, every session with an event there and a label that names a variant: all its events and
+  labels in that home. So a session that has such a label and others moves whole
 * the reads of the sessions whose events move
 
-Sessions of your own home stay. Of a moved record only the project changes, and it keeps its unit, variant and role.
-Run it once per project. `--to` is a name and need not be a directory: `~` is expanded, and the dashboards show its
-last segment, so `~/projects/example-variants` reads as a project of its own beside `~/projects/example`.
+Sessions of your own home stay. Of a moved record only the project changes. A run that moves a session for the first
+time keeps the unit, variant and role of each of its events. An event or label stored under `--from` after that is,
+once a further run has moved it, divided by all the labels of its session, so that an event can get a label it had not
+or belong to another one.
+
+Run it once per project. `--from` is the project as it is stored, which the dashboards shorten to its last segment: for
+a home it is what its `homes` entry gives, a name (`example`) for an entry without `project` or with `*`, and a path for
+a path. A run that finds nothing to move may have been given the other form. `--to` is a name and need not be a
+directory: `~` is expanded, and the dashboards show its last segment, so `example-variants` reads as a project of its
+own beside `example`.
 
 Run it on the device whose agent read the homes, with Postgres reachable, in this order:
 
@@ -449,7 +456,7 @@ Run it on the device whose agent read the homes, with Postgres reachable, in thi
 
    ```sh
    node ~/.local/lib/harness-telemetry/agent/scripts/move-variants.mjs \
-     --from ~/projects/example --to ~/projects/example-variants
+     --from example --to example-variants
    ```
 
 5. Run the same command with `--apply`
@@ -458,9 +465,13 @@ Run it on the device whose agent read the homes, with Postgres reachable, in thi
    `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.ritenoar.harness-usage.plist`
 
 Without `--apply` the command prints, per home, the events, sessions, labels, reads and cost that would move, and the
-totals. A run that stopped, such as for a server that went away, is run again. Later variant usage of the project is
-moved by running it again, and for variant homes a `homes` entry files it under the other project from the start, see
-[Extra homes](#extra-homes). To undo a move, restore the copy of the data directory and the dump of the server.
+totals. The command changes nothing and says why where an archive cannot be read, or where more events or reads are
+queued than one sync ships (100000 of each), after which `harness-usage sync` has to run first. With `--apply` it also
+refuses where the server does not agree with the device's store: it holds an event or read to be moved under a third
+project, or an event that the store lacks under a label that would move. A run that stopped, such as for a server that
+went away, is run again. Later variant usage of the project is moved by running it again, and for variant homes a
+`homes` entry files it under the other project from the start, see [Extra homes](#extra-homes). To undo a move, restore
+the copy of the data directory and the dump of the server.
 
 The command does not define what it does with a session whose events were read from more than one home, with a `--to`
 that is a path inside a repository without being its root, or with a home whose usage was filed under the target at one
@@ -871,7 +882,7 @@ To file the variant homes of one project under a project of their own from the f
 one before the entry with `*/variants/*`, since the first entry that names a home wins:
 
 ```json
-{ "home": "~/.local/share/agentrite/example/variants/*", "project": "~/projects/example-variants" }
+{ "home": "~/.local/share/agentrite/example/variants/*", "project": "example-variants" }
 ```
 
 Changing an entry moves no stored event, which [the move of variant

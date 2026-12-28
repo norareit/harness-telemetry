@@ -208,7 +208,7 @@ as every recording of a read is.
   project, or an event that is not in the store names a label it would move, and it re-files rows under the source
   alone (S5, S6)
 - [x] No one-character names, and no added line over 120 characters (C1, C2)
-- [ ] `README.md`: what `--from` holds, what a repeated run can change, and the new refusals (S7, C3)
+- [x] `README.md`: what `--from` holds, what a repeated run can change, and the new refusals (S7, C3)
 
 `rewriteEvents` behaves as before, but that a line of the archive it cannot parse is reported with its file and line,
 and that an archive it cannot list stops it (P2, S1).
