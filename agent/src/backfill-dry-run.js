@@ -6,20 +6,16 @@
 // writes. What follows in the same pass (a key read twice, OpenCode's kept
 // branch, the frozen valuation) sees what a backfill would have stored.
 
-import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig, DATA_DIR } from "./config.js";
 import { loadConfiguredPricing } from "./pricing.js";
-import { LocalStore } from "./local-store.js";
+import { LocalStore, copyStore } from "./local-store.js";
 import { extractAll } from "./extraction.js";
 import { ingestEvent } from "./ingest.js";
 import { orderFields } from "./archive.js";
 import { EVENT_KIND, FIELD_ORDER, eventKey } from "./record.js";
-
-// The write-ahead log holds the commits not yet in the main file, so the copy
-// takes both. The shared-memory file is rebuilt on open.
-const STORE_FILES = ["state.sqlite", "state.sqlite-wal"];
 
 /**
  * The fields whose value differs between the stored payload and the event a
@@ -32,12 +28,6 @@ export function fieldChanges(stored, event) {
   return fields
     .filter((field) => JSON.stringify(stored[field]) !== JSON.stringify(next[field]))
     .map((field) => ({ field, stored: stored[field], next: next[field] }));
-}
-
-function copyStore(copyDir) {
-  for (const name of STORE_FILES) {
-    if (existsSync(join(DATA_DIR, name))) copyFileSync(join(DATA_DIR, name), join(copyDir, name));
-  }
 }
 
 /**
@@ -98,7 +88,7 @@ export async function runBackfillDryRun() {
   const pricing = await loadConfiguredPricing(config);
   const copyDir = mkdtempSync(join(tmpdir(), "harness-usage-dry-run-"));
   try {
-    copyStore(copyDir);
+    copyStore(DATA_DIR, copyDir);
     const store = new LocalStore({ dataDir: copyDir });
     try {
       store.resetCursors();

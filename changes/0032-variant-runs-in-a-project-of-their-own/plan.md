@@ -196,7 +196,7 @@ as every recording of a read is.
 
 ### The findings of the review of `c078111`
 
-- [ ] Move the copying of the store's files from `backfill-dry-run.js` to `local-store.js`, and name there the number
+- [x] Move the copying of the store's files from `backfill-dry-run.js` to `local-store.js`, and name there the number
   of events and reads one sync ships, with no change of behavior (S2, S3)
 - [ ] The failing tests of S1 to S6, and `usage_scenario` among the server tables a run without `--apply` is compared on
   (P1)

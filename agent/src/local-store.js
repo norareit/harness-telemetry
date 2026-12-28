@@ -12,6 +12,7 @@
 // needing --experimental-sqlite) — no native build.
 
 import { DatabaseSync } from "node:sqlite";
+import { copyFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_DIR } from "./config.js";
 import {
@@ -23,6 +24,23 @@ import { Archive, HASH_VERSION } from "./archive.js";
 // An event as the outbox holds it. One without a home is held without the field, as those stored before homes were
 // recorded are, so that reading one of them again is no change and does not queue the whole event.
 const eventPayload = (ordered) => JSON.stringify({ ...ordered, home: ordered.home ?? undefined });
+
+/** How many queued events, and how many queued reads, one sync ships at most: the oldest ones. */
+export const SHIP_LIMIT = 100000;
+
+// The write-ahead log holds the commits not yet in the main file, so a copy takes both. The shared-memory file is
+// rebuilt on open.
+const STORE_FILES = ["state.sqlite", "state.sqlite-wal"];
+
+/**
+ * Copy the store of `dataDir` into `copyDir`, for a command that must read it and write nothing: opening a store,
+ * read-only too, can create files beside it.
+ */
+export function copyStore(dataDir, copyDir) {
+  for (const name of STORE_FILES) {
+    if (existsSync(join(dataDir, name))) copyFileSync(join(dataDir, name), join(copyDir, name));
+  }
+}
 
 export class LocalStore {
   constructor({ dataDir = DATA_DIR } = {}) {
@@ -320,7 +338,7 @@ export class LocalStore {
     return this.db.prepare("SELECT 1 AS x FROM outbox_read WHERE pk = ?").get(key) !== undefined;
   }
 
-  unsyncedReads(limit = 100000) {
+  unsyncedReads(limit = SHIP_LIMIT) {
     return this.db
       .prepare("SELECT pk, payload FROM outbox_read WHERE synced = 0 ORDER BY ts LIMIT ?")
       .all(limit)
@@ -392,7 +410,7 @@ export class LocalStore {
     return new Set(this.db.prepare(sql).all().map((row) => JSON.stringify([row.home, row.harness, row.session_id])));
   }
 
-  unsynced(limit = 100000) {
+  unsynced(limit = SHIP_LIMIT) {
     return this.db
       .prepare("SELECT pk, payload FROM outbox WHERE synced = 0 ORDER BY ts LIMIT ?")
       .all(limit)
