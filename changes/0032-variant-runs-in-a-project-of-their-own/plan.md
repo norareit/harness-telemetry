@@ -194,6 +194,25 @@ as every recording of a read is.
 - [x] `agent/scripts/README.md`: the script in the table, that it moves labels and reads too and works on the server
   itself, with a link to the steps, and that a retag holds for reads (R10, R12)
 
+### The findings of the review of `c078111`
+
+- [ ] Move the copying of the store's files from `backfill-dry-run.js` to `local-store.js`, and name there the number
+  of events and reads one sync ships, with no change of behavior (S2, S3)
+- [ ] The failing tests of S1 to S6, and `usage_scenario` among the server tables a run without `--apply` is compared on
+  (P1)
+- [ ] An archive that cannot be listed stops the run, and one that is absent is empty (S1)
+- [ ] The command refuses while more events or reads are queued than one sync ships (S2)
+- [ ] The command reads a copy of the store, so that it writes nothing in the data directory until it moves (S3)
+- [ ] A label that was shipped keeps its `synced_at` (S4)
+- [ ] Before its first write the move on the server refuses when an event or read it would move is there under a third
+  project, or an event that is not in the store names a label it would move, and it re-files rows under the source
+  alone (S5, S6)
+- [ ] No one-character names, and no added line over 120 characters (C1, C2)
+- [ ] `README.md`: what `--from` holds, what a repeated run can change, and the new refusals (S7, C3)
+
+`rewriteEvents` behaves as before, but that a line of the archive it cannot parse is reported with its file and line,
+and that an archive it cannot list stops it (P2, S1).
+
 ## Verification
 
 - [x] `npm test` in `agent/` passes with none skipped
