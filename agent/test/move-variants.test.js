@@ -529,7 +529,9 @@ test("the move ships what it moves and was not shipped yet, however long the que
   await assertDivided(db);
 });
 
-test("a queued event that is on the server keeps what the server holds", async () => {
+// Of the command alone: the next sync ships what is queued over the server's row, as it would without a move. A store
+// with something queued is outside the supported usage, and a correction of a shipped event stays through the sync too.
+test("the command itself keeps what the server holds of a queued event that is there", async () => {
   const db = await postgres.database();
   configure({ postgres: { dsn: db.dsn } });
   fill();

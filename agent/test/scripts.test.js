@@ -48,8 +48,8 @@ test("dry run reports the change but writes nothing", (t) => {
   for (const e of store.allEvents()) assert.equal(e.project, "/repo/sub", "outbox untouched");
 });
 
-test("an archive that cannot be listed counts as empty for a retag or a reroot", (t) => {
-  const dir = withDir(t);
+test("an archive that cannot be listed counts as empty for a retag or a reroot", (context) => {
+  const dir = withDir(context);
   seed(dir);
   const events = join(dir, "events");
   chmodSync(events, 0o300);

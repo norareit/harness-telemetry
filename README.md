@@ -450,18 +450,20 @@ Run it on the device whose agent read the homes, with Postgres reachable, in thi
 1. Stop the timer, so that no sync runs beside it:
    `systemctl --user stop harness-usage.timer`, on macOS
    `launchctl bootout gui/$(id -u)/com.ritenoar.harness-usage`
-2. Copy the data directory: `cp -R ~/.local/share/harness-usage ~/.local/share/harness-usage.bak`
-3. Dump the server as under [Backups](#backups): on the server, `systemctl --user start harness-db-backup`
-4. See what would move, which writes nothing:
+2. `harness-usage sync`, so that nothing is left queued. It must not report a failed ship, and one run ships at most
+   100000 events and 100000 reads, so run it again where more were queued
+3. Copy the data directory: `cp -R ~/.local/share/harness-usage ~/.local/share/harness-usage.bak`
+4. Dump the server as under [Backups](#backups): on the server, `systemctl --user start harness-db-backup`
+5. See what would move, which writes nothing:
 
    ```sh
    node ~/.local/lib/harness-telemetry/agent/scripts/move-variants.mjs \
      --from example --to example-variants
    ```
 
-5. Run the same command with `--apply`
-6. `harness-usage sync`
-7. Start the timer again: `systemctl --user start harness-usage.timer`, on macOS
+6. Run the same command with `--apply`
+7. `harness-usage sync`
+8. Start the timer again: `systemctl --user start harness-usage.timer`, on macOS
    `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.ritenoar.harness-usage.plist`
 
 Without `--apply` the command prints, per home, the events, sessions, labels, reads and cost that would move, and the
@@ -475,8 +477,12 @@ undo a move, restore the copy of the data directory and the dump of the server.
 
 The command does not define what it does with a session whose events were read from more than one home, with a `--to`
 that is a path inside a repository without being its root, or with a home whose usage was filed under the target at one
-time and under the source at another. Of two labels of one session with the same time, a moved event can belong to the
-other one after the move, so that the role shown changes.
+time and under the source at another. Nor does it define what it does where the device's store and the server do not
+agree when it runs: something is still queued, a row was changed or removed in Postgres by hand, or the server was
+restored from a dump older than what the store shipped. It refuses some of these, as above, and not all, and for a
+record on which the two differ it promises neither that it arrives under `--to` nor that only its project changes. Of
+two labels of one session with the same time, a moved event can belong to the other one after the move, so that the
+role shown changes.
 
 ### Limits of the units
 

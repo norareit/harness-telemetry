@@ -221,6 +221,13 @@ as every recording of a read is.
 - [x] A label under its new key is added with the `synced_at` of the old row, where there is one (S4)
 - [x] `README.md`: the refusals as they are now
 
+### The findings of the review of `fd4b03a`, and the fourth case outside the supported usage
+
+- [x] The test context of the test of `S8` is named `context` (C4)
+- [x] The test of a queued event that is on the server says that it holds of the command, not of a later sync (C5)
+- [x] `README.md` and the header of `move-variants.mjs`: a sync before the move, which leaves nothing queued, and the
+  fourth case the command does not define
+
 `rewriteEvents` behaves as before, but that a line of the archive it cannot parse is reported with its file and line
 (P2).
 

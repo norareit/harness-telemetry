@@ -13,6 +13,7 @@
 // --- Use ---------------------------------------------------------------------
 //
 //   systemctl --user stop harness-usage.timer     # or: launchctl bootout …
+//   harness-usage sync                            # until nothing is left queued
 //   cp -R ~/.local/share/harness-usage ~/.local/share/harness-usage.bak
 //   # and a dump of the server, see "Backups" in the README
 //   node agent/scripts/move-variants.mjs --from ~/projects/app --to ~/projects/app-variants          # dry run
