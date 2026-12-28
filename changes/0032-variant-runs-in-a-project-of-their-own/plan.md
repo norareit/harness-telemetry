@@ -228,6 +228,13 @@ as every recording of a read is.
 - [x] `README.md` and the header of `move-variants.mjs`: a sync before the move, which leaves nothing queued, and the
   fourth case the command does not define
 
+### The findings of the review of `923e533`
+
+- [x] The header of `move-variants.mjs` says that the store and the server have to agree, and where that is explained
+  (P4)
+- [x] `README.md` and that header: the sync before the move is repeated until it reports that there is nothing to send
+  (C6)
+
 `rewriteEvents` behaves as before, but that a line of the archive it cannot parse is reported with its file and line
 (P2).
 

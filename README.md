@@ -450,8 +450,9 @@ Run it on the device whose agent read the homes, with Postgres reachable, in thi
 1. Stop the timer, so that no sync runs beside it:
    `systemctl --user stop harness-usage.timer`, on macOS
    `launchctl bootout gui/$(id -u)/com.ritenoar.harness-usage`
-2. `harness-usage sync`, so that nothing is left queued. It must not report a failed ship, and one run ships at most
-   100000 events and 100000 reads, so run it again where more were queued
+2. `harness-usage sync`, again until it reports `ship: nothing to send`, so that nothing is left queued. `backlog
+   clear` is not enough: one run ships at most 100000 events, 100000 reads and 200000 scenario rows, and reports that
+   also where more are queued. While a harness is still at work each run finds new usage, so let it finish first
 3. Copy the data directory: `cp -R ~/.local/share/harness-usage ~/.local/share/harness-usage.bak`
 4. Dump the server as under [Backups](#backups): on the server, `systemctl --user start harness-db-backup`
 5. See what would move, which writes nothing:

@@ -13,7 +13,7 @@
 // --- Use ---------------------------------------------------------------------
 //
 //   systemctl --user stop harness-usage.timer     # or: launchctl bootout …
-//   harness-usage sync                            # until nothing is left queued
+//   harness-usage sync                            # until it reports "ship: nothing to send"
 //   cp -R ~/.local/share/harness-usage ~/.local/share/harness-usage.bak
 //   # and a dump of the server, see "Backups" in the README
 //   node agent/scripts/move-variants.mjs --from ~/projects/app --to ~/projects/app-variants          # dry run
@@ -21,6 +21,10 @@
 //   harness-usage sync
 //
 // --to is a name, kept as given with `~` expanded: it need not exist.
+//
+// An empty queue is not enough: the server has to hold what was shipped, so not
+// after a row was changed there by hand or an older dump was restored. See
+// "Moving variant runs to a project of their own" in the README.
 
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
