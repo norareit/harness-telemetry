@@ -196,10 +196,10 @@ as every recording of a read is.
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes with none skipped
-- [ ] `npm run check-changes` passes
-- [ ] `git diff origin/master -- server` is empty
-- [ ] Neither the live installation nor its data is touched: the move itself is the human's, after the review
+- [x] `npm test` in `agent/` passes with none skipped
+- [x] `npm run check-changes` passes
+- [x] `git diff origin/master -- server` is empty
+- [x] Neither the live installation nor its data is touched: the move itself is the human's, after the review
 
 ## Commit Points
 
