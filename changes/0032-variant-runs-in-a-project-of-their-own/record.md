@@ -197,5 +197,10 @@ supersedes:
   `npm run check-changes` passed. The review is in
   `.reviews/0032-variant-runs-in-a-project-of-their-own/review-2026-12-28T114502Z-openai-gpt-6.2-sol.md`. Did not verify
   live counts, timings or macOS execution.
+- 2026-12-28T11:45:12Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `7d43df6` for merging as a
+  delta review from `923e533`. No findings. The review is in
+  `.reviews/0032-variant-runs-in-a-project-of-their-own/review-2026-12-28T114453Z-openai-gpt-6.3-astra.md`. All 856
+  tests passed with none skipped. Verified the two sync messages with throwaway Postgres. Did not verify live data,
+  live-scale timings or macOS execution.
 
 ## Amendments
