@@ -18,7 +18,8 @@ figures cannot be read from them.
 Nothing that exists moves this usage. The script that files sessions under another project takes session ids, accepts
 only a repository root as the target, and moves events alone. A label keeps the project it was first stored with, and
 an event belongs to a label only when both have the same project, so events moved alone would lose their unit, variant
-and role on `harness-units`. A read has a project of its own too, by which `harness-runs` selects.
+and role on `harness-units`. A read has a project of its own too, by which the table of the files read most on
+`harness-runs` selects.
 
 ## Requirements
 
@@ -27,10 +28,12 @@ and role on `harness-units`. A read has a project of its own too, by which `harn
     - Every event filed under the source project that was read from a variant home: an extra home whose directory
       lies directly in a directory named `variants`
     - Every event filed under the source project that was read from another extra home and whose session, by harness
-      and session id, has in that home at least one label that names a variant
+      and session id, has in that home at least one label that names a variant, whether that label is filed under the
+      source or, after an earlier move, under the target
     - Every label filed under the source project whose trace is in a variant home, and every label of a session of
       the second kind in its home
-    - Every read filed under the source project whose session, by harness and session id, has a moved event
+    - Every read filed under the source project whose session, by harness and session id, has an event that this run
+      moves or that an earlier move filed under the target
 - R2. The target project is stored as it is given, with `~` expanded. It need not be a directory or a repository. The
   source and the target are arguments, and the command holds no project name of its own
 - R3. The move changes the project of those records and nothing else. Of a moved record no token count, cost, rate,
@@ -53,7 +56,8 @@ and role on `harness-units`. A read has a project of its own too, by which `harn
   per home the events, sessions, labels, reads and cost, and the totals. With `--apply` it moves them and prints the
   same
 - R7. Run again after a move, the command moves nothing and says so. Run after new variant usage of the source project
-  was stored, it moves that usage and nothing else
+  was stored, it moves that usage and nothing else. That includes what was stored later for a session moved before: an
+  event, a label or a read of it under the source
 - R8. The command writes nothing and exits with an error that names the cause when `features.units` is disabled, when
   the source and the target are the same, and with `--apply` when Postgres cannot be reached
 - R9. No check of `doctor` fails because of the moved records where it passed before
@@ -68,7 +72,8 @@ and role on `harness-units`. A read has a project of its own too, by which `harn
 ## Decisions
 
 - **The home and the label say what a variant run is, not the branch.** A variant's branch holds `--`, but the branch is
-  stored only for Claude Code and Codex, and three of the four harnesses in these runs store none. The checkout a run
+  not stored for every harness: Junie and Antigravity, two of the four harnesses in these runs, store none. The checkout
+  a run
   started from is not stored at all. The home is stored with every event, and the sandbox gives each variant a home
   under `variants`. The runs of the last two days used the project's own sandbox home, where only the label tells a
   variant run from the project's other work, hence the second kind of R1
@@ -78,8 +83,8 @@ and role on `harness-units`. A read has a project of its own too, by which `harn
 - **The labels move, as an exception to the rule that a label never changes.** The human chose this over events that
   lose their unit. The exception holds for this command alone. The project is part of a label's key, so a moved label
   has a new key, and the key by which a line read again is known, which holds the logged project, stays as it is
-- **The reads move with their sessions,** since `harness-runs` would otherwise show the runs of the variants under the
-  source project
+- **The reads move with their sessions,** since the table of the files read most on `harness-runs` would otherwise count
+  the reads of the variants under the source project
 - **The target is a text and not a repository root.** No checkout of that name exists. The dashboards show the last
   segment of a project, so a target beside the source, with `-variants` after its name, reads as a project of its own,
   and a `homes` entry can file later variant homes under the same text

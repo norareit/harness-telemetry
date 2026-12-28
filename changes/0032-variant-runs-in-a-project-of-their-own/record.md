@@ -25,5 +25,12 @@ supersedes:
   `.reviews/0032-variant-runs-in-a-project-of-their-own/spec-review-2026-12-28T100502Z-openai-gpt-6.3-astra.md`. Could
   not independently verify the live outbox figures, the distribution of sessions and branches in those runs or the prior
   conversation with the maintainer.
+- 2026-12-28T10:09:04Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, corrected the spec after the spec
+  review at `a27086a`, at the request of the human, who asked for its findings to be processed. Three are fixed in the
+  wording. F3: R1 and R7 say that a session counts by what is stored and not by what one run moved, so that an event, a
+  label or a read stored later for a session moved before moves on the next run. F7: the decision on the branch names
+  the harnesses that store none, Junie and Antigravity, and no longer says that OpenCode stores none. F8: the context
+  and the decision on the reads name the table of the files read most as what selects by a read's project. F1, F2, F4,
+  F5 and F6 wait for the human's decision. The spec has 1,721 words, against 1,654. The status stays `draft`
 
 ## Amendments
