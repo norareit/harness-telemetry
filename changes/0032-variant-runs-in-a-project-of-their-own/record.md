@@ -133,5 +133,10 @@ supersedes:
   one server for two rounds now use one for each, since the move adds rows to it. At `3fa24c3`, `npm test` in `agent/`
   passes with 856 tests and none skipped. The move was not run on the live data. These fixes were not reviewed. The
   status stays `in-progress`
+- 2026-12-28T10:48:43Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `fd4b03a` for merging as a
+  delta review from `7e274be`. Returned `S9`, `C4` and `C5`. The findings are in
+  `.reviews/0032-variant-runs-in-a-project-of-their-own/review-2026-12-28T104812Z-openai-gpt-6.3-astra.md`. All 856
+  tests passed with none skipped. Reproduced the four failures at `8b7303e`. Did not verify live counts, live-scale
+  timings or macOS execution.
 
 ## Amendments
