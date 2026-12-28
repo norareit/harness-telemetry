@@ -173,5 +173,9 @@ supersedes:
   left out the rest, and it was committed while the suite could not run, the sandbox lacking the dependencies of
   `agent/`. `5af4f84` holds the rest. At `5af4f84`, after `npm ci` in `agent/`, `npm test` passes with 856 tests and
   none skipped. The move was not run on the live data. These changes were not reviewed. The status stays `in-progress`
+- 2026-12-28T11:43:11Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `923e533` for merging as a
+  delta review from `fd4b03a`. Returned `P4` and `C6`. The findings are in
+  `.reviews/0032-variant-runs-in-a-project-of-their-own/review-2026-12-28T114246Z-openai-gpt-6.3-astra.md`. All 856
+  tests passed with none skipped. Did not verify live data, live-scale timings or macOS execution.
 
 ## Amendments
