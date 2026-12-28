@@ -4,9 +4,7 @@
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import {
-  existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync,
-} from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
@@ -125,6 +123,13 @@ const snapshot = () => ({
   files: files(),
 });
 
+// Every file of the data directory with its bytes, read without opening the store, which would itself create files.
+const contents = () => Object.fromEntries(readdirSync(area.dataDir, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => join(entry.parentPath, entry.name))
+  .sort()
+  .map((path) => [path, readFileSync(path, "latin1")]));
+
 const stored = () => ({
   events: area.events(),
   reads: area.rows("SELECT payload FROM outbox_read ORDER BY pk").map((row) => JSON.parse(row.payload)),
@@ -144,7 +149,7 @@ test("without --apply nothing is written, and the figures are those that --apply
   configure({ postgres: { dsn: db.dsn } });
   fill();
   await runSync();
-  const before = snapshot();
+  const before = contents();
   const server = await serverRows(db);
 
   const dry = await move("--data-dir", area.dataDir);
@@ -152,7 +157,7 @@ test("without --apply nothing is written, and the figures are those that --apply
   assert.match(dry.stdout, /dry run: nothing written/);
   assert.deepEqual(totals(dry.stdout), [2, 2, 3, 2], dry.stdout);
   assert.ok(dry.stdout.includes(VARIANT_HOME) && dry.stdout.includes(area.box), dry.stdout);
-  assert.deepEqual(snapshot(), before);
+  assert.deepEqual(contents(), before);
   assert.deepEqual(await serverRows(db), server);
 
   const real = await applied("--data-dir", area.dataDir);
@@ -246,6 +251,7 @@ const serverRows = async (db) => ({
   events: await db.query("SELECT * FROM usage_event ORDER BY harness, session_id, message_id"),
   reads: await db.query("SELECT * FROM usage_read ORDER BY harness, session_id, call_id"),
   labels: await db.query("SELECT * FROM usage_label ORDER BY label_key"),
+  scenarios: await db.query("SELECT * FROM usage_scenario ORDER BY harness, session_id, message_id, scenario"),
   sums: await db.query("SELECT * FROM usage_scenario_hour ORDER BY 1, 2, 3, 4, 5, 6, 7, 8"),
 });
 
@@ -397,11 +403,11 @@ test("a run after one that ended between the server and the store ends as an uni
 });
 
 async function refused(args, status, cause) {
-  const before = snapshot();
+  const before = contents();
   const result = await command(...args);
   assert.equal(result.code, status, result.stdout + result.stderr);
   assert.match(result.stderr, cause);
-  assert.deepEqual(snapshot(), before);
+  assert.deepEqual(contents(), before);
 }
 
 const both = ["--from", SOURCE, "--to", TARGET];
@@ -440,6 +446,98 @@ test("a hash of an earlier form and an archive line that cannot be parsed refuse
   db.exec("UPDATE archived SET hash = 'abc'");
   db.close();
   await refused(both, 1, /earlier form/);
+});
+
+test("a run without --apply reads what the write-ahead log holds and writes nothing beside the store", async () => {
+  fill();
+  await runSync({ noShip: true });
+  const writer = new DatabaseSync(join(area.dataDir, "state.sqlite"));
+  writer.exec("PRAGMA wal_autocheckpoint = 0; DELETE FROM outbox_read");
+  const before = contents();
+  const result = await move();
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(totals(result.stdout), [2, 2, 3, 0], result.stdout);
+  assert.deepEqual(contents(), before);
+  writer.close();
+});
+
+test("an archive that cannot be listed refuses the run, and one that is absent is empty", async () => {
+  fill();
+  await runSync({ noShip: true });
+  const events = join(area.dataDir, "events");
+  const before = contents();
+  chmodSync(events, 0o300);
+  const result = await move().finally(() => chmodSync(events, 0o700));
+  assert.equal(result.code, 1, result.stdout);
+  assert.match(result.stderr, /EACCES.*events/);
+  assert.deepEqual(contents(), before);
+
+  rmSync(join(area.dataDir, "labels"), { recursive: true });
+  const without = await move();
+  assert.equal(without.code, 0, without.stderr);
+});
+
+// Queued reads of an unrelated project, one more than a sync ships.
+function queueMoreThanASyncShips() {
+  const db = new DatabaseSync(join(area.dataDir, "state.sqlite"));
+  db.prepare(`WITH RECURSIVE numbered(number) AS (SELECT 1 UNION ALL SELECT number + 1 FROM numbered LIMIT 100001)
+    INSERT INTO outbox_read (pk, harness, device, day, ts, payload, synced, first_seen)
+    SELECT 'queued-' || number, 'claude-code', 'testdev', '2026-01-01', '2026-01-01T00:00:00.000Z', ?, 0, 0
+    FROM numbered`).run(JSON.stringify({ harness: "claude-code", session_id: "queued", project: OTHER }));
+  db.close();
+}
+
+test("more queued records than one sync ships refuse the run", async () => {
+  fill();
+  await runSync({ noShip: true });
+  queueMoreThanASyncShips();
+  await refused(both, 1, /queued.*harness-usage sync/);
+});
+
+test("a label that was shipped keeps the time it was synced", async () => {
+  const db = await postgres.database();
+  configure({ postgres: { dsn: db.dsn } });
+  fill();
+  await runSync();
+  await db.query("UPDATE usage_label SET synced_at = '2026-12-02T10:00:00.123456Z'");
+  const times = () => db.query(
+    "SELECT session_id, role, synced_at::text FROM usage_label ORDER BY session_id, role");
+  const before = await times();
+
+  await applied();
+  await runSync();
+
+  assert.deepEqual(await times(), before);
+});
+
+// The server differs from the store: the run refuses before it changes either.
+async function refusedOnServer(change, cause) {
+  const db = await postgres.database();
+  configure({ postgres: { dsn: db.dsn } });
+  fill();
+  await runSync();
+  await change(db);
+  const server = await serverRows(db);
+  await refused([...both, "--apply"], 1, cause);
+  assert.deepEqual(await serverRows(db), server);
+}
+
+test("an event or a read that the server holds under a third project refuses the run", async () => {
+  for (const table of ["usage_event", "usage_read"]) {
+    area.wipe();
+    await refusedOnServer(
+      (db) => db.query(`UPDATE ${table} SET project = $1 WHERE session_id = 'v1'`, [OTHER]),
+      /under another project/);
+  }
+});
+
+test("an event of the server that is not in the store, under a label that would move, refuses the run", async () => {
+  await refusedOnServer(
+    (db) => db.load({
+      events: [event({ session_id: "v1", message_id: "only-on-the-server", home: VARIANT_HOME, project: SOURCE,
+        ts: "2026-12-02T09:30:00Z", cost_usd: 1, billing: "free", priced_by: "table" })],
+    }),
+    /not in this device's store/);
 });
 
 const CHECKS = ["projects are repo roots", "unit traces", "reads recorded", "extra homes"];

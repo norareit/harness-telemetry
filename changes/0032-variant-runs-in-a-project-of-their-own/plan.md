@@ -198,7 +198,7 @@ as every recording of a read is.
 
 - [x] Move the copying of the store's files from `backfill-dry-run.js` to `local-store.js`, and name there the number
   of events and reads one sync ships, with no change of behavior (S2, S3)
-- [ ] The failing tests of S1 to S6, and `usage_scenario` among the server tables a run without `--apply` is compared on
+- [x] The failing tests of S1 to S6, and `usage_scenario` among the server tables a run without `--apply` is compared on
   (P1)
 - [ ] An archive that cannot be listed stops the run, and one that is absent is empty (S1)
 - [ ] The command refuses while more events or reads are queued than one sync ships (S2)
