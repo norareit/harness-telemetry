@@ -202,5 +202,10 @@ supersedes:
   `.reviews/0032-variant-runs-in-a-project-of-their-own/review-2026-12-28T114453Z-openai-gpt-6.3-astra.md`. All 856
   tests passed with none skipped. Verified the two sync messages with throwaway Postgres. Did not verify live data,
   live-scale timings or macOS execution.
+- 2026-12-28T11:45:25Z [Claude Code, anthropic/claude-sonnet-5-6] as the review-merger, merged the reviews of the unit
+  at `7d43df6` into one. No findings. Blocking findings: none. The merged review is
+  `.reviews/0032-variant-runs-in-a-project-of-their-own/merged-2026-12-28T114525Z-anthropic-claude-sonnet-5-6.md`, of
+  the source reviews `review-2026-12-28T114453Z-openai-gpt-6.3-astra.md` and
+  `review-2026-12-28T114502Z-openai-gpt-6.2-sol.md`
 
 ## Amendments
