@@ -21,13 +21,15 @@
 //
 // --to is a name, kept as given with `~` expanded: it need not exist.
 
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
 import { DATA_DIR, expandHome, loadConfig } from "../src/config.js";
 import { disabledReason, featureEnabled } from "../src/features.js";
 import { homeOf } from "../src/homes.js";
+import { SHIP_LIMIT, copyStore } from "../src/local-store.js";
 import { PostgresSink } from "../src/sink-postgres.js";
 import { moveOnServer } from "./lib/move-on-server.mjs";
 import { planStoreMove, writeStoreMove } from "./lib/move-in-store.mjs";
@@ -76,21 +78,48 @@ async function reachableSink(config) {
   }
 }
 
-// The variant usage under `from`, the writes to the store that move it, and the hashes that forbid them.
-function survey({ dataDir, from, to }) {
+// What `read` finds in the store, opened in a copy: opening the store itself would create files beside it.
+function inStoreCopy(dataDir, read) {
   const path = join(dataDir, "state.sqlite");
   if (!existsSync(path)) throw new Refusal(`no local store at ${path}`);
-  const db = new DatabaseSync(path, { readOnly: true });
+  const copyDir = mkdtempSync(join(tmpdir(), "harness-usage-move-"));
   try {
+    copyStore(dataDir, copyDir);
+    const db = new DatabaseSync(join(copyDir, "state.sqlite"));
+    try {
+      return read(db);
+    } finally {
+      db.close();
+    }
+  } finally {
+    rmSync(copyDir, { recursive: true, force: true });
+  }
+}
+
+const queuedIn = (db, table) => db.prepare(`SELECT count(*) AS count FROM ${table} WHERE synced = 0`).get().count;
+
+// The variant usage under `from`, the writes to the store that move it, and what forbids them.
+function survey({ dataDir, from, to }) {
+  return inStoreCopy(dataDir, (db) => {
     const payloads = (table) => db.prepare(`SELECT payload FROM ${table}`).all().map((row) => JSON.parse(row.payload));
     const records = {
       events: payloads("outbox"), labels: payloads("outbox_label"), reads: payloads("outbox_read"),
     };
     const usage = variantUsage(records, { from, to, ownHome: homeOf({ home: null }) });
     const storeMove = planStoreMove({ dataDir, moved: usage, from, to });
-    return { usage, storeMove, legacy: legacyHashes(db, "archived") };
-  } finally {
-    db.close();
+    const queued = { events: queuedIn(db, "outbox"), reads: queuedIn(db, "outbox_read") };
+    return { usage, storeMove, queued, legacy: legacyHashes(db, "archived") };
+  });
+}
+
+// A moved record that is not on the server yet gets there by the next sync, which ships the oldest of each queue only.
+function refuseBlocked({ legacy, queued }) {
+  if (legacy) {
+    throw new Refusal(`${legacy} archive hash(es) of an earlier form: refusing, the archive would be appended again`);
+  }
+  if (queued.events > SHIP_LIMIT || queued.reads > SHIP_LIMIT) {
+    throw new Refusal(`${queued.events} events and ${queued.reads} reads are queued, and one sync ships ` +
+      `${SHIP_LIMIT} of each: run \`harness-usage sync\` until fewer are queued`);
   }
 }
 
@@ -107,20 +136,19 @@ function printFigures({ dataDir, from, to }, { homes, totals }) {
 }
 
 async function move(args, sink) {
-  const { usage, storeMove, legacy } = survey(args);
+  const found = survey(args);
+  const { usage, storeMove } = found;
   printFigures(args, usage);
   if (![usage.events, usage.labels, usage.reads].some((list) => list.length)) {
     console.log(`nothing to move: no variant usage is filed under ${args.from}.`);
     return;
   }
-  if (legacy) {
-    throw new Refusal(`${legacy} archive hash(es) of an earlier form: refusing, the archive would be appended again`);
-  }
+  refuseBlocked(found);
   if (!args.apply) {
     console.log("dry run: nothing written. Re-run with --apply.");
     return;
   }
-  await moveOnServer(sink, usage, args.to);
+  await moveOnServer(sink, usage, args);
   const db = new DatabaseSync(join(args.dataDir, "state.sqlite"));
   try {
     db.exec("PRAGMA busy_timeout = 5000;");

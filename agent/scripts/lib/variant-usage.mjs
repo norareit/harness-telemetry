@@ -57,7 +57,7 @@ function figures({ events, labels, reads }, homeOfRead) {
   for (const label of labels) of(label.home).labels++;
   for (const read of reads) of(homeOfRead(read)).reads++;
   return [...homes.values()]
-    .sort((a, b) => (a.home < b.home ? -1 : 1))
+    .sort((left, right) => (left.home < right.home ? -1 : 1))
     .map((row) => ({ ...row, sessions: row.sessions.size }));
 }
 

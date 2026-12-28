@@ -172,8 +172,8 @@ as every recording of a read is.
 - [x] `move-in-store.mjs` (R3, R4)
 - [x] `move-on-server.mjs` (R3, R5)
 - [x] `move-variants.mjs`, in the order above, with a header like those of the scripts beside it (R2, R6, R7, R8)
-- [x] Correct the comments in `record.js`, `local-store.js` and `sink-postgres.js` that say a stored label never changes, to name this one
-  exception (R3)
+- [x] Correct the comments in `record.js`, `local-store.js` and `sink-postgres.js` that say a stored label never
+  changes, to name this one exception (R3)
 
 ### The documentation
 
@@ -200,14 +200,14 @@ as every recording of a read is.
   of events and reads one sync ships, with no change of behavior (S2, S3)
 - [x] The failing tests of S1 to S6, and `usage_scenario` among the server tables a run without `--apply` is compared on
   (P1)
-- [ ] An archive that cannot be listed stops the run, and one that is absent is empty (S1)
-- [ ] The command refuses while more events or reads are queued than one sync ships (S2)
-- [ ] The command reads a copy of the store, so that it writes nothing in the data directory until it moves (S3)
-- [ ] A label that was shipped keeps its `synced_at` (S4)
-- [ ] Before its first write the move on the server refuses when an event or read it would move is there under a third
+- [x] An archive that cannot be listed stops the run, and one that is absent is empty (S1)
+- [x] The command refuses while more events or reads are queued than one sync ships (S2)
+- [x] The command reads a copy of the store, so that it writes nothing in the data directory until it moves (S3)
+- [x] A label that was shipped keeps its `synced_at` (S4)
+- [x] Before its first write the move on the server refuses when an event or read it would move is there under a third
   project, or an event that is not in the store names a label it would move, and it re-files rows under the source
   alone (S5, S6)
-- [ ] No one-character names, and no added line over 120 characters (C1, C2)
+- [x] No one-character names, and no added line over 120 characters (C1, C2)
 - [ ] `README.md`: what `--from` holds, what a repeated run can change, and the new refusals (S7, C3)
 
 `rewriteEvents` behaves as before, but that a line of the archive it cannot parse is reported with its file and line,

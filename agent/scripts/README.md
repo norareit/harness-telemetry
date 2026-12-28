@@ -24,7 +24,7 @@ thin `map(ev)` over it.
 | `retag-device.mjs` | events recorded under the wrong `device` name — a config copied from another machine and never edited |
 | `reroot-project.mjs` | events filed under a subdirectory of a repo (`project` was the raw cwd before plan 008) — re-files them under the repository root |
 | `retag-project.mjs` | whole sessions filed under the wrong project, e.g. run from another repo's dir (plan 014) |
-| `move-variants.mjs` | the variant runs of a project's units, moved to a project of their own with their labels and reads |
+| `move-variants.mjs` | the variant runs of a project's units, moved to their own project with their labels and reads |
 
 Every script takes `--apply` and does nothing without it. Before running one:
 

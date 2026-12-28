@@ -388,7 +388,7 @@ test("a run after one that ended between the server and the store ends as an uni
   await runSync();
   const sink = new PostgresSink({ postgres: { dsn: db.dsn } });
   const selected = variantUsage(stored(), { from: SOURCE, to: TARGET, ownHome: area.home });
-  await moveOnServer(sink, selected, TARGET);
+  await moveOnServer(sink, selected, { from: SOURCE, to: TARGET });
   await sink.close();
   await assertMoved(db);
 

@@ -356,8 +356,9 @@ export class LocalStore {
 
   /**
    * Store one label, unless its line was taken before or a label with its key is stored. A stored label never changes,
-   * but by scripts/move-variants.mjs, which moves it to another project (unit 0032). A line not taken before is appended to its day's file under labels/, also where it gives no label of its own: the
-   * archive then keeps it from giving one later. Returns 'new' or 'unchanged'.
+   * but by scripts/move-variants.mjs, which moves it to another project (unit 0032). A line not taken before is
+   * appended to its day's file under labels/, also where it gives no label of its own: the archive then keeps it from
+   * giving one later. Returns 'new' or 'unchanged'.
    */
   recordLabel(partial) {
     const label = makeLabel(partial);
