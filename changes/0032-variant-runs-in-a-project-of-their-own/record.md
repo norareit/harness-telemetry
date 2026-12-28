@@ -143,5 +143,11 @@ supersedes:
   The findings are in
   `.reviews/0032-variant-runs-in-a-project-of-their-own/review-2026-12-28T104852Z-openai-gpt-6.2-sol.md`. Did not verify
   the live data, live-scale timings or macOS execution.
+- 2026-12-28T10:49:17Z [Claude Code, anthropic/claude-sonnet-5-6] as the review-merger, merged the reviews of the unit
+  at `fd4b03a` into one. Returned `S9`, `S10`, `P3`, `C4` and `C5`. Blocking findings: `S9`, `S10`, `C4`. The merged
+  review is
+  `.reviews/0032-variant-runs-in-a-project-of-their-own/merged-2026-12-28T104917Z-anthropic-claude-sonnet-5-6.md`, of
+  the source reviews `review-2026-12-28T104812Z-openai-gpt-6.3-astra.md` and
+  `review-2026-12-28T104852Z-openai-gpt-6.2-sol.md`
 
 ## Amendments
