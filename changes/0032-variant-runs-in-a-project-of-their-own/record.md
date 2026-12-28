@@ -20,5 +20,10 @@ supersedes:
 - 2026-12-28T09:45:09Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, the human confirmed that the unit
   covers one source project per run, as the spec holds, so the spec stays as written. The spec has 1,654 words. The
   status stays `draft`
+- 2026-12-28T10:05:37Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` in full
+  at `a27086a`. Returned `F1`, `F2`, `F3`, `F4`, `F5`, `F6`, `F7` and `F8`. The findings are in
+  `.reviews/0032-variant-runs-in-a-project-of-their-own/spec-review-2026-12-28T100502Z-openai-gpt-6.3-astra.md`. Could
+  not independently verify the live outbox figures, the distribution of sessions and branches in those runs or the prior
+  conversation with the maintainer.
 
 ## Amendments
