@@ -55,5 +55,10 @@ supersedes:
   `e671055` as a delta from `7f9aaae`. No findings. The review is in
   `.reviews/0032-variant-runs-in-a-project-of-their-own/spec-review-2026-12-28T102018Z-openai-gpt-6.3-astra.md`.
 - 2026-12-28T10:21:31Z [human] approved the spec. The status is `approved`
+- 2026-12-28T10:25:54Z [Claude Code, anthropic/claude-opus-5-6] as the planner, wrote `plan.md`. The command moves the
+  usage on the server first, labels before events, and then in the local store, so that no event names a missing label
+  and a run that stopped is completed by running it again. The planner tried the order on the server in the throwaway
+  Postgres of the tests, on made-up data of the size of the live move. `npm test` in `agent/` passes at `3f2533f` with
+  826 tests. The status stays `approved`
 
 ## Amendments
