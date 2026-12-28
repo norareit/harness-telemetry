@@ -90,5 +90,19 @@ supersedes:
   `S5`, `S6`, `S7`, `P1`, `P2`, `C1`, `C2` and `C3` of the review of `c078111`, as the definition of the orchestrator
   accepts the findings the implementer agrees with, not as a decision of the human, and added their work to the plan.
   `P2` is settled in the plan, which now says how `rewriteEvents` differs from before
+- 2026-12-28T10:40:56Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `S1`, `S2`,
+  `S3`, `S4`, `S5` and `S6`: at `dcab7a0`, without the fix, `agent/test/move-variants.test.js` failed in 8 tests: those
+  of the run without `--apply`, of the earlier hash and unreadable line, of the write-ahead log, of the archive that
+  cannot be listed, of the queue, of the sync time, of the third project and of the event that is not in the store
+- 2026-12-28T10:40:57Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `C1` and `C2`:
+  none, no test of the suite reads names or line lengths
+- 2026-12-28T10:40:57Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `P1`: none, the
+  finding is a gap in a test, which now compares `usage_scenario` too
+- 2026-12-28T10:40:57Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, applied the findings of the review
+  of `c078111`, `S7` and `C3` in `README.md`. The move now also refuses while more events or reads are queued than one
+  sync ships, and with `--apply` where the server does not agree with the store, two refusals that requirement 8 of the
+  spec does not name. The queue is counted before the sync that follows, whose own extraction can queue more: a moved
+  record that was not shipped yet could then wait for a later sync. At `6fee049`, `npm test` in `agent/` passes with 853
+  tests and none skipped. The move was not run on the live data. The status stays `in-progress`
 
 ## Amendments
