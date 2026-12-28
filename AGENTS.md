@@ -78,8 +78,8 @@ Updating the clone is the human's step.
 - Maximum line length is **120 characters**, for Markdown (specs, plans, records, README, this file) and code alike.
 - Existing longer lines are grandfathered: wrap a line when you change it, but don't reformat untouched code.
 - In Markdown they last only until the file is next committed on the host: the `pre-commit` hook refuses a commit while
-  a staged Markdown file has a line of prose over the limit. Run `npx agentrite wrap <file>`, which wraps the whole
-  file, and stage it again. The history plans are not edited, so the hook does not check them.
+  a staged Markdown file has a line over the limit. Run `npx rumdl fmt <file>`, which wraps the whole file, and stage
+  it again. The history plans are not edited, so the hook does not check them.
 - The project is public. In units, README and code, name machines by role (**server**, **client**/**device**), not by
   the maintainer's host names or hardware. Site-specific values (hosts, paths, times) are config or examples, never
   defaults.
@@ -92,9 +92,11 @@ Git copies no hooks, and the root install does not install the agent's dependenc
 
 ```sh
 npm ci                  # the kit
-npx agentrite refresh   # the hooks: commit-msg refuses forbidden trailers, pre-commit unwrapped Markdown
+npx agentrite refresh   # the kit's hooks, of which commit-msg refuses forbidden trailers
 (cd agent && npm ci)    # the agent's dependencies, which `npm test` needs
 ```
+
+The `pre-commit` hook is linked as "Markdown" below says.
 
 The sandbox has the `commit-msg` hook of its own image, so in the sandbox only `npm ci` in `agent/` is needed.
 
@@ -110,3 +112,15 @@ The sandbox has the `commit-msg` hook of its own image, so in the sandbox only `
 A change that moves this project to a newer release of `agentrite` adds every release since the last one listed, each
 with its version and its npm publication time from `npm view agentrite time`, to the `AgentRite releases` annotation of
 `server/grafana/dashboards/harness-runs.json`.
+
+## Markdown
+
+Before a commit, run `npx rumdl fmt` on the Markdown files of the commit. It wraps them at 120 characters, as
+`.rumdl.toml` configures it.
+
+`pre-commit.sh` is this repository's own `pre-commit` hook. On the host it refuses a commit while rumdl reports a staged
+Markdown file. Git copies no hooks, so each clone links it once, after `npm ci`, from the root of its main work tree:
+
+```sh
+ln -sf "$(git rev-parse --show-toplevel)/pre-commit.sh" "$(git rev-parse --git-path hooks)/pre-commit"
+```
