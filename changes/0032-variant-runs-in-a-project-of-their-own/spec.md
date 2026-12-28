@@ -48,8 +48,11 @@ and role on `harness-units`. A read has a project of its own too, by which the t
     - Every moved event, label and read is stored under the target, and no label of the moved ones is left under the
       source
     - Every moved event belongs to the label that the rule of "How usage is divided" gives, and no event names a label
-      that is not stored. That label names the unit, variant and role the event had before the move, but for an event
-      whose session has two labels of one time, see the decisions
+      that is not stored. Where a run moves a session none of whose records an earlier run moved, that label names the
+      unit, variant and role the event had before the move, but for an event whose session has two labels of one time,
+      see the decisions. Where a run moves records stored later for a session moved before, the rule over all labels of
+      the session under the target governs, and an event may belong to another label than it did under the source, or to
+      one where it had none
     - The stored sums of the scenarios equal the sums worked out from the events and their scenarios, as unit 0029
       requires
     - This takes no migration and no SQL by hand
@@ -98,8 +101,12 @@ and role on `harness-units`. A read has a project of its own too, by which the t
   flag beyond `features.reads`, which reads have already
 - **Among labels of one time the role shown may change.** Of two labels of one session with the same time, the server
   takes the one with the lower key, and a moved label has a new key. A moved event of such a session can then belong to
-  the other of the two, which is a label of the same session, home and time. This is a limitation: both follow the rule,
-  and no other order of the two is recorded anywhere
+  the other of the two, which is a label of the same session, home and time. This is a limitation: both follow the rule.
+  The trace holds the order in which the two lines were written, but a stored label holds only its time
+- **A session brought together again is divided as one.** Between two runs the later records of a moved session lie
+  under the source, apart from its labels under the target, and are divided there by the labels beside them alone. Once
+  the next run has moved them, the rule sees every label of the session, which is how the session would have been
+  divided had it never been split. So that result governs, and not the one of the time in between
 - **The command works on the server too.** The sync ships a changed event and read and adds a label with a new key, but
   removes none, so the old labels would stay. The plan decides what the command does on the server and what the sync
   does, within R5

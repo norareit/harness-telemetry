@@ -44,5 +44,12 @@ supersedes:
   `7f9aaae` as a delta from `a27086a`. Returned `F9` and `F10`. The findings are in
   `.reviews/0032-variant-runs-in-a-project-of-their-own/spec-review-2026-12-28T101800Z-openai-gpt-6.3-astra.md`. Could
   not independently verify which harnesses ran on the device or the human decisions reported in the new log entries.
+- 2026-12-28T10:19:17Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, corrected the spec after the delta
+  spec review at `7f9aaae`, at the request of the human. Both new findings are fixed in the wording. F9: R5 promises the
+  unit, variant and role of before the move only where a run moves a session of which nothing was moved before, and a
+  new decision says that records stored later for a moved session are divided, once moved, by the rule over all labels
+  of the session, as they would have been had the session never been split. F10: the decision on labels of one time no
+  longer says that no order of the two is recorded, since the trace holds the order of its lines, and says that a stored
+  label holds only its time. The spec has 2277 words, against 2,125. The status stays `draft`
 
 ## Amendments
