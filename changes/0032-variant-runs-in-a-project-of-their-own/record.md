@@ -192,5 +192,10 @@ supersedes:
   decision of the human, and applied both in documentation: `README.md` and the header of `move-variants.mjs`. Neither
   needs a regression run. At `cdbbb6b`, `npm test` in `agent/` passes with 856 tests and none skipped. The move was not
   run on the live data. These changes were not reviewed. The status stays `in-progress`
+- 2026-12-28T11:45:03Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `7d43df6` for merging as a
+  delta review from `923e533`. Verified the corrections of `P4` and `C6`. No findings. All 856 agent tests and
+  `npm run check-changes` passed. The review is in
+  `.reviews/0032-variant-runs-in-a-project-of-their-own/review-2026-12-28T114502Z-openai-gpt-6.2-sol.md`. Did not verify
+  live counts, timings or macOS execution.
 
 ## Amendments
