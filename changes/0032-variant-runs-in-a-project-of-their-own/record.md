@@ -32,5 +32,13 @@ supersedes:
   the harnesses that store none, Junie and Antigravity, and no longer says that OpenCode stores none. F8: the context
   and the decision on the reads name the table of the files read most as what selects by a read's project. F1, F2, F4,
   F5 and F6 wait for the human's decision. The spec has 1,721 words, against 1,654. The status stays `draft`
+- 2026-12-28T10:14:15Z [Claude Code, anthropic/claude-fable-5-2] as the specifier, revised the spec on the human's
+  decisions on the five open findings of the spec review at `a27086a`, each as recommended. F1 is fixed: the new R12 has
+  a stored read keep its project when it is read again, as a stored event does, for every read, and R11 and the
+  decisions follow. Not moving the reads was the alternative and is rejected. F2, F4, F5 and F6 are recorded as
+  limitations among the decisions: among labels of one time the role shown may change, and a session read from more than
+  one home, a target inside a repository that is not its root, and a home filed under both projects over time are
+  outside the supported usage. R5 and R9 refer to them. The spec has 2,125 words, against 1,721, and against the 1,654
+  the human last accepted, which is under the half more at which a revision stops. The status stays `draft`
 
 ## Amendments
