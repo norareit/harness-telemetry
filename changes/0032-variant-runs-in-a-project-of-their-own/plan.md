@@ -177,7 +177,7 @@ as every recording of a read is.
 
 ### The documentation
 
-- [ ] `README.md`, a section "Moving variant runs to a project of their own" under "Units", after "`harness-usage
+- [x] `README.md`, a section "Moving variant runs to a project of their own" under "Units", after "`harness-usage
   units`" (R10):
     - What moves, that it needs `features.units`, one source project per run, and that the target is a text, shown by
       its last segment
@@ -185,13 +185,13 @@ as every recording of a read is.
       "Backups", run without `--apply`, run with it, `harness-usage sync`, start the timer. A run that stopped is run
       again, and undoing a move is restoring the copy and the dump
     - The three cases outside the supported usage, and that among labels of one time the role shown may change
-- [ ] `README.md`, "Extra homes": an entry for the variant homes of one project, such as
+- [x] `README.md`, "Extra homes": an entry for the variant homes of one project, such as
   `{ "home": "~/.local/share/agentrite/example/variants/*", "project": "~/projects/example-variants" }`, before the
   entry with `*/variants/*`, since the first entry that names a home wins. It files them there from the first sync on.
   Changing an entry moves no stored event, which the command does (R10)
-- [ ] `README.md`, where it says that a stored event keeps its project, under "Commands" and "Extra homes": the same of
+- [x] `README.md`, where it says that a stored event keeps its project, under "Commands" and "Extra homes": the same of
   a read. Where it says that a label never changes: the exception (R10, R12)
-- [ ] `agent/scripts/README.md`: the script in the table, that it moves labels and reads too and works on the server
+- [x] `agent/scripts/README.md`: the script in the table, that it moves labels and reads too and works on the server
   itself, with a link to the steps, and that a retag holds for reads (R10, R12)
 
 ## Verification
@@ -208,4 +208,4 @@ as every recording of a read is.
 - [x] The failing tests
 - [x] A read keeps its stored project, with its tests passing
 - [x] The command, with every test passing
-- [ ] The documentation
+- [x] The documentation

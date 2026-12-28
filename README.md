@@ -330,9 +330,10 @@ A label holds the harness, the session, the time, the project, the unit, the var
 the trace is in. The project of a line in your own trace is its `project`, resolved as the project of usage is. In the
 trace of an extra home it is the one the home's usage is filed under, whatever the line says. A label is stored once,
 however often its line is read, and the same line in the traces of two homes gives two. It never changes: it keeps the
-project it was first stored with, also after its repository or the `project` of its `homes` entry is renamed. It is
-kept when the trace is removed. Labels are appended to `labels/YYYY-MM-DD.jsonl` in the data directory and shipped to
-the table `usage_label`, `restore-archive` restores them and `compact-archive` keeps them.
+project it was first stored with, also after its repository or the `project` of its `homes` entry is renamed. The one
+exception is [the move of variant runs](#moving-variant-runs-to-a-project-of-their-own), which moves it with its usage.
+It is kept when the trace is removed. Labels are appended to `labels/YYYY-MM-DD.jsonl` in the data directory and shipped
+to the table `usage_label`, `restore-archive` restores them and `compact-archive` keeps them.
 
 A trace of an extra home is untrusted, as the rest of the home: it is read only when it is a regular file whose real
 path lies in the home, and a line whose values are beyond the bounds of [an extra home](#extra-homes) (a session over
@@ -419,6 +420,52 @@ its usage. `--since` takes what [`harness-usage reads`](#harness-usage-reads) ta
 * Units are ordered by project, unit and variant, the one without a variant first, and entries by `started`, harness,
   session, role and model
 * A field not named here may be added without a new `version`. A change to a named field raises it
+
+### Moving variant runs to a project of their own
+
+A unit that is run in several variants, to compare models, is filed under its project, and so the project's own figures
+count every variant. `agent/scripts/move-variants.mjs` moves that usage to a project of its own, in the device's store
+and on the server. It needs `features.units`.
+
+What moves from the project `--from` to the project `--to`:
+
+* every event and label read from a variant home, an extra home that lies directly in a directory named `variants`
+* from another extra home, every session with a label that names a variant: all its events and labels in that home. So
+  a session that has such a label and others moves whole
+* the reads of the sessions whose events move
+
+Sessions of your own home stay. Of a moved record only the project changes, and it keeps its unit, variant and role.
+Run it once per project. `--to` is a name and need not be a directory: `~` is expanded, and the dashboards show its
+last segment, so `~/projects/example-variants` reads as a project of its own beside `~/projects/example`.
+
+Run it on the device whose agent read the homes, with Postgres reachable, in this order:
+
+1. Stop the timer, so that no sync runs beside it:
+   `systemctl --user stop harness-usage.timer`, on macOS
+   `launchctl bootout gui/$(id -u)/com.ritenoar.harness-usage`
+2. Copy the data directory: `cp -R ~/.local/share/harness-usage ~/.local/share/harness-usage.bak`
+3. Dump the server as under [Backups](#backups): on the server, `systemctl --user start harness-db-backup`
+4. See what would move, which writes nothing:
+
+   ```sh
+   node ~/.local/lib/harness-telemetry/agent/scripts/move-variants.mjs \
+     --from ~/projects/example --to ~/projects/example-variants
+   ```
+
+5. Run the same command with `--apply`
+6. `harness-usage sync`
+7. Start the timer again: `systemctl --user start harness-usage.timer`, on macOS
+   `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.ritenoar.harness-usage.plist`
+
+Without `--apply` the command prints, per home, the events, sessions, labels, reads and cost that would move, and the
+totals. A run that stopped, such as for a server that went away, is run again. Later variant usage of the project is
+moved by running it again, and for variant homes a `homes` entry files it under the other project from the start, see
+[Extra homes](#extra-homes). To undo a move, restore the copy of the data directory and the dump of the server.
+
+The command does not define what it does with a session whose events were read from more than one home, with a `--to`
+that is a path inside a repository without being its root, or with a home whose usage was filed under the target at one
+time and under the source at another. Of two labels of one session with the same time, a moved event can belong to the
+other one after the move, so that the role shown changes.
 
 ### Limits of the units
 
@@ -645,7 +692,8 @@ is read when a command starts, so a change takes effect with the next run, which
       does after about 30 days, is lost
 
 * **`units`** covers the reading of the session traces and the storing of labels in a sync,
-  [`harness-usage units`](#harness-usage-units) and `doctor`'s "unit traces" check, see [Units](#units). Leave it
+  [`harness-usage units`](#harness-usage-units), `doctor`'s "unit traces" check and [the move of variant
+  runs](#moving-variant-runs-to-a-project-of-their-own), see [Units](#units). Leave it
   `false` without AgentRite. It does not cover the recording of the home of an event, the dashboard or the Postgres
   schema.
     * Disabled, a sync opens no trace and stores no label, and says so. Disabling it removes nothing: the labels stay,
@@ -676,10 +724,10 @@ npm test                   # the unit suite (node:test; no network, no ~ access)
 ```
 
 A `backfill` corrects what the harness reports, such as token counts, and prices an event again when they change. It
-keeps an event's valuation while its tokens are unchanged (plan 004) and always keeps its stored `project`, so that a
-retag or reroot, a renamed repository and a changed `homes` entry leave stored events where they are. A `sync` that
-reads an event again, such as OpenCode's boundary row at the watermark, does the same. The `project` of an event not
-stored yet is derived from its working directory or its extra home, as before.
+keeps an event's valuation while its tokens are unchanged (plan 004) and always keeps the stored `project` of an event
+and of a read, so that a retag or reroot, a renamed repository and a changed `homes` entry leave stored events and reads
+where they are. A `sync` that reads one again, such as OpenCode's boundary row at the watermark, does the same. The
+`project` of an event or read not stored yet is derived from its working directory or its extra home, as before.
 
 `backfill --dry-run` prints what a backfill would change and writes nothing: the key of each event that would be new,
 and for each event that would change its key and every field whose value would differ, with the stored value and the
@@ -819,6 +867,16 @@ installation](#updating-the-installation) to a version that reads `project` `*` 
 entry to `config.json`: an older version files the usage of every variant under the project `*`, and a later sync, a
 `backfill` included, does not move it.
 
+To file the variant homes of one project under a project of their own from the first sync on, add an entry such as this
+one before the entry with `*/variants/*`, since the first entry that names a home wins:
+
+```json
+{ "home": "~/.local/share/agentrite/example/variants/*", "project": "~/projects/example-variants" }
+```
+
+Changing an entry moves no stored event, which [the move of variant
+runs](#moving-variant-runs-to-a-project-of-their-own) does.
+
 A home may be written by a sandboxed agent, so its content is treated as untrusted. A file is read from a home only
 when it really is in that home: its real path, with every symlink followed, must lie under the home's, and it must be
 a regular file. A symlink is the one way a sandbox can make the agent read a file it cannot touch itself, such as your
@@ -833,7 +891,7 @@ event; the ids are not guessable.
 
 A new home beside a listed one, such as the home of a new sandbox, is not read until it is listed, by an entry of its
 own or a `*` that matches it. `doctor`'s "unlisted homes" check names it. Choose its `project` before the first sync
-that reads it, since a stored event keeps its project, also in a `backfill`.
+that reads it, since a stored event keeps its project, also in a `backfill`, and so does a stored read.
 
 ### Scheduling
 

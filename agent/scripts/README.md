@@ -12,6 +12,10 @@ in step, and leaves Postgres to the normal `sync` path, which updates rows in
 place because `device` and friends are in the sink's `ON CONFLICT` update set
 while the PK is `(harness, session_id, message_id)`.
 
+`move-variants.mjs` is the exception: it moves labels and reads too, and it works on the server itself, since a moved
+label has a new key and the sync removes none. It needs `features.units`, and its steps are under [Moving variant runs
+to a project of their own](../../README.md#moving-variant-runs-to-a-project-of-their-own).
+
 The rewrite mechanics are shared in `lib/rewrite-events.mjs`; each script is a
 thin `map(ev)` over it.
 
@@ -20,6 +24,7 @@ thin `map(ev)` over it.
 | `retag-device.mjs` | events recorded under the wrong `device` name — a config copied from another machine and never edited |
 | `reroot-project.mjs` | events filed under a subdirectory of a repo (`project` was the raw cwd before plan 008) — re-files them under the repository root |
 | `retag-project.mjs` | whole sessions filed under the wrong project, e.g. run from another repo's dir (plan 014) |
+| `move-variants.mjs` | the variant runs of a project's units, moved to a project of their own with their labels and reads |
 
 Every script takes `--apply` and does nothing without it. Before running one:
 
@@ -43,5 +48,5 @@ uses the same resolver, so with the marker present the sub-projects are kept
 distinct, and without it they collapse into the repo root. Adding the marker after
 the fact means re-running the repair.
 
-A retag holds: an event that is read again, by a `backfill` or by a `sync`, keeps its stored project, so a retag or
-a reroot is not undone by re-extracting from the transcripts, where the cwd is still the old directory.
+A retag holds: an event or a read that is read again, by a `backfill` or by a `sync`, keeps its stored project, so a
+retag or a reroot is not undone by re-extracting from the transcripts, where the cwd is still the old directory.
