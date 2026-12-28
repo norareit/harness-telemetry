@@ -160,5 +160,9 @@ supersedes:
   spec has 2359 words, against 2,277
 - 2026-12-28T10:55:20Z [human] decided the proposed decline of `S9`: declined
 - 2026-12-28T10:55:20Z [human] decided the proposed decline of `S10`: declined
+- 2026-12-28T11:41:10Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, accepted `P3`, `C4` and `C5` of
+  the review of `fd4b03a`, as the definition of the orchestrator accepts the findings the implementer agrees with, not
+  as a decision of the human. Also added to the plan what the correction of the spec asks of the documentation: a sync
+  before the move and the fourth case outside the supported usage
 
 ## Amendments

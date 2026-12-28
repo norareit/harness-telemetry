@@ -200,7 +200,8 @@ as every recording of a read is.
   (S3). The number of events and reads one sync ships, named there too, went again with the refusal for a long queue
 - [x] The failing tests of S1 to S6, and `usage_scenario` among the server tables a run without `--apply` is compared on
   (P1)
-- [x] An archive that cannot be listed stops the run, and one that is absent is empty (S1)
+- [x] An archive that cannot be listed stops the run, and one that is absent is empty (S1). Superseded by the rule of
+  the review of `7e274be`: either stops the run only where a record to move needs a line from it
 - [x] The command reads a copy of the store, so that it writes nothing in the data directory until it moves (S3)
 - [x] A label that was shipped keeps its `synced_at` (S4)
 - [x] Before its first write the move on the server refuses when an event or read it would move is there under a third
