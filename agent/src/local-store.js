@@ -150,7 +150,11 @@ export class LocalStore {
    * plans/004 freeze.
    */
   storedEvent(key) {
-    const row = this.db.prepare("SELECT payload FROM outbox WHERE pk = ?").get(key);
+    return this.#storedPayload("outbox", key);
+  }
+
+  #storedPayload(table, key) {
+    const row = this.db.prepare(`SELECT payload FROM ${table} WHERE pk = ?`).get(key);
     if (!row) return null;
     try {
       return JSON.parse(row.payload);
@@ -304,6 +308,11 @@ export class LocalStore {
       .run(key, read.harness, read.device, readDay(read), read.ts, payload);
     this.#archiveIfNew("archived_read", this.readsArchive, key, read);
     return state;
+  }
+
+  /** The parsed outbox payload of the read with this key (readKey), or null. */
+  storedRead(key) {
+    return this.#storedPayload("outbox_read", key);
   }
 
   /** Whether a read with this key (readKey) is stored. */

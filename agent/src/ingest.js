@@ -1,6 +1,6 @@
-// The event a re-read stores. The valuation is that of plans/004 and the
-// `project` is the stored one: an event is filed under a project once, when it
-// is first stored, and a re-read never moves it.
+// What a re-read stores. The valuation of an event is that of plans/004 and the
+// `project` of an event or a read is the stored one: it is filed under a project
+// once, when it is first stored, and a re-read never moves it.
 //
 // The sources derive the project from the state of the device as it is now (the
 // repository root of the recorded directory, the `homes` entry), which changes
@@ -26,4 +26,15 @@ export function ingestEvent({ raw, stored, pricing, billing, device }) {
   // reads the user's own home first, gives a stored event a home.
   const home = stored ? stored.home : raw.home;
   return { event: makeEvent({ ...raw, device, project, home, ...priced }), frozen };
+}
+
+/**
+ * The read a re-read stores: under the project of the stored one, where there is one.
+ *
+ * @param {object} args
+ * @param {object} args.raw      the read as a source yielded it
+ * @param {object|null} args.stored  the stored read of the same key, or null
+ */
+export function ingestRead({ raw, stored, device }) {
+  return { ...raw, device, project: stored ? stored.project : raw.project };
 }

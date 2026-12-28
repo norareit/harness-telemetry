@@ -165,7 +165,7 @@ as every recording of a read is.
 
 ### The code
 
-- [ ] `ingestRead`, `storedRead` and their use in the sync (R12)
+- [x] `ingestRead`, `storedRead` and their use in the sync (R12)
 - [ ] `variant-usage.mjs` (R1, R6, R7)
 - [ ] `move-in-store.mjs` (R3, R4)
 - [ ] `move-on-server.mjs` (R3, R5)
@@ -204,6 +204,6 @@ as every recording of a read is.
 - [x] This plan with its log entry
 - [x] The preparation, with every test passing
 - [x] The failing tests
-- [ ] A read keeps its stored project, with its tests passing
+- [x] A read keeps its stored project, with its tests passing
 - [ ] The command, with every test passing
 - [ ] The documentation

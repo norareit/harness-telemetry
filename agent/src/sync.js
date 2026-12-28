@@ -14,8 +14,8 @@ import { LocalStore } from "./local-store.js";
 import { PostgresSink } from "./sink-postgres.js";
 import { scenarioRows } from "./counterfactual.js";
 import { extractAll } from "./extraction.js";
-import { ingestEvent } from "./ingest.js";
-import { eventKey } from "./record.js";
+import { ingestEvent, ingestRead } from "./ingest.js";
+import { eventKey, readKey } from "./record.js";
 import { featureEnabled } from "./features.js";
 import { HOMES_KEY, recordEventHomes } from "./event-homes.js";
 import { readTrace, tracesOf } from "./traces.js";
@@ -122,7 +122,8 @@ export async function runSync({ full = false, noShip = false } = {}) {
       transact: (work) => store.transactionAsync(work),
       onRead: (raw) => {
         if (!readsEnabled) return;
-        report.reads[store.recordRead({ ...raw, device: config.device })]++;
+        const read = ingestRead({ raw, stored: store.storedRead(readKey(raw)), device: config.device });
+        report.reads[store.recordRead(read)]++;
       },
       onEvent: (raw, billing) => {
         // plans/004: an event is valued ONCE. ingestEvent reuses the stored
