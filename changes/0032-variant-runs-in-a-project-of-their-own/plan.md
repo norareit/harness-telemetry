@@ -161,16 +161,18 @@ as every recording of a read is.
 - [x] `reread.test.js`: a stored read whose project was changed in the store and the archive keeps it in a backfill, and
   in a sync that reads it again at OpenCode's watermark. No archive line is appended, and a read not stored yet gets
   the derived project (R11, R12)
+- [x] In `move-variants.test.js`: an archive line that cannot be parsed refuses the run and names its file and line, and
+  a `--data-dir` without a store refuses too (R8)
 - [x] Commit the tests. Only the new ones fail there
 
 ### The code
 
 - [x] `ingestRead`, `storedRead` and their use in the sync (R12)
-- [ ] `variant-usage.mjs` (R1, R6, R7)
-- [ ] `move-in-store.mjs` (R3, R4)
-- [ ] `move-on-server.mjs` (R3, R5)
-- [ ] `move-variants.mjs`, in the order above, with a header like those of the scripts beside it (R2, R6, R7, R8)
-- [ ] Correct the comments in `record.js` and `local-store.js` that say a stored label never changes, to name this one
+- [x] `variant-usage.mjs` (R1, R6, R7)
+- [x] `move-in-store.mjs` (R3, R4)
+- [x] `move-on-server.mjs` (R3, R5)
+- [x] `move-variants.mjs`, in the order above, with a header like those of the scripts beside it (R2, R6, R7, R8)
+- [x] Correct the comments in `record.js`, `local-store.js` and `sink-postgres.js` that say a stored label never changes, to name this one
   exception (R3)
 
 ### The documentation
@@ -205,5 +207,5 @@ as every recording of a read is.
 - [x] The preparation, with every test passing
 - [x] The failing tests
 - [x] A read keeps its stored project, with its tests passing
-- [ ] The command, with every test passing
+- [x] The command, with every test passing
 - [ ] The documentation

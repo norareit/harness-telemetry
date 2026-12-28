@@ -14,6 +14,14 @@ export function legacyHashes(db, table) {
   return db.prepare(`SELECT count(*) c FROM ${table} WHERE hash NOT LIKE ?`).get(`${HASH_VERSION}%`).c;
 }
 
+function parseLine(line, where) {
+  try {
+    return JSON.parse(line);
+  } catch (error) {
+    throw new Error(`cannot parse the archive line ${where}: ${error.message}`);
+  }
+}
+
 /**
  * The lines of the archive in `dir` that `map(record)` changes, and each file that holds one with its new content.
  * `map` returns the new record, or null/undefined to leave the line alone. Nothing is written.
@@ -34,9 +42,9 @@ export function planArchiveRewrite({ dir, kind, map }) {
     let hits = 0;
     const out = readFileSync(path, "utf8")
       .split("\n")
-      .map((line) => {
+      .map((line, index) => {
         if (!line.trim()) return line;
-        const next = map(JSON.parse(line));
+        const next = map(parseLine(line, `${path}:${index + 1}`));
         if (!next) return line;
         hits++;
         return JSON.stringify(orderFields(kind, next));

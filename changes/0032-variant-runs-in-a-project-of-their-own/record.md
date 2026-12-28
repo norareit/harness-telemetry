@@ -62,5 +62,9 @@ supersedes:
   826 tests. The status stays `approved`
 - 2026-12-28T10:26:28Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-28T10:31:28Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, added to the plan two cases of the
+  command's tests: an archive line that cannot be parsed refuses the run with an error that names its file and line, and
+  a `--data-dir` without a store refuses. The comment in `sink-postgres.js` that says a stored label never changes is
+  corrected with the two the plan names
 
 ## Amendments

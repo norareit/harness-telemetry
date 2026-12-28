@@ -121,7 +121,7 @@ function files() {
 }
 
 const snapshot = () => ({
-  tables: Object.fromEntries(TABLES.map((name) => [name, area.rows(`SELECT * FROM ${name} ORDER BY 1, 2`)])),
+  tables: Object.fromEntries(TABLES.map((name) => [name, area.rows(`SELECT * FROM ${name} ORDER BY rowid`)])),
   files: files(),
 });
 
@@ -147,7 +147,7 @@ test("without --apply nothing is written, and the figures are those that --apply
   const before = snapshot();
   const server = await serverRows(db);
 
-  const dry = await move();
+  const dry = await move("--data-dir", area.dataDir);
   assert.equal(dry.code, 0, dry.stderr);
   assert.match(dry.stdout, /dry run: nothing written/);
   assert.deepEqual(totals(dry.stdout), [2, 2, 3, 2], dry.stdout);
@@ -155,7 +155,7 @@ test("without --apply nothing is written, and the figures are those that --apply
   assert.deepEqual(snapshot(), before);
   assert.deepEqual(await serverRows(db), server);
 
-  const real = await applied();
+  const real = await applied("--data-dir", area.dataDir);
   const figures = (stdout) => stdout.trimEnd().split("\n").slice(0, -1);
   assert.deepEqual(figures(real.stdout), figures(dry.stdout));
 });
@@ -253,12 +253,14 @@ const serverRows = async (db) => ({
 async function storeElsewhere(db) {
   const far = { device: "other", session_id: "far", home: "/far/variants/a" };
   await db.load({
-    events: [SOURCE, OTHER].map((project) => event({ ...far, project, message_id: project })),
+    events: [SOURCE, OTHER].map((project) =>
+      event({ ...far, project, message_id: project, cost_usd: 1, billing: "free", priced_by: "table" })),
     labels: [{ ...far, harness: "claude-code", ts: "2026-12-02T10:00:00.000Z", project: SOURCE, unit: "0001-far",
       variant: "opus", role: "implementer", logged_project: SOURCE }],
   });
 }
 
+// The stored rows that no move may change: those of another device and, once shipped, those of a third project.
 const untouched = async (db) => {
   const rows = await serverRows(db);
   const elsewhere = (record) => record.device === "other" || record.project === OTHER;
@@ -311,6 +313,7 @@ for (const queued of [false, true]) {
     fill();
     await storeElsewhere(db);
     await runSync({ noShip: queued });
+    // A third project's rows of this device are there only once shipped.
     const others = await untouched(db);
     if (!queued) assert.deepEqual(await db.query(ROLES), ROLES_BEFORE);
 
@@ -320,7 +323,8 @@ for (const queued of [false, true]) {
     assert.deepEqual(await db.query(ROLES), ROLES_BEFORE);
     await assertMoved(db);
     assert.ok((await db.query("SELECT 1 FROM usage_scenario_hour WHERE project = $1", [TARGET])).length);
-    assert.deepEqual(await untouched(db), others);
+    const after = await untouched(db);
+    assert.deepEqual(queued ? after.map((list) => list.filter((record) => record.device === "other")) : after, others);
   });
 }
 
@@ -420,6 +424,7 @@ test("each refusal exits with an error that names the cause and writes nothing",
   await refused(["--from", SOURCE], 2, /usage: move-variants/);
   await refused(["--to", TARGET], 2, /usage: move-variants/);
   await refused([...both, "--data-dir"], 2, /usage: move-variants/);
+  await refused([...both, "--data-dir", join(area.root, "nowhere")], 1, /no local store at .*nowhere/);
 });
 
 test("a hash of an earlier form and an archive line that cannot be parsed refuse the run", async () => {

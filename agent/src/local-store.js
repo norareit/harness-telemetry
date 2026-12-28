@@ -337,8 +337,8 @@ export class LocalStore {
   // --- labels (unit 0022) -----------------------------------------------------
 
   /**
-   * Store one label, unless its line was taken before or a label with its key is stored. A stored label never changes.
-   * A line not taken before is appended to its day's file under labels/, also where it gives no label of its own: the
+   * Store one label, unless its line was taken before or a label with its key is stored. A stored label never changes,
+   * but by scripts/move-variants.mjs, which moves it to another project (unit 0032). A line not taken before is appended to its day's file under labels/, also where it gives no label of its own: the
    * archive then keeps it from giving one later. Returns 'new' or 'unchanged'.
    */
   recordLabel(partial) {
@@ -771,7 +771,8 @@ function migrate(db) {
       pk   TEXT PRIMARY KEY,
       hash TEXT NOT NULL
     );
-    -- Labels (unit 0022). A stored one never changes, so they need no table of archive hashes.
+    -- Labels (unit 0022). A stored one changes by scripts/move-variants.mjs alone, so they need no table of archive
+    -- hashes.
     CREATE TABLE IF NOT EXISTS outbox_label (
       pk         TEXT PRIMARY KEY,
       harness    TEXT NOT NULL,

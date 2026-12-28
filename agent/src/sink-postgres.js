@@ -258,7 +258,10 @@ export class PostgresSink {
     return rows;
   }
 
-  /** Insert labels (unit 0022), by their key. A stored label never changes. */
+  /**
+   * Insert labels (unit 0022), by their key. A stored label never changes, but by scripts/move-variants.mjs, which
+   * stores it under a new key and removes the old one (unit 0032).
+   */
   async upsertLabels(labels, { batchSize = 500 } = {}) {
     if (!labels.length) return 0;
     const client = await this.pool.connect();

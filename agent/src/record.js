@@ -242,8 +242,9 @@ export const EVENT_KIND = {
 };
 
 // A label (unit 0022): one line of AgentRite's session trace, which says for which unit and in which role a session
-// of a home worked up to a time. Stored once and never changed. `logged_project` is the project as the line has it,
-// `project` the one the usage it applies to is filed under.
+// of a home worked up to a time. Stored once and never changed, but by scripts/move-variants.mjs, which moves it with
+// its usage (unit 0032). `logged_project` is the project as the line has it, `project` the one the usage it applies to
+// is filed under.
 export const LABEL_FIELD_ORDER = [
   "harness",
   "device",
