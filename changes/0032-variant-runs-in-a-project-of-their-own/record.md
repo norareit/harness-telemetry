@@ -104,5 +104,10 @@ supersedes:
   spec does not name. The queue is counted before the sync that follows, whose own extraction can queue more: a moved
   record that was not shipped yet could then wait for a later sync. At `6fee049`, `npm test` in `agent/` passes with 853
   tests and none skipped. The move was not run on the live data. The status stays `in-progress`
+- 2026-12-28T10:43:21Z [OpenCode, openai/gpt-6.3-astra] as the reviewer, reviewed the unit at `7e274be` for merging as a
+  delta review from `c078111`. Returned `S1`, `S2`, `S4` and `S8`. The findings are in
+  `.reviews/0032-variant-runs-in-a-project-of-their-own/review-2026-12-28T104245Z-openai-gpt-6.3-astra.md`. All 853
+  tests passed with none skipped. Reproduced the eight failures at `dcab7a0`. Did not verify live data, live-scale
+  timings or macOS execution.
 
 ## Amendments
