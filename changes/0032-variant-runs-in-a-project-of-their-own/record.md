@@ -66,5 +66,10 @@ supersedes:
   command's tests: an archive line that cannot be parsed refuses the run with an error that names its file and line, and
   a `--data-dir` without a store refuses. The comment in `sink-postgres.js` that says a stored label never changes is
   corrected with the two the plan names
+- 2026-12-28T10:32:39Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, built the unit as planned. At
+  `7302d86`, `npm test` in `agent/` passes with 847 tests and none skipped, `npm run check-changes` passes and
+  `git diff origin/master -- server` is empty. The move was run only on made-up data of a few records in temporary
+  directories and the throwaway Postgres of the tests, not at the size of the live data and not on the live installation
+  or its data, which were not touched. The status stays `in-progress`
 
 ## Amendments
