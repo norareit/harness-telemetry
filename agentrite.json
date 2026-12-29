@@ -6,15 +6,18 @@
   "bell": true,
   "modelServer": true,
   "standards": "node_modules/agentrite/standards.md",
-  "orchestrator": "orchestrator.json",
+  "orchestrator": "node_modules/agentrite-noar/default.json",
   "roles": {
     "specifier": "node_modules/agentrite/roles/specifier.md",
     "planner": "node_modules/agentrite/roles/planner.md",
     "implementer": "node_modules/agentrite/roles/implementer.md",
     "reviewer": "node_modules/agentrite/roles/reviewer.md",
     "review-merger": "node_modules/agentrite/roles/review-merger.md",
-    "spec-reviewer": "node_modules/agentrite/roles/spec-reviewer.md"
+    "spec-reviewer": "node_modules/agentrite/roles/spec-reviewer.md",
+    "blocking-judge": "node_modules/agentrite-noar/roles/blocking-judge.md"
   },
-  "extensions": {},
+  "extensions": {
+    "agentrite-noar": {}
+  },
   "wrapWidth": 120
 }
