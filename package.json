@@ -2,7 +2,7 @@
   "name": "harness-telemetry",
   "private": true,
   "devDependencies": {
-    "agentrite": "^9.9.0",
+    "agentrite": "^9.10.0",
     "agentrite-noar": "^0.1.0",
     "rumdl": "0.4.4"
   },
