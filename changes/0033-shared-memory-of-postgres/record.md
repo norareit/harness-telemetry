@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: in-progress
+status: implemented
 timestamp: 2027-01-01T22:34:21Z
 supersedes:
 ---
@@ -79,5 +79,6 @@ supersedes:
   `.reviews/0033-shared-memory-of-postgres/merged-2027-01-01T224908Z-anthropic-claude-sonnet-5-6.md`, of the source
   reviews `review-2027-01-01T224838Z-anthropic-claude-opus-5-6.md`, `review-2027-01-01T224850Z-openai-gpt-6.2-sol.md`
   and `review-2027-01-01T224834Z-openai-gpt-6.3-astra.md`. None was left out
+- 2027-01-01T22:50:46Z [human] set the unit to implemented, on the review at `35f6317`. The status is `implemented`
 
 ## Amendments
