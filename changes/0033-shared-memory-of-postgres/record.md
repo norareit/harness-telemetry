@@ -12,5 +12,9 @@ supersedes:
 - 2027-01-01T22:34:21Z [Claude Code, anthropic/claude-opus-5-6] as the specifier, wrote the spec, at the request of the
   human, who reported the error on the dashboard and chose a default of 512 MB that the site can override. The cause is
   inferred and not measured on the server. The status is `draft`
+- 2027-01-01T22:36:11Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` in full
+  at `5585c81`. Returned `F1`, `F2`, `F3` and `F4`. The findings are in
+  `.reviews/0033-shared-memory-of-postgres/spec-review-2027-01-01T223549Z-openai-gpt-6.3-astra.md`. Could not verify the
+  live container limit, the plan and concurrent load at the time of the error or the original request beyond the record.
 
 ## Amendments
