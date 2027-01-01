@@ -19,5 +19,8 @@ supersedes:
 - 2027-01-01T22:39:43Z [Claude Code, anthropic/claude-opus-5-6] as the specifier, revised the spec for `F1` to `F4`, all
   accepted, at the request of the human to process the findings. They correct statements of the context, the root cause
   and the decisions, and change no requirement. The status stays `draft`
+- 2027-01-01T22:40:38Z [Claude Code, anthropic/claude-opus-5-6] as the specifier, records that the human ran
+  `df -h /dev/shm` in the container of Postgres on the server, rpi5: the size is 64 MB, with 5 MB in use at that moment.
+  This confirms the limit that the root cause assumes
 
 ## Amendments
