@@ -3,9 +3,10 @@
 ## Context
 
 Postgres keeps what the parallel workers of a query share in `/dev/shm` of its container. Docker gives a container 64 MB
-there unless the stack says otherwise, and the server stack does not.
+there unless the stack or the configuration of the Docker daemon says otherwise, and the server stack does not.
 
-Unit 0027 let the site set `shared_buffers` and `work_mem`, and did not consider the size of `/dev/shm`.
+Unit 0027 let the site set `shared_buffers` and `work_mem`. Its record names the 64 MB as a concern, and its check
+against a copy of the server's database, with the example's settings and 64 MB, saw no parallel query fail.
 
 ### Observed behavior
 
@@ -35,7 +36,8 @@ Inferred from the error and the configuration of the stack, and not measured on 
 
 * The segment the error names is one of Postgres's dynamic shared memory, which on Linux lies in `/dev/shm`. Its "no
   space left" is about that file system, and not about the disk.
-* `docker-compose.yml` sets no size for it, so Docker's default of 64 MB holds.
+* `docker-compose.yml` sets no size for it, so the default of the Docker daemon holds, which is 64 MB unless the daemon
+  is configured otherwise.
 * A parallel hash may use the memory of all its processes together, in shared memory: with the example's `work_mem`, 32
   MB for each process, so 96 MB with two workers and the leader. One query can therefore pass 64 MB, and queries that
   run together share the same 64 MB.
@@ -68,11 +70,12 @@ The server stack gives the container of Postgres a larger `/dev/shm`, which the 
   Postgres's own defaults work. Here the default is Docker's, which is not chosen for Postgres, and a site that updates
   the stack without editing its `.env` would keep the error.
 * **The default is 512 MB.** It holds five parallel hashes of 96 MB at once. It is a ceiling, so a server that needs
-  less pays nothing. Rejected: 128 or 256 MB, which one or two such hashes fill, and 1 GB or more, a large share of a
-  server of 4 GB that runs other services too. The size is reasoned and not measured: queries that together need more
-  still fail with the same error, and the site then raises it.
+  less pays nothing. Rejected: 128 or 256 MB, which hold only one or two such hashes, too few for panels that run
+  together, and 1 GB or more, a large share of a server of 4 GB that runs other services too. The size is reasoned and
+  not measured: queries that together need more still fail with the same error, and the site then raises it.
 * **Rejected: a lower `work_mem`.** It makes the error rarer, and slows the queries that unit 0027 made faster.
-* **Rejected: no parallel workers.** It avoids this memory, and slows every large query.
+* **Rejected: no parallel workers.** It avoids this memory, and gives up the speed of every query that Postgres plans
+  with parallel workers.
 * **Rejected: the shared memory of the host, by `ipc: host`.** It has no fixed ceiling of its own and gives up the
   isolation of the container.
 
