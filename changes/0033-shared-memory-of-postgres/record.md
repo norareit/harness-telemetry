@@ -22,5 +22,9 @@ supersedes:
 - 2027-01-01T22:40:38Z [Claude Code, anthropic/claude-opus-5-6] as the specifier, records that the human ran
   `df -h /dev/shm` in the container of Postgres on the server, rpi5: the size is 64 MB, with 5 MB in use at that moment.
   This confirms the limit that the root cause assumes
+- 2027-01-01T22:41:33Z [OpenCode, openai/gpt-6.3-astra] as the spec-reviewer, reviewed `spec.md` and `record.md` at
+  `a2bed9a` as a delta from `5585c81`. No findings. The review is in
+  `.reviews/0033-shared-memory-of-postgres/spec-review-2027-01-01T224119Z-openai-gpt-6.3-astra.md`. Could not
+  independently verify the reported server measurement or the load at the time of the incident.
 
 ## Amendments
