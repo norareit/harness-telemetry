@@ -22,14 +22,14 @@ that say "both", "neither" or "without them" are about the two, and have to stay
 
 ## Tasks
 
-- [ ] In `server-stack.test.js`, move the match that finds the text of the service `postgres` out of `postgresCommand`
+- [x] In `server-stack.test.js`, move the match that finds the text of the service `postgres` out of `postgresCommand`
   into a function of its own, which both `postgresCommand` and the next task use. The existing tests still pass (R5)
-- [ ] Add a test that reads the `shm_size` of that service, fails with a message of its own when there is none, and
+- [x] Add a test that reads the `shm_size` of that service, fails with a message of its own when there is none, and
   expands it with `sh` as `argumentsWith` does, sharing the call of `sh` with it. It expects `512mb` without the
   variable, `512mb` with `POSTGRES_SHM_SIZE` empty, and `1gb` with `POSTGRES_SHM_SIZE=1gb` (R1, R2, R5)
-- [ ] Add a test that `.env.example` holds the line `POSTGRES_SHM_SIZE=512mb`, and leave the test of the two other
+- [x] Add a test that `.env.example` holds the line `POSTGRES_SHM_SIZE=512mb`, and leave the test of the two other
   settings as it is. Name this unit beside unit 0027 in the comment at the top of the file (R3, R5)
-- [ ] Run the file and see that the two new tests fail, each for the missing setting, and the three existing ones
+- [x] Run the file and see that the two new tests fail, each for the missing setting, and the three existing ones
   pass (R5)
 - [ ] Add `shm_size: ${POSTGRES_SHM_SIZE:-512mb}` to the service `postgres` in `docker-compose.yml`, after `command`,
   with a comment that says why: parallel workers share memory in `/dev/shm`, and Docker's 64 MB is too small for the
@@ -64,5 +64,5 @@ that say "both", "neither" or "without them" are about the two, and have to stay
 
 ## Commit Points
 
-- [ ] The tests, of which only the two new ones fail
+- [x] The tests, of which only the two new ones fail
 - [ ] The compose file, `.env.example` and the README, with which all tests pass
