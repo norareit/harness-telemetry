@@ -11,7 +11,6 @@ import { fileURLToPath } from "node:url";
 const SERVER = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "server");
 const read = (file) => readFileSync(join(SERVER, file), "utf8");
 
-// The lines of the service `postgres` in the compose file.
 function postgresService() {
   return read("docker-compose.yml").match(/\n  postgres:\n((?: {4}.*\n|\n)+)/)?.[1];
 }
@@ -32,12 +31,10 @@ function expandedWith(text, variables) {
   return printed.trimEnd().split("\n");
 }
 
-// The arguments of the command with these variables.
 function argumentsWith(variables) {
   return expandedWith(postgresCommand(), variables);
 }
 
-// The `shm_size` of the service `postgres` with these variables.
 function shmSizeWith(variables) {
   const size = postgresService()?.match(/\n {4}shm_size: (.+)\n/)?.[1];
   assert.ok(size, "the service postgres has no shm_size");
