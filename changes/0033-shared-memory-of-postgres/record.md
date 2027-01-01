@@ -39,5 +39,9 @@ supersedes:
   `npx rumdl check` on `README.md` and the unit's Markdown files reported nothing. The Docker check under "Verification"
   of `plan.md` was not made, since the sandbox has no Docker: its box is ticked for leaving it to the human, so what a
   real container gets is not verified
+- 2027-01-01T22:45:50Z [Claude Code, anthropic/claude-opus-5-6] as the reviewer, reviewed the unit at `f0a14b6` for
+  merging, as a full review. No findings. The review is in
+  `.reviews/0033-shared-memory-of-postgres/review-2027-01-01T224550Z-anthropic-claude-opus-5-6.md`. Did not verify what
+  Docker Compose renders or the size of `/dev/shm` in a real container, since Docker is not available in the sandbox
 
 ## Amendments
