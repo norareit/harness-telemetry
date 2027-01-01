@@ -31,18 +31,18 @@ that say "both", "neither" or "without them" are about the two, and have to stay
   settings as it is. Name this unit beside unit 0027 in the comment at the top of the file (R3, R5)
 - [x] Run the file and see that the two new tests fail, each for the missing setting, and the three existing ones
   pass (R5)
-- [ ] Add `shm_size: ${POSTGRES_SHM_SIZE:-512mb}` to the service `postgres` in `docker-compose.yml`, after `command`,
+- [x] Add `shm_size: ${POSTGRES_SHM_SIZE:-512mb}` to the service `postgres` in `docker-compose.yml`, after `command`,
   with a comment that says why: parallel workers share memory in `/dev/shm`, and Docker's 64 MB is too small for the
   panels of a dashboard that run together. Make the comment above `command` name the two settings it is about, since
   it says that the memory settings have no default of the stack (R1, R2)
-- [ ] Add `POSTGRES_SHM_SIZE=512mb` to `.env.example`, directly after `POSTGRES_WORK_MEM`, with a comment of its own
+- [x] Add `POSTGRES_SHM_SIZE=512mb` to `.env.example`, directly after `POSTGRES_WORK_MEM`, with a comment of its own
   between the two that says that it is the size of `/dev/shm` of the container and that without it the stack uses 512
   MB. Make the "Without them" of the existing comment name the two settings it is about (R3)
-- [ ] In the README's "Memory settings of Postgres", add the row `POSTGRES_SHM_SIZE`, `512mb`, to the table, and word
+- [x] In the README's "Memory settings of Postgres", add the row `POSTGRES_SHM_SIZE`, `512mb`, to the table, and word
   the introduction so that what it says now stays said of `POSTGRES_SHARED_BUFFERS` and `POSTGRES_WORK_MEM` alone: that
   a site that sets neither runs with Postgres's own defaults, and that their values are an example and not a default of
   the tool (R4)
-- [ ] After the paragraph on choosing values, add one on `POSTGRES_SHM_SIZE` that says each of these (R4):
+- [x] After the paragraph on choosing values, add one on `POSTGRES_SHM_SIZE` that says each of these (R4):
     - It is the size of `/dev/shm` of the container, where the parallel workers of a query share memory, as for a
       parallel hash
     - Its default is 512 MB, also when it is empty, where Docker's own is 64 MB
@@ -50,7 +50,7 @@ that say "both", "neither" or "without them" are about the two, and have to stay
     - A higher `work_mem` or more queries at once need more of it
     - When it is too small, a panel shows `could not resize shared memory segment ... No space left on device`, which is
       about this memory and not about the disk
-- [ ] Leave the section's last paragraph, on `docker compose up -d`, as it is: it holds for the new setting too (R4)
+- [x] Leave the section's last paragraph, on `docker compose up -d`, as it is: it holds for the new setting too (R4)
 
 ## Verification
 
@@ -65,4 +65,4 @@ that say "both", "neither" or "without them" are about the two, and have to stay
 ## Commit Points
 
 - [x] The tests, of which only the two new ones fail
-- [ ] The compose file, `.env.example` and the README, with which all tests pass
+- [x] The compose file, `.env.example` and the README, with which all tests pass

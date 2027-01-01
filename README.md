@@ -1268,14 +1268,17 @@ curl -sS --max-time 3 http://<server-LAN-ip>:3000 && echo REACHABLE || echo "blo
 
 ### Memory settings of Postgres
 
-The site's `server/.env` can set two memory settings, which `docker-compose.yml` hands to Postgres. A site that sets
-neither runs with Postgres's own defaults. `.env.example` holds both with values for a server of 4 GB that runs other
-services too. They are an example, and not a default of the tool.
+The site's `server/.env` can set three memory settings, which `docker-compose.yml` takes. Two of them,
+`POSTGRES_SHARED_BUFFERS` and `POSTGRES_WORK_MEM`, it hands to Postgres. A site that sets neither of these two runs with
+Postgres's own defaults. `.env.example` holds both with values for a server of 4 GB that runs other services too. Their
+values are an example, and not a default of the tool. The third, `POSTGRES_SHM_SIZE`, is a size of the container, and
+has a default.
 
 | In `.env` | Example | What it does |
 |---|---|---|
 | `POSTGRES_SHARED_BUFFERS` | `256MB` | `shared_buffers`: memory that holds pages of the database, taken once |
 | `POSTGRES_WORK_MEM` | `16MB` | `work_mem`: the memory a sort may use before it writes to disk |
+| `POSTGRES_SHM_SIZE` | `512mb` | `shm_size`: the size of `/dev/shm` of the container of Postgres |
 
 `work_mem` is a limit for each sort of a query and of each of its parallel workers, not for the query. A step that
 hashes, a join or a grouping, may use twice as much by Postgres's default, 32 MB with the example. One query can
@@ -1286,6 +1289,12 @@ a quarter of the memory of a server that runs Postgres alone is a common start, 
 in the example. For `work_mem`, divide what is left by the number of sorts and hashes that can run at once: each panel
 of a refresh, times three for a query with two parallel workers, times the sorts and hashes of a query. Keep the product
 well below the free memory, since a server that swaps is slower than a sort on disk.
+
+`POSTGRES_SHM_SIZE` is the size of `/dev/shm` of the container, where the parallel workers of a query share memory, as
+for a parallel hash. Its default is 512 MB, also when it is empty, where Docker's own is 64 MB. It is a ceiling and not
+memory taken in advance, and what is used of it counts as memory of the server. A higher `work_mem` or more queries at
+once need more of it. When it is too small, a panel shows
+`could not resize shared memory segment ... No space left on device`, which is about this memory and not about the disk.
 
 Postgres is restarted for a change to take effect: `docker compose up -d` makes the container again with the new
 values, and with that restarts Postgres. `docker compose restart` does not read `.env` again.

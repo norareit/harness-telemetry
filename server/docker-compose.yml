@@ -11,12 +11,15 @@ services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
-    # The memory settings are the site's, from .env. One that is not set adds no argument, and Postgres keeps its
-    # default.
+    # shared_buffers and work_mem are the site's, from .env. One that is not set adds no argument, and Postgres keeps
+    # its default.
     command: >-
       postgres
       ${POSTGRES_SHARED_BUFFERS:+-c shared_buffers=${POSTGRES_SHARED_BUFFERS}}
       ${POSTGRES_WORK_MEM:+-c work_mem=${POSTGRES_WORK_MEM}}
+    # Parallel workers share memory in /dev/shm, and Docker's 64 MB there is too small for the panels of a dashboard,
+    # which run together.
+    shm_size: ${POSTGRES_SHM_SIZE:-512mb}
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
