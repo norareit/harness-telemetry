@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: draft
+status: approved
 timestamp: 2027-01-01T22:34:21Z
 supersedes:
 ---
@@ -26,5 +26,6 @@ supersedes:
   `a2bed9a` as a delta from `5585c81`. No findings. The review is in
   `.reviews/0033-shared-memory-of-postgres/spec-review-2027-01-01T224119Z-openai-gpt-6.3-astra.md`. Could not
   independently verify the reported server measurement or the load at the time of the incident.
+- 2027-01-01T22:42:31Z [human] approved the spec. The status is `approved`
 
 ## Amendments
