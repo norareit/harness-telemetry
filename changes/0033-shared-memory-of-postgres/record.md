@@ -62,5 +62,9 @@ supersedes:
   `3338402`, `npm test` in `agent/` passed 858 of 858 tests and `npm run check-changes` reported nothing
 - 2027-01-01T22:47:51Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, regression run of `C1`: none,
   since the finding is about comments, whose removal changes nothing a test can observe
+- 2027-01-01T22:48:38Z [Claude Code, anthropic/claude-opus-5-6] as the reviewer, reviewed the unit at `35f6317` for
+  merging, as a delta review from `f0a14b6`. No findings. The review is in
+  `.reviews/0033-shared-memory-of-postgres/review-2027-01-01T224838Z-anthropic-claude-opus-5-6.md`. Did not verify what
+  Docker Compose renders or the size of `/dev/shm` in a real container, since Docker is not available in the sandbox
 
 ## Amendments
