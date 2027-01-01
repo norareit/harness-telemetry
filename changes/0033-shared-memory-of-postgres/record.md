@@ -66,5 +66,9 @@ supersedes:
   merging, as a delta review from `f0a14b6`. No findings. The review is in
   `.reviews/0033-shared-memory-of-postgres/review-2027-01-01T224838Z-anthropic-claude-opus-5-6.md`. Did not verify what
   Docker Compose renders or the size of `/dev/shm` in a real container, since Docker is not available in the sandbox
+- 2027-01-01T22:48:50Z [OpenCode, openai/gpt-6.2-sol] as the reviewer, reviewed the unit at `35f6317` for merging as a
+  delta review from `f0a14b6`. No open findings. The review is in
+  `.reviews/0033-shared-memory-of-postgres/review-2027-01-01T224850Z-openai-gpt-6.2-sol.md`. Did not verify the rendered
+  Docker Compose sizes or the actual container mount.
 
 ## Amendments
