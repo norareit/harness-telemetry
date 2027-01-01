@@ -27,5 +27,9 @@ supersedes:
   `.reviews/0033-shared-memory-of-postgres/spec-review-2027-01-01T224119Z-openai-gpt-6.3-astra.md`. Could not
   independently verify the reported server measurement or the load at the time of the incident.
 - 2027-01-01T22:42:31Z [human] approved the spec. The status is `approved`
+- 2027-01-01T22:43:47Z [Claude Code, anthropic/claude-opus-5-6] as the planner, wrote `plan.md`. The fix needs a plan,
+  since it has a regression test, the compose file, the example of the configuration and the README. Docker is not
+  available in the sandbox, so the plan leaves the check of a real container to the human where the implementer cannot
+  make it. The status stays `approved`
 
 ## Amendments
