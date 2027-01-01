@@ -1,6 +1,6 @@
 ---
 kind: bug
-status: approved
+status: in-progress
 timestamp: 2027-01-01T22:34:21Z
 supersedes:
 ---

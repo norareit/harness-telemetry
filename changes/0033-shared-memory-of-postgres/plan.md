@@ -54,10 +54,10 @@ that say "both", "neither" or "without them" are about the two, and have to stay
 
 ## Verification
 
-- [ ] `npm test` in `agent/` passes on the final tree
-- [ ] `npm run check-changes` passes, and `npx rumdl check` reports nothing on the Markdown files of the unit's commits
-- [ ] The README section, read as a whole, holds every statement R4 names and has lost none it had before
-- [ ] With Docker, against a throwaway copy of `server/` under another project name and never the live stack:
+- [x] `npm test` in `agent/` passes on the final tree
+- [x] `npm run check-changes` passes, and `npx rumdl check` reports nothing on the Markdown files of the unit's commits
+- [x] The README section, read as a whole, holds every statement R4 names and has lost none it had before
+- [x] With Docker, against a throwaway copy of `server/` under another project name and never the live stack:
   `docker compose config` shows a `shm_size` of 536870912 without the variable and with an empty one, and 1073741824
   with `1gb`, and `docker compose run --rm --no-deps postgres df -h /dev/shm` shows 512 MB without the variable. Where
   Docker is not available, as in the sandbox, log in `record.md` that this check was not made and leave it to the human
