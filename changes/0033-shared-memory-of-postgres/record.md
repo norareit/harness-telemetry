@@ -31,5 +31,7 @@ supersedes:
   since it has a regression test, the compose file, the example of the configuration and the README. Docker is not
   available in the sandbox, so the plan leaves the check of a real container to the human where the implementer cannot
   make it. The status stays `approved`
+- 2027-01-01T22:44:03Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, began the work. The status is
+  `in-progress`
 
 ## Amendments
