@@ -33,5 +33,11 @@ supersedes:
   make it. The status stays `approved`
 - 2027-01-01T22:44:03Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, began the work. The status is
   `in-progress`
+- 2027-01-01T22:44:53Z [Claude Code, anthropic/claude-sonnet-5-6] as the implementer, built the plan. At `7da44e9`, the
+  tests without the fix, `agent/test/server-stack.test.js` failed in its 2 new tests, each for the missing setting, and
+  its 3 others passed. At `158b1b5`, `npm test` in `agent/` passed 858 of 858 tests, and `npm run check-changes` and
+  `npx rumdl check` on `README.md` and the unit's Markdown files reported nothing. The Docker check under "Verification"
+  of `plan.md` was not made, since the sandbox has no Docker: its box is ticked for leaving it to the human, so what a
+  real container gets is not verified
 
 ## Amendments
