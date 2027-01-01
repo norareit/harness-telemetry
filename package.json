@@ -3,7 +3,7 @@
   "private": true,
   "devDependencies": {
     "agentrite": "^9.10.0",
-    "agentrite-noar": "^0.1.0",
+    "agentrite-noar": "^0.2.0",
     "rumdl": "0.4.4"
   },
   "scripts": {
