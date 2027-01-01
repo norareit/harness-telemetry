@@ -51,5 +51,10 @@ supersedes:
   full review. Returned `C1`. The findings are in
   `.reviews/0033-shared-memory-of-postgres/review-2027-01-01T224620Z-openai-gpt-6.3-astra.md`. Docker was unavailable,
   so I could not verify the rendered sizes or the container mount. I did not reproduce the dashboard error.
+- 2027-01-01T22:47:08Z [Claude Code, anthropic/claude-sonnet-5-6] as the review-merger, merged the reviews of the unit
+  at `f0a14b6` into one. Returned `C1`. Blocking findings: `C1`. The merged review is
+  `.reviews/0033-shared-memory-of-postgres/merged-2027-01-01T224708Z-anthropic-claude-sonnet-5-6.md`, of the source
+  reviews `review-2027-01-01T224550Z-anthropic-claude-opus-5-6.md`, `review-2027-01-01T224625Z-openai-gpt-6.2-sol.md`
+  and `review-2027-01-01T224620Z-openai-gpt-6.3-astra.md`. None was left out
 
 ## Amendments
